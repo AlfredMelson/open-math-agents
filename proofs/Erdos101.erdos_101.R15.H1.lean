@@ -30,26 +30,7 @@ private lemma filter_mem_line_card_eq_four {S : Finset ℝ²} {L : AffineSubspac
 
 private lemma cs_sq_sum_le {α : Type*} (s : Finset α) (f : α → ℝ) :
     (∑ x ∈ s, f x) ^ 2 ≤ (s.card : ℝ) * ∑ x ∈ s, (f x) ^ 2 := by
-  have h : 0 ≤ ∑ x ∈ s, ∑ y ∈ s, (f x - f y) ^ 2 :=
-    Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ => sq_nonneg _
-  have hexp : ∑ x ∈ s, ∑ y ∈ s, (f x - f y) ^ 2 =
-      2 * (s.card : ℝ) * (∑ x ∈ s, (f x) ^ 2) - 2 * (∑ x ∈ s, f x) ^ 2 := by
-    have hinner : ∀ x ∈ s, ∑ y ∈ s, (f x - f y) ^ 2 =
-        (s.card : ℝ) * (f x) ^ 2 - 2 * f x * (∑ y ∈ s, f y) + ∑ y ∈ s, (f y) ^ 2 := by
-      intro x _
-      calc ∑ y ∈ s, (f x - f y) ^ 2
-          = ∑ y ∈ s, ((f x) ^ 2 - 2 * f x * f y + (f y) ^ 2) :=
-            Finset.sum_congr rfl fun y _ => by ring
-        _ = (∑ _y ∈ s, (f x) ^ 2) - (∑ y ∈ s, 2 * f x * f y) + ∑ y ∈ s, (f y) ^ 2 := by
-            rw [Finset.sum_add_distrib, Finset.sum_sub_distrib]
-        _ = (s.card : ℝ) * (f x) ^ 2 - 2 * f x * (∑ y ∈ s, f y) + ∑ y ∈ s, (f y) ^ 2 := by
-            simp [Finset.mul_sum, mul_assoc]
-    rw [Finset.sum_congr rfl hinner, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-      ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]
-    have hmid : ∑ x ∈ s, 2 * f x * ∑ y ∈ s, f y = 2 * (∑ x ∈ s, f x) ^ 2 := by
-      rw [← Finset.sum_mul, ← Finset.mul_sum]; ring
-    rw [hmid]; ring
-  linarith
+  simpa using Finset.sum_mul_sq_le_sq_mul_sq s (fun _ => (1 : ℝ)) f
 
 private lemma linesWithPointsFor_finite (S : Finset ℝ²) :
     (linesWithPointsFor 4 (S : Set ℝ²)).Finite := by
@@ -115,19 +96,10 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R15.H1 := by
       intro L hL
       set P := S.filter (· ∈ L)
       have hP4 : P.card = 4 := filter_mem_line_card_eq_four ((Set.Finite.mem_toFinset _).mp hL)
-      have hsplit : ((P ×ˢ P).filter (fun e => e.1 ≠ e.2)).card +
-          ((P ×ˢ P).filter (fun e => ¬ e.1 ≠ e.2)).card = (P ×ˢ P).card :=
-        Finset.card_filter_add_card_filter_not _
-      have hdiag : ((P ×ˢ P).filter (fun e => ¬ e.1 ≠ e.2)).card = P.card := by
-        have heq : (P ×ˢ P).filter (fun e => ¬ e.1 ≠ e.2) = P.image (fun x => (x, x)) := by
-          ext ⟨x, y⟩
-          simp only [Finset.mem_filter, Finset.mem_product, not_not, Finset.mem_image, Prod.mk.injEq]
-          constructor
-          · rintro ⟨⟨hx, _⟩, rfl⟩; exact ⟨x, hx, rfl, rfl⟩
-          · rintro ⟨z, hz, rfl, rfl⟩; exact ⟨⟨hz, hz⟩, rfl⟩
-        rw [heq, Finset.card_image_of_injective _ (fun x y h => (Prod.mk.inj h).1)]
-      rw [Finset.card_product, hdiag, hP4] at hsplit
-      omega
+      have heq : (P ×ˢ P).filter (fun e => e.1 ≠ e.2) = P.offDiag := by
+        ext e
+        simp [Finset.mem_offDiag, and_assoc]
+      rw [heq, Finset.offDiag_card, hP4]
     calc 12 * L4.card = ∑ _L ∈ L4, 12 := by simp [mul_comm]
       _ = ∑ L ∈ L4, (((S.filter (· ∈ L)) ×ˢ (S.filter (· ∈ L))).filter (fun e => e.1 ≠ e.2)).card :=
           (Finset.sum_congr rfl hcard_each).symm
@@ -146,26 +118,8 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R15.H1 := by
   let N : ℝ² → Finset ℝ² := fun b =>
     S.filter (fun a => a ≠ b ∧ line[ℝ, a, b] ∈ linesWithPointsFor 4 (S : Set ℝ²))
   have hsum_N : ∑ b ∈ S, (N b).card = E.card := by
-    have h1 : E.card = ∑ b ∈ S, (E.filter (fun e => e.2 = b)).card := by
-      rw [← Finset.card_biUnion]
-      · congr 1; ext ⟨a, b⟩
-        simp only [Finset.mem_biUnion, Finset.mem_filter, E, Finset.mem_product]
-        constructor
-        · rintro ⟨⟨ha, hb⟩, hne, hL⟩; exact ⟨b, hb, ⟨⟨ha, hb⟩, hne, hL⟩, rfl⟩
-        · rintro ⟨_, _, h, _⟩; exact h
-      · intro b1 _ b2 _ hne
-        dsimp only [Function.onFun]; rw [Finset.disjoint_left]
-        intro e he1 he2
-        exact hne ((Finset.mem_filter.mp he1).2.symm.trans (Finset.mem_filter.mp he2).2)
-    rw [h1]
-    refine Finset.sum_congr rfl fun b hb => ?_
-    have heq : E.filter (fun e => e.2 = b) = (N b).image (fun a => (a, b)) := by
-      ext ⟨a, b'⟩
-      simp only [Finset.mem_filter, E, Finset.mem_product, N, Finset.mem_image, Prod.mk.injEq]
-      constructor
-      · rintro ⟨⟨⟨ha, _⟩, hne, hL⟩, rfl⟩; exact ⟨a, ⟨ha, hne, hL⟩, rfl, rfl⟩
-      · rintro ⟨x, ⟨hx, hne, hL⟩, rfl, rfl⟩; exact ⟨⟨⟨hx, hb⟩, hne, hL⟩, rfl⟩
-    rw [heq, Finset.card_image_of_injective _ (fun x y h => (Prod.mk.inj h).1)]
+    simp only [N, E, Finset.card_eq_sum_ones, Finset.sum_filter, Finset.sum_product]
+    exact Finset.sum_comm
   have hcs1 : 144 * δ ^ 2 * (n : ℝ) ^ 3 ≤ ∑ b ∈ S, ((N b).card : ℝ) ^ 2 := by
     have hcs := cs_sq_sum_le (s := S) (f := fun b => ((N b).card : ℝ))
     have hsum_eq : ∑ b ∈ S, ((N b).card : ℝ) = (E.card : ℝ) := by exact_mod_cast hsum_N
