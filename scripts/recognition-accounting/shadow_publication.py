@@ -73,6 +73,7 @@ class ShadowDatabase:
                 "040_recognition_semantic_duplicates_shadow.sql",
                 "041_recognition_mixed_policy_publication_shadow.sql",
                 "042_recognition_checkpoint_restore_shadow.sql",
+                "043_recognition_mathematical_journal_shadow.sql",
             ) if self.strict_semantic else ()
             for name in MIGRATIONS + strict:
                 self.psql("-c", f"set {WRITER}.mode = 'shadow'",
@@ -93,15 +94,16 @@ class ShadowPublication:
     """Role-separated lab coordinator. Authenticate scorer provenance before calling the writer."""
 
     def __init__(self, db, manifest_digest, actor_ids, policy_path=POLICY_PATH, *, semantic_frontier_digest=None,
-                 semantic_frontier_wire=None, additional_policy_paths=()):
+                 semantic_frontier_wire=None, additional_policy_paths=(), mathematical_policies=()):
         independent = reconciler.trc1.independent
         self.actors = frozenset(actor_ids)
         if not independent.SHA256.fullmatch(manifest_digest) or not self.actors or any(
             not isinstance(actor, str) or not independent.IDENTITY.fullmatch(actor) for actor in self.actors
         ):
             raise ValueError("Invalid shadow manifest or audience")
-        if db.strict_semantic != (semantic_frontier_digest is not None) or db.strict_semantic != (semantic_frontier_wire is not None):
-            raise ValueError("An approved semantic frontier digest and wire are required only for the strict disposable writer")
+        e02_frontier = semantic_frontier_digest is not None
+        if e02_frontier != (semantic_frontier_wire is not None) or db.strict_semantic != bool(e02_frontier or mathematical_policies):
+            raise ValueError("The strict disposable writer requires approved E02 or mathematical custody")
         self.db = db
         self.manifest = manifest_digest
         self.policies = independent.local_policies(policy_path)
@@ -112,6 +114,24 @@ class ShadowPublication:
             raise ValueError("Mixed policy publication requires the strict disposable writer")
         for path in additional_policy_paths:
             self.policies.update(independent.local_policies(path))
+        self.mathematical_policies = {}
+        if mathematical_policies and not db.strict_semantic:
+            raise ValueError("Mathematical policy requires the strict disposable writer")
+        if len(mathematical_policies) > 15:
+            raise ValueError("Too many mathematical policy registrations")
+        for wire, approval in mathematical_policies:
+            if not isinstance(wire, str) or len(wire.encode()) > 8192 or not independent.SHA256.fullmatch(approval):
+                raise ValueError("Invalid mathematical policy authorization")
+            contract = independent.exact_json(wire)
+            digest = reconciler.digest(wire)
+            if contract.get("schema") != "lts.mathematical-valuation.v2" or digest in self.mathematical_policies:
+                raise ValueError("Invalid or duplicate mathematical policy")
+            registered = self.db.call("lts_recognition_shadow_custodian", WRITER, "register_mathematical_policy", (wire, approval))
+            if registered != digest:
+                raise ValueError("Journal registered different mathematical policy bytes")
+            self.mathematical_policies[digest] = (contract, approval)
+            self.policies[(reconciler.MATHEMATICAL_POLICY, contract["revision"], digest,
+                           reconciler.MATHEMATICAL_RULE)] = reconciler.ORDINARY_BANDS
         known = {(policy_id, revision) for policy_id, revision, _, _ in self.policies}
         self.policy_digests = {key[2] for key in self.policies}
         if len(known) != len(self.policies) or len(self.policies) > 16:
@@ -127,6 +147,7 @@ class ShadowPublication:
         records = ",".join(f"({quote(policy_id)},{quote(revision)},{quote(digest)},"
                            f"{quote(rule)},{quote(band)},{minor})"
                            for (policy_id, revision, digest, rule), bands in self.policies.items()
+                           if rule != reconciler.MATHEMATICAL_RULE
                            for band, minor in bands.items() if minor is not None)
         self.db.psql("-c", f"insert into {WRITER}.policies values {records}")
         if len(self.policy_digests) > 1:
@@ -177,6 +198,17 @@ class ShadowPublication:
             frontier_digest,
         ))
 
+    def activate_mathematical_cut(self, wire, expected_digest):
+        if not self.mathematical_policies:
+            raise ValueError("No independently approved mathematical policy")
+        return int(self.db.call("lts_recognition_shadow_custodian", WRITER, "activate_mathematical_cut",
+                                (wire, expected_digest)))
+
+    def bind_mathematical_effect(self, result_digest, decision_digest, accounting_digest, accounting_issuer, cut_digest):
+        return self.write("semantic", "bind_mathematical_effect", (
+            result_digest, decision_digest, accounting_digest, accounting_issuer, cut_digest,
+        ))
+
     def authorize(self, event, digest, coverage, overlap, expires_at, predecessor=None, *, evidence_digest):
         return self.write("accounting", "authorize_shadow",
                           (event, digest, evidence_digest, coverage, overlap, predecessor, expires_at))
@@ -214,7 +246,8 @@ class ShadowPublication:
             select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from {DELTA}.reconciliation_activity({generation}) a
         """).splitlines())
         try:
-            receipt, activity_digest = reconciler.verify(cut, self.previous, source, activity, self.policies)
+            receipt, activity_digest = reconciler.verify(cut, self.previous, source, activity, self.policies,
+                                                         mathematical_policies=self.mathematical_policies)
             if any(row["beneficiary_id"] not in self.actors for row in activity):
                 raise ValueError("Projected activity extends outside the review audience")
         except ValueError:

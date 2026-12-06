@@ -37,6 +37,12 @@ The strict PostgreSQL comparisons exercised R04–R07 and R10 using actual priva
 
 A separate strict test exercised the local 029 pool route in both write orders. An existing exact work/purpose pair blocks the subsequent strict movement. Once a strict movement books the pair, the local legacy insertion rejects it. This scope leaves distinct purposes and aliases, and every live SQL/KV/helper or maintenance route, dependent on the external exclusivity gate.
 
+## Verified mathematical shadow movements
+
+Pending-review migration 043 extends the same atomic journal, outbox, projection and recovery interfaces for mathematical effects. A custodian registers the exact sealed version 2 contract and independent approval digest, then pins the complete source cut and reviewed work, identity and accounting scope. The role-separated scorer cannot alter a rate, a comparison or the allocation. The binder and final movement check the active exact cut. The reconciler independently derives the configured ordinary or Exceptional amount from the verified unit count, checks canonical beneficiaries and journal provenance, and reconciles the mixed-policy result.
+
+The fixture uses five independently scoped synthetic effects. After its five opening movements, an approved test identity correction reassigns the lemma’s 1.50-point share and records equal and opposite posting deltas. Replay returns the original movement and the earlier journal entries remain exact. The same checkpoint recovery discipline includes mathematical contract, custody and binding state. Scope and calibration authority for real mathematical effects and effective exclusions across all deployed award routes remain required. [Mathematical qualification and reproduction](mathematical-valuation.md#durable-processing-and-shadow-accounting)
+
 ## Verification
 
 - Reconciled two adjacent 3.00 hypothetical effects. One joint award split 1.50 and 1.50. The next movement carried a separate award. An exact alias created no additional movement. An append-only correction reassigned the first pool while preserving both earlier entries. The independent oracle matched the duplicate disposition, committed event IDs, amounts, allocations, posting deltas and closing balances.

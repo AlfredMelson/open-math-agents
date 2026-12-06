@@ -39,6 +39,21 @@ Fencing requires control over every writer for the shared effect, including supp
 
 **Owner decisions still required.** Identify the authoritative net legacy presentation for discrepancies between SQL, KV and helpers, plus installed function/deploy signatures and all writer roles. Approve the exact class of protected open PRs, signed receipt admissions, legacy branch offers and any independently established lease guarantees, including original expiry and first-credit treatment. Establish how formerly permissive manual amounts are replaced with a factual correction path without losing appeal or recovery rights. Confirm D1 and KV custody/watermarks plus recovery fence procedures, separate historical approval, prize/event custody and hosted resources. No operational control design or comparison fixture itself authorizes transition, live writes or scoring.
 
+## Authenticated effective-time selection
+
+The [policy clock](../../lib/recognition/implementation/policy-clock.mjs) selects the unique half-open policy window covering an independently authenticated source ordinal. Three distinct Ed25519 public keys establish the pinned policy schedule, exact eligibility event, and its effective time. The clock receipt binds the source envelope, named event kind and policy schedule digest. A signed source ordinal must agree with the clock receipt when present. Processing time serves only as an authority and future-event bound. Schedule gaps, overlaps, stale authority, mismatched source or schedule digests and aliased signers hold selection.
+
+The [transition evaluator](../../lib/recognition/implementation/legacy-transition.mjs) takes a separately signed, externally pinned cut with the exact covered routes and immutable opening and outstanding inventory. Exact original evidence keeps each protected obligation on its original policy and allocation. A missing original anchor, pending legacy entitlement, altered proof identity or partial route inventory holds the affected work. An independently evidenced post-cut claim uses the authenticated policy clock and still requires a separate valuation and final-write authority before it can move. No worker lease, arrival time or credit timestamp can create a protection or select a revision.
+
+The bounded SQLite rehearsal feeds those signed decisions into its final lock. It preserves 2,700 original minor units across the opening contributor shares, drains the original receipt and step amounts once, keeps unresolved and conditional liabilities outstanding, and reconciles two distinct prospective policy revisions. It checks stale incumbent access with two physical connections, verifies rollback after an attempted pool insert and before its outbox append, and confirms that replay creates no second append. Its prospective amounts come from a synthetic approved fixture table. This rehearsal does not connect to a Solution Points writer.
+
+```sh
+node --test tests/recognition-effective-transition.test.mjs
+python3 -B tests/test_recognition_legacy_transition_oracle.py -v
+```
+
+Actual transition still requires an independently adopted immutable policy schedule, authenticated event ordinals across authoritative sources, a complete deployed route and outstanding-obligation census, and a final-write fence that covers every overlapping legacy writer. The local authorization and reconciliation examples establish no production coverage or activation.
+
 ## Independent transition fixtures
 
 ```sh
