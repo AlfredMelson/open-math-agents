@@ -34,6 +34,17 @@ The exact source-position, locator, revision and digest are preserved. A conflic
 
 Historical capture starts closed. An explicitly enabled local historical fixture can run only under its own signed permission and pause state after all approved prospective frontiers are complete. Historical capture is rate-free and its scope is restricted to synthetic fixture namespaces. The sealed pilot stays closed. No accounting release follows historical capture.
 
+## Deferred source preparation and reads
+
+`processDeferredPage(addressWithPermit, loadRecords, signal)` verifies the signed capacity permit and observes foreground permission before calling the loader. It allows one in-flight load per processor, relays cancellation or permit expiry, and observes current authority again before it hashes or writes a page. A contended SQLite sink yields without a synchronous lock wait. Reload the same source address with a fresh permit after a hold. The committed page and checkpoint still share one transaction.
+
+Repository acquisition prepares C02/C07 and E01 evidence with immutable local Git objects and retained verification receipts. It supplies neither an award nor an accounting disposition.
+
+- A mathematical transfer uses the original published statement, checks its ancestry and exact bytes in the downstream submission, and validates the accepted proof against the retained quotient/remainder profile. The profile covers A282504. One effect keeps both category labels. Priority, beneficiary and accounting gaps remain explicit.
+- A measured proof replacement requires an exact first-parent single-file landing, the same statement in all three trees, an existing accepted receipt and the current legacy lexical counter. An ordinary accepted replacement alone leaves its supplemental category unresolved. An observed lexical reduction still requires independent supplemental impact and overlap evidence.
+
+The worker's main path does not start Git or run Lean. Local acquisition can run the existing `tools/prooflen.py` metric. Only the exact prepared normalized event may match the independently supplied custody manifest. Evidence fitting a new scope or protocol remains pending until that protocol and its evidence source are validated.
+
 Pass the exact `outcome.decisions[0].valuation` and `.resultDigest` to the separately governed accounting review interface when a supported case derives them. Missing accounting evidence can leave E02 held with a hypothetical amount. Beneficiary mapping follows the signed evaluator contract. Subsequent accounting must independently bind the computation, verify scope and cross-writer exclusivity, and reconcile before publication. This branch supplies no issuance authority.
 
 The prior 66-pair resource-contention failure and deferred qualification hold remain in force. The 5% throughput and 10% p95/p99 thresholds and 12-second recovery limit are unchanged. The bounded transaction and pause behavior is local correctness evidence. Production qualification still requires authorized capacity and representative operating conditions.

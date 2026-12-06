@@ -1,0 +1,72 @@
+{
+  "schema": "lts.historical-pilot.scope.v1",
+  "status": "readiness-only",
+  "repository": "lefttosolve2/open-math-agents",
+  "retainedRoot": "contributor-recognition/registry-pilot-1/stage-b",
+  "sourceAuthorization": {
+    "retrospectiveMaintainerApproval": null,
+    "retainedSourceCustodian": null,
+    "scopeAndEvidenceCustodyApproval": null,
+    "conflictFreeReviewerIdentityAndDelegation": null,
+    "retentionAccessAndDisclosureApproval": null,
+    "financialEligibilityAuthority": null
+  },
+  "scoring": "disabled",
+  "sources": {
+    "lane-a-census.json": "7e0413938462b7d984c330e7e30c1525b3180d206800916faed9afd12373db6a",
+    "public-bundles.json": "d3960c55e8026b51a9d118f076efd951fdd2ce461e79c409fb7eaeea2a6907aa",
+    "public-pins.json": "60caebf4d59ade7cf221324e774a13c1286438bf87afb3ccc32dfc51d5065465",
+    "02-review-dossiers.md": "f8abd6684d3b0613495ce5da4f9ef45ca75d1444a5423547d6954db7f6a154c6",
+    "03-repository-dossiers.md": "6d6b873bf4f81a1678e4a701dda7e5af686e9b6427816de92eda11b8f278449d",
+    "04-lane-a.md": "3c1dee05b8edabcb43efeb82cd7686002442fd53e67ab1f43fc1f9a318a97038",
+    "06-capture-and-burden.md": "e3b206476a9b2d5d3c77519a96c74926d67f6d890dcdf27fe4f1c9ae1fb007f3",
+    "07-review-referrals.md": "5d051e3fe96b140e236c845a8637f3c16e6623c9b6c4f9cf8b519d721b1bf0d9",
+    "results/repository-controls.json": "231456cc69ca3d166f855363f38a803242e161080dd345ea8eccaf6cc1c626ec",
+    "results/capture.json": "1248be236a358c3eb2f85012100aba067f6e00f754b16259420d368297f8ba4a"
+  },
+  "supportingContext": {
+    "../../unified-scoring-policy-v1/01-revised-120784.md": "94990162d7c6e0f8b35c131ba6d8071c9a217d67e5ba8a3b0e6f77d58241c58a",
+    "../../unified-scoring-policy-v1/results/issue-source-verification.json": "65b730881da91f772318e1d218f332c35f18ca2569913865c0032dcdf3356215"
+  },
+  "laneA": {
+    "coverage": "complete-only-within-pinned-first-parent-ordinary-publication-intervals",
+    "anchor": "f3ed8d0cc7dcced957fa2731d9fd095f18376b14",
+    "windows": [
+      {
+        "name": "A1",
+        "previousExclusive": "8cb556b86983aaab47563911cae59543d16fe637",
+        "lastInclusive": "8a78cf725987456a7025f7342324e35d12a15cee",
+        "prNumbers": [73192, 73198, 73206, 73203, 73049, 72849, 72932, 73163, 73230, 73233]
+      },
+      {
+        "name": "A2",
+        "previousExclusive": "8a78cf725987456a7025f7342324e35d12a15cee",
+        "lastInclusive": "f3ed8d0cc7dcced957fa2731d9fd095f18376b14",
+        "prNumbers": [73234, 73009, 73240, 73238, 72958, 73211, 73208, 73216, 73225, 73226]
+      }
+    ]
+  },
+  "laneB": {
+    "coverage": "selected-public-dossiers-only",
+    "observationsInOrder": [
+      ["review-120784", "review-120784"],
+      ["review-116912", "review-116912"],
+      ["review-103215", "review-mo-295656"],
+      ["review-114500", "review-mo-295656"],
+      ["review-114589", "review-114589"],
+      ["review-127094", "review-127094"],
+      ["pr-117423", "pr-117423"],
+      ["pr-9535", "pr-9535"],
+      ["pr-11171", "pr-11171"],
+      ["pr-144600", "pr-144600"]
+    ]
+  },
+  "limits": {
+    "laneAObservations": 20,
+    "laneBObservations": 10,
+    "laneBDossiers": 9,
+    "firstReviews": 6,
+    "staffMinutes": 240,
+    "manualEscalations": 10
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "schema": "lts.historical-pilot.authorization.v1",
+  "status": "pending",
+  "authorizationId": null,
+  "purpose": "isolated-rate-free-recognition-review",
+  "scopeSha256": "71bd799cd00b710942b3f9609f7a28f78c6099e982787b42faf662d0d4cc2f86",
+  "readinessSha256": "37df8c3eb9149ec52848c6335ee0eacfa92a11260d71f627aae1fb62eaf4556f",
+  "ruleset": {
+    "revision": "1.2.0-proposed",
+    "bindingDigest": "300f5faaf8a199ddce3de2cd85a34f1f2986b2c37e05ebb4c8f9b776e44797a6"
+  },
+  "effectiveAt": null,
+  "expiresAt": null,
+  "maintainer": {
+    "actorId": null,
+    "approvalRef": null
+  },
+  "operator": {
+    "actorId": null,
+    "appointmentRef": null
+  },
+  "custody": {
+    "actorId": null,
+    "approvalRef": null,
+    "accessGroupRef": null,
+    "retentionUntil": null,
+    "disposalPlanRef": null,
+    "incidentOwnerRef": null,
+    "storage": "isolated-local",
+    "visibility": "restricted-reviewers-only",
+    "sources": {
+      "lane-a-census.json": {
+        "sourceSha256": "7e0413938462b7d984c330e7e30c1525b3180d206800916faed9afd12373db6a",
+        "custodyRef": null,
+        "provenance": "retained-public",
+        "visibility": "restricted-reviewers-only",
+        "allowedUse": "isolated-rate-free-recognition-review"
+      },
+      "public-bundles.json": {
+        "sourceSha256": "d3960c55e8026b51a9d118f076efd951fdd2ce461e79c409fb7eaeea2a6907aa",
+        "custodyRef": null,
+        "provenance": "retained-public",
+        "visibility": "restricted-reviewers-only",
+        "allowedUse": "isolated-rate-free-recognition-review"
+      },
+      "public-pins.json": {
+        "sourceSha256": "60caebf4d59ade7cf221324e774a13c1286438bf87afb3ccc32dfc51d5065465",
+        "custodyRef": null,
+        "provenance": "retained-public",
+        "visibility": "restricted-reviewers-only",
+        "allowedUse": "isolated-rate-free-recognition-review"
+      },
+      "02-review-dossiers.md": {
+        "sourceSha256": "f8abd6684d3b0613495ce5da4f9ef45ca75d1444a5423547d6954db7f6a154c6",
+        "custodyRef": null,
+        "provenance": "retained-public",
+        "visibility": "restricted-reviewers-only",
+        "allowedUse": "isolated-rate-free-recognition-review"
+      },
+      "03-repository-dossiers.md": {
+        "sourceSha256": "6d6b873bf4f81a1678e4a701dda7e5af686e9b6427816de92eda11b8f278449d",
+        "custodyRef": null,
+        "provenance": "retained-public",
+        "visibility": "restricted-reviewers-only",
+        "allowedUse": "isolated-rate-free-recognition-review"
+      },
+      "04-lane-a.md": {
+        "sourceSha256": "3c1dee05b8edabcb43efeb82cd7686002442fd53e67ab1f43fc1f9a318a97038",
+        "custodyRef": null,
+        "provenance": "retained-public",
+        "visibility": "restricted-reviewers-only",
+        "allowedUse": "isolated-rate-free-recognition-review"
+      },
+      "06-capture-and-burden.md": {
+        "sourceSha256": "e3b206476a9b2d5d3c77519a96c74926d67f6d890dcdf27fe4f1c9ae1fb007f3",
+        "custodyRef": null,
+        "provenance": "retained-public",
+        "visibility": "restricted-reviewers-only",
+        "allowedUse": "isolated-rate-free-recognition-review"
+      },
+      "07-review-referrals.md": {
+        "sourceSha256": "5d051e3fe96b140e236c845a8637f3c16e6623c9b6c4f9cf8b519d721b1bf0d9",
+        "custodyRef": null,
+        "provenance": "retained-public",
+        "visibility": "restricted-reviewers-only",
+        "allowedUse": "isolated-rate-free-recognition-review"
+      },
+      "results/repository-controls.json": {
+        "sourceSha256": "231456cc69ca3d166f855363f38a803242e161080dd345ea8eccaf6cc1c626ec",
+        "custodyRef": null,
+        "provenance": "retained-public",
+        "visibility": "restricted-reviewers-only",
+        "allowedUse": "isolated-rate-free-recognition-review"
+      },
+      "results/capture.json": {
+        "sourceSha256": "1248be236a358c3eb2f85012100aba067f6e00f754b16259420d368297f8ba4a",
+        "custodyRef": null,
+        "provenance": "retained-public",
+        "visibility": "restricted-reviewers-only",
+        "allowedUse": "isolated-rate-free-recognition-review"
+      },
+      "../../unified-scoring-policy-v1/01-revised-120784.md": {
+        "sourceSha256": "94990162d7c6e0f8b35c131ba6d8071c9a217d67e5ba8a3b0e6f77d58241c58a",
+        "custodyRef": null,
+        "provenance": "retained-public",
+        "visibility": "restricted-reviewers-only",
+        "allowedUse": "isolated-rate-free-recognition-review"
+      },
+      "../../unified-scoring-policy-v1/results/issue-source-verification.json": {
+        "sourceSha256": "65b730881da91f772318e1d218f332c35f18ca2569913865c0032dcdf3356215",
+        "custodyRef": null,
+        "provenance": "retained-public",
+        "visibility": "restricted-reviewers-only",
+        "allowedUse": "isolated-rate-free-recognition-review"
+      }
+    }
+  },
+  "reviewerAssignments": [
+    {
+      "dossierId": "review-120784",
+      "primary": {
+        "actorId": null,
+        "appointmentRef": null,
+        "independenceRef": null
+      },
+      "secondary": {
+        "actorId": null,
+        "appointmentRef": null,
+        "independenceRef": null
+      }
+    },
+    {
+      "dossierId": "review-116912",
+      "primary": {
+        "actorId": null,
+        "appointmentRef": null,
+        "independenceRef": null
+      },
+      "secondary": {
+        "actorId": null,
+        "appointmentRef": null,
+        "independenceRef": null
+      }
+    },
+    {
+      "dossierId": "review-mo-295656",
+      "primary": {
+        "actorId": null,
+        "appointmentRef": null,
+        "independenceRef": null
+      },
+      "secondary": {
+        "actorId": null,
+        "appointmentRef": null,
+        "independenceRef": null
+      }
+    },
+    {
+      "dossierId": "review-114589",
+      "primary": {
+        "actorId": null,
+        "appointmentRef": null,
+        "independenceRef": null
+      },
+      "secondary": {
+        "actorId": null,
+        "appointmentRef": null,
+        "independenceRef": null
+      }
+    },
+    {
+      "dossierId": "pr-117423",
+      "primary": {
+        "actorId": null,
+        "appointmentRef": null,
+        "independenceRef": null
+      },
+      "secondary": {
+        "actorId": null,
+        "appointmentRef": null,
+        "independenceRef": null
+      }
+    },
+    {
+      "dossierId": "pr-11171",
+      "primary": {
+        "actorId": null,
+        "appointmentRef": null,
+        "independenceRef": null
+      },
+      "secondary": {
+        "actorId": null,
+        "appointmentRef": null,
+        "independenceRef": null
+      }
+    }
+  ]
+}

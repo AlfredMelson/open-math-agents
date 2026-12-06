@@ -4,6 +4,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { evaluateAutomated, sha256 } from "../lib/recognition/automated/evaluate.mjs";
 import { readLocalGitEvidence, verifyRetainedProjection } from "../lib/recognition/implementation/repository-evidence.mjs";
@@ -224,6 +225,79 @@ test("a pressure signal before commit rolls back both decisions and checkpoint a
   assert.equal(complete.state, "complete");
   assert.equal(complete.captured, 2);
   assert.ok(complete.decisions.every(result => result.status === "pending"));
+});
+
+test("deferred intake reads only with current capacity and resumes an interrupted page without losing work", async t => {
+  const event = unsupported("F02");
+  const frontier = source("fixture:prospective", "prospective", [[event]]);
+  let capacity = false;
+  const { db, file } = processor(t, [frontier], { capacity: { issuer, publicKey: capacityKeys.publicKey,
+    observe: () => capacity } });
+  const { records, ...address } = request(frontier, 1, [event]);
+  function grant() {
+    const body = db.permitBinding(address, { reservation: "fixture:deferred", expiresAtMs: Date.now() + 10_000 });
+    return { ...address, permit: signProcessingPermit(issuer, body, capacityKeys.privateKey) };
+  }
+  let loadCalls = 0;
+  const load = async ({ signal, count, first }) => {
+    loadCalls += 1;
+    assert.equal(signal.aborted, false);
+    assert.equal(count, 1);
+    assert.equal(first, 1);
+    return records;
+  };
+  assert.equal((await db.processDeferredPage(grant(), load)).state, "capacity-held");
+  assert.equal(loadCalls, 0);
+  assert.equal(existsSync(file), false);
+
+  capacity = true;
+  const interrupt = new AbortController();
+  const delayed = db.processDeferredPage(grant(), async ({ signal }) => {
+    await new Promise(resolve => signal.addEventListener("abort", resolve, { once: true }));
+    return records;
+  }, interrupt.signal);
+  assert.equal((await db.processDeferredPage(grant(), load)).state, "reader-busy");
+  assert.equal(db.processBatch(authorized(db, { ...address, records })).state, "reader-busy");
+  interrupt.abort();
+  assert.equal((await delayed).state, "capacity-held");
+  const overlap = await db.processDeferredPage(grant(), async request => {
+    const result = await load(request);
+    capacity = false;
+    return result;
+  });
+  assert.equal(overlap.state, "capacity-held");
+  assert.equal(existsSync(file), false);
+
+  capacity = true;
+  const completed = await db.processDeferredPage(grant(), load);
+  assert.equal(completed.state, "complete");
+  assert.equal(completed.captured, 1);
+  const replay = await db.processDeferredPage(grant(), load);
+  assert.equal(replay.state, "replay");
+  assert.deepEqual(replay.decisions, completed.decisions);
+});
+
+test("a contended sink yields and resumes with a fresh permit at the same checkpoint", t => {
+  const first = unsupported("F02"), second = unsupported("F03");
+  const frontier = source("fixture:prospective", "prospective", [[first], [second]]);
+  const { db, file } = processor(t, [frontier]);
+  assert.equal(db.processBatch(authorized(db, request(frontier, 1, [first]))).state, "captured");
+  const anotherWriter = new DatabaseSync(file);
+  const input = request(frontier, 2, [second]);
+  let blocked;
+  try {
+    anotherWriter.exec("BEGIN IMMEDIATE");
+    blocked = db.processBatch(authorized(db, input));
+    anotherWriter.exec("ROLLBACK");
+  } finally {
+    anotherWriter.close();
+  }
+  assert.equal(blocked.state, "sink-busy");
+  assert.equal(blocked.captured, 0);
+  const resumed = db.processBatch(authorized(db, input));
+  assert.equal(resumed.state, "complete");
+  assert.equal(resumed.next, 3);
+  assert.equal(resumed.captured, 1);
 });
 
 test("process death before and after the commit boundary recovers exact receipts", t => {

@@ -33,7 +33,9 @@ scratch=$(mktemp -d /private/tmp/lts-integrated-review.XXXXXX)
 site="$scratch/site"
 mkdir "$site"
 archive="$scratch/source.tar"
-GIT_NO_LAZY_FETCH=1 git -C "$root" archive "$revision" -o "$archive" --   app components lib scripts types worker public content supabase/pending-review tests/certificate-fixture.mjs   package.json package-lock.json tsconfig.json vite.config.ts next.config.mjs cloudflare.config.ts
+GIT_NO_LAZY_FETCH=1 git -C "$root" archive "$revision" -o "$archive" -- \
+  app components lib scripts types worker public content supabase/pending-review tests/certificate-fixture.mjs \
+  tools/prooflen.py package.json package-lock.json tsconfig.json vite.config.ts next.config.mjs cloudflare.config.ts
 tar -xf "$archive" -C "$site"
 harness="$site/scripts/recognition-integration"
 reader_pid=
