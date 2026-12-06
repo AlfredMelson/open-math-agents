@@ -37,6 +37,8 @@ jobs:
           node --experimental-strip-types --test \
             tests/recognition-automated.test.mjs \
             tests/recognition-mathematical-valuation.test.mjs \
+            tests/recognition-mathematical-processing.test.mjs \
+            tests/recognition-effective-transition.test.mjs \
             tests/recognition-implementation-repository-evidence.test.mjs \
             tests/recognition-implementation-transfer.test.mjs \
             tests/recognition-processing.test.mjs \
