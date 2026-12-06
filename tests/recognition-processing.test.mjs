@@ -4,11 +4,13 @@ import { generateKeyPairSync } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { evaluateAutomated, sha256 } from "../lib/recognition/automated/evaluate.mjs";
+import { sha256 } from "../lib/recognition/automated/evaluate.mjs";
 import { readLocalGitEvidence, verifyRetainedProjection } from "../lib/recognition/implementation/repository-evidence.mjs";
 import {
-  RecognitionProcessor, processingPageDigest, processDeferredBatches, signProcessingPermit,
+  RecognitionProcessor, prepareProcessingPage, processingPageDigest, processDeferredBatches,
+  signProcessingPermit, signReviewPermit,
 } from "../lib/recognition/processing/processor.mjs";
 import { attestAccounting, benchmark, benchmarkPacket, trust } from "../scripts/recognition-automated/synthetic.mjs";
 
@@ -54,7 +56,13 @@ function authorized(db, input, overrides = {}) {
   return { ...input, permit };
 }
 
-test("the actual E02 result survives durable checkpoint and restart without re-evaluating the replay", t => {
+function review(db, targetId, purposeId) {
+  const address = { targetId, purposeId };
+  const binding = db.reviewBinding(address, { reservation: "fixture:review", expiresAtMs: Date.now() + 10_000 });
+  return db.reviewTarget({ ...address, permit: signReviewPermit(issuer, binding, capacityKeys.privateKey) });
+}
+
+test("the held E02 receipt survives durable checkpoint and restart without re-evaluating the replay", t => {
   const evidence = attestAccounting(benchmarkPacket(benchmark(6000, 4800, ["github:10", "github:20"])));
   const event = automated(evidence);
   const frontier = source("fixture:prospective", "prospective", [[event]]);
@@ -62,13 +70,12 @@ test("the actual E02 result survives durable checkpoint and restart without re-e
   const input = request(frontier, 1, [event]);
   const oldPermit = authorized(db, input);
   const outcome = db.processBatch(oldPermit);
-  const expected = evaluateAutomated(evidence, trust);
   assert.equal(outcome.state, "complete");
   assert.equal(outcome.next, 2);
-  assert.equal(outcome.decisions[0].status, "hypothetical");
+  assert.equal(outcome.decisions[0].status, "held");
   assert.equal(outcome.decisions[0].earned, false);
-  assert.deepEqual(outcome.decisions[0].valuation, expected.valuation);
-  assert.equal(outcome.decisions[0].resultDigest, expected.resultDigest);
+  assert.equal(outcome.decisions[0].valuation, null);
+  assert.equal(outcome.decisions[0].resultDigest, null);
   db.close();
   const restarted = open({ evaluationTrust: new Map() });
   assert.equal(restarted.processBatch(oldPermit).state, "capacity-held");
@@ -78,7 +85,7 @@ test("the actual E02 result survives durable checkpoint and restart without re-e
   assert.deepEqual(replay.decisions, outcome.decisions);
 });
 
-test("pending identity and accounting facts persist and can improve once without duplicating a canonical award", t => {
+test("pending identity and accounting facts persist without giving first arrivals precedence", t => {
   const signed = benchmarkPacket(benchmark(6000, 4800));
   const entries = [
     automated({ source: signed.source }, "v1"), automated(signed, "v2"),
@@ -90,13 +97,16 @@ test("pending identity and accounting facts persist and can improve once without
   const frontier = source("fixture:prospective", "prospective", entries.map(event => [event]));
   const { db } = processor(t, [frontier]);
   const results = entries.map((event, index) => db.processBatch(authorized(db, request(frontier, index + 1, [event]))).decisions[0]);
-  assert.deepEqual(results.map(row => row.status), ["pending", "held", "hypothetical", "duplicate", "held", "held", "pending"]);
-  assert.equal(results[1].resultDigest, results[2].resultDigest);
-  assert.deepEqual(results[3].reasons, ["same_canonical_work_purpose"]);
-  assert.deepEqual(results[4].reasons, ["conflicting_canonical_work_or_artifact_purpose"]);
-  assert.deepEqual(results[5].reasons, ["target_purpose_overlap_unresolved"]);
+  assert.deepEqual(results.map(row => row.status), ["pending", "held", "held", "held", "held", "held", "pending"]);
+  assert.deepEqual(results[2], results[3]);
+  assert.ok(results.every(row => row.resultDigest == null));
   assert.deepEqual(results[6].reasons, ["no_automated_valuation_rule"]);
-  assert.ok(results.slice(3).every(row => row.valuation === null));
+  assert.ok(results.every(row => row.valuation === null));
+  const { targetId, purposeId } = signed.source.body;
+  const cut = review(db, targetId, purposeId);
+  assert.equal(cut.state, "complete");
+  assert.equal(cut.decisions.length, 3);
+  assert.ok(cut.decisions.every(row => row.status === "held" && row.valuation === null));
 });
 
 test("exact repository evidence follows the shared adapter and unsupported results remain rate-free", t => {
@@ -153,11 +163,41 @@ test("historical is independently paused and lower priority, with rate-free cros
   assert.equal(db.processBatch(authorized(db, historyRequest)).state, "prospective-priority");
   assert.equal(db.processBatch(authorized(db, request(prospective, 1, [event]))).state, "complete");
   const repeated = db.processBatch(authorized(db, historyRequest)).decisions[0];
-  assert.equal(repeated.status, "duplicate");
+  assert.equal(repeated.status, "pending");
+  assert.deepEqual(repeated.reasons, ["historical_rate_free"]);
   assert.equal(repeated.valuation, null);
   const archived = db.processBatch(authorized(db, request(otherHistory, 1, [distinct]))).decisions[0];
   assert.deepEqual(archived.reasons, ["historical_rate_free"]);
   assert.equal(archived.valuation, null);
+});
+
+test("the completed cut is the same when a retained fixture was captured before prospective intake", t => {
+  const signed = attestAccounting(benchmarkPacket(benchmark(6000, 4800)));
+  const event = automated(signed);
+  const historical = source("fixture:historic-first", "historical", [[event]]);
+  const prospective = source("fixture:prospective", "prospective", [[event]]);
+  const manifests = [historical, prospective];
+  const options = { historical: { enableFixtures: true, isPaused: () => false } };
+  const historied = processor(t, [historical], options);
+  const liveFirst = processor(t, manifests, options);
+  const stage = (db, manifest) => db.processBatch(authorized(db, request(manifest, 1, [event])));
+  assert.equal(stage(historied.db, historical).state, "complete");
+  historied.db.close();
+  const joined = historied.open({ manifests });
+  assert.equal(stage(joined, prospective).state, "complete");
+  assert.equal(stage(liveFirst.db, prospective).state, "complete");
+  assert.equal(stage(liveFirst.db, historical).state, "complete");
+  const { targetId, purposeId } = signed.source.body;
+  const left = review(joined, targetId, purposeId);
+  const right = review(liveFirst.db, targetId, purposeId);
+  assert.equal(left.state, "complete");
+  assert.equal(right.cutDigest, left.cutDigest);
+  assert.deepEqual(left.decisions, right.decisions);
+  assert.equal(left.decisions.length, 1);
+  assert.equal(left.decisions[0].valuation, null);
+  joined.close();
+  const narrowed = historied.open({ manifests: [prospective] });
+  assert.equal(review(narrowed, targetId, purposeId).state, "cut-incomplete");
 });
 
 test("rewritten custody generations and conflicting immutable revisions fail closed without rewriting the original", t => {
@@ -170,10 +210,48 @@ test("rewritten custody generations and conflicting immutable revisions fail clo
   const firstInput = request(frontier, 1, [first]);
   const original = db.processBatch(authorized(db, firstInput));
   const conflictingRevision = db.processBatch(authorized(db, request(secondFrontier, 1, [changed])));
-  assert.deepEqual(conflictingRevision.decisions[0].reasons, ["immutable_source_revision_conflict"]);
+  assert.deepEqual(conflictingRevision.decisions[0].reasons, ["no_automated_valuation_rule"]);
+  const disputed = review(db, "fixture:research", "unsupported-category:f02");
+  assert.equal(disputed.decisions.length, 2);
+  assert.ok(disputed.decisions.every(row => row.reasons[0] === "immutable_or_work_scope_conflict"));
   const restarted = open({ manifests: [redefined] });
   assert.equal(restarted.processBatch(authorized(restarted, request(redefined, 1, [changed]))).state, "manifest-conflict");
   assert.deepEqual(db.processBatch(authorized(db, firstInput)).decisions, original.decisions);
+});
+
+test("trusted preparation reuses a detached snapshot and cannot replace independently sealed membership", t => {
+  const event = unsupported("F02");
+  const prepared = prepareProcessingPage([event]);
+  const frontier = source("fixture:prospective", "prospective", [[event]]);
+  const { db } = processor(t, [frontier]);
+  const input = request(frontier, 1, [event]);
+  assert.equal(db.processBatch(authorized(db, { ...input, records: { digest: prepared.digest } })).state, "membership-conflict");
+  event.evidence.category = "F03";
+  assert.equal(db.processBatch(authorized(db, input)).state, "membership-conflict");
+  const captured = db.processBatch(authorized(db, { ...input, records: prepared }));
+  assert.equal(captured.state, "complete");
+  assert.equal(captured.decisions[0].category, "F02");
+  const replay = db.processBatch(authorized(db, { ...input, records: prepared }));
+  assert.deepEqual(replay.decisions, captured.decisions);
+});
+
+test("only referenced authority changes invalidate a stored assessment", t => {
+  const evidence = attestAccounting(benchmarkPacket(benchmark(6000, 4800)));
+  const event = automated(evidence);
+  const frontier = source("fixture:prospective", "prospective", [[event]]);
+  const { db, open } = processor(t, [frontier]);
+  assert.equal(db.processBatch(authorized(db, request(frontier, 1, [event]))).state, "complete");
+  db.close();
+  const external = new Map(trust);
+  external.set("fixture:unrelated", { kind: "identity", publicKey: generateKeyPairSync("ed25519").publicKey });
+  const unrelated = open({ evaluationTrust: external });
+  const { targetId, purposeId } = evidence.source.body;
+  assert.deepEqual(review(unrelated, targetId, purposeId).diagnostics, { reused: 1, reevaluated: 0 });
+  unrelated.close();
+  external.delete(evidence.accounting.issuer);
+  const revoked = open({ evaluationTrust: external });
+  assert.deepEqual(review(revoked, targetId, purposeId).diagnostics, { reused: 0, reevaluated: 1 });
+  assert.deepEqual(review(revoked, targetId, purposeId).diagnostics, { reused: 1, reevaluated: 0 });
 });
 
 test("custody mismatch, source gaps, capacity loss and independent authority fail closed", t => {
@@ -226,6 +304,79 @@ test("a pressure signal before commit rolls back both decisions and checkpoint a
   assert.ok(complete.decisions.every(result => result.status === "pending"));
 });
 
+test("deferred intake reads only with current capacity and resumes an interrupted page without losing work", async t => {
+  const event = unsupported("F02");
+  const frontier = source("fixture:prospective", "prospective", [[event]]);
+  let capacity = false;
+  const { db, file } = processor(t, [frontier], { capacity: { issuer, publicKey: capacityKeys.publicKey,
+    observe: () => capacity } });
+  const { records, ...address } = request(frontier, 1, [event]);
+  function grant() {
+    const body = db.permitBinding(address, { reservation: "fixture:deferred", expiresAtMs: Date.now() + 10_000 });
+    return { ...address, permit: signProcessingPermit(issuer, body, capacityKeys.privateKey) };
+  }
+  let loadCalls = 0;
+  const load = async ({ signal, count, first }) => {
+    loadCalls += 1;
+    assert.equal(signal.aborted, false);
+    assert.equal(count, 1);
+    assert.equal(first, 1);
+    return records;
+  };
+  assert.equal((await db.processDeferredPage(grant(), load)).state, "capacity-held");
+  assert.equal(loadCalls, 0);
+  assert.equal(existsSync(file), false);
+
+  capacity = true;
+  const interrupt = new AbortController();
+  const delayed = db.processDeferredPage(grant(), async ({ signal }) => {
+    await new Promise(resolve => signal.addEventListener("abort", resolve, { once: true }));
+    return records;
+  }, interrupt.signal);
+  assert.equal((await db.processDeferredPage(grant(), load)).state, "reader-busy");
+  assert.equal(db.processBatch(authorized(db, { ...address, records })).state, "reader-busy");
+  interrupt.abort();
+  assert.equal((await delayed).state, "capacity-held");
+  const overlap = await db.processDeferredPage(grant(), async request => {
+    const result = await load(request);
+    capacity = false;
+    return result;
+  });
+  assert.equal(overlap.state, "capacity-held");
+  assert.equal(existsSync(file), false);
+
+  capacity = true;
+  const completed = await db.processDeferredPage(grant(), load);
+  assert.equal(completed.state, "complete");
+  assert.equal(completed.captured, 1);
+  const replay = await db.processDeferredPage(grant(), load);
+  assert.equal(replay.state, "replay");
+  assert.deepEqual(replay.decisions, completed.decisions);
+});
+
+test("a contended sink yields and resumes with a fresh permit at the same checkpoint", t => {
+  const first = unsupported("F02"), second = unsupported("F03");
+  const frontier = source("fixture:prospective", "prospective", [[first], [second]]);
+  const { db, file } = processor(t, [frontier]);
+  assert.equal(db.processBatch(authorized(db, request(frontier, 1, [first]))).state, "captured");
+  const anotherWriter = new DatabaseSync(file);
+  const input = request(frontier, 2, [second]);
+  let blocked;
+  try {
+    anotherWriter.exec("BEGIN IMMEDIATE");
+    blocked = db.processBatch(authorized(db, input));
+    anotherWriter.exec("ROLLBACK");
+  } finally {
+    anotherWriter.close();
+  }
+  assert.equal(blocked.state, "sink-busy");
+  assert.equal(blocked.captured, 0);
+  const resumed = db.processBatch(authorized(db, input));
+  assert.equal(resumed.state, "complete");
+  assert.equal(resumed.next, 3);
+  assert.equal(resumed.captured, 1);
+});
+
 test("process death before and after the commit boundary recovers exact receipts", t => {
   const signed = benchmarkPacket(benchmark(6000, 4800));
   const event = automated(signed);
@@ -260,5 +411,6 @@ test("process death before and after the commit boundary recovers exact receipts
   const result = restarted.processBatch(authorized(restarted, input));
   assert.equal(result.state, "replay");
   assert.equal(result.next, 2);
-  assert.deepEqual(result.decisions[0].valuation, evaluateAutomated(signed, trust).valuation);
+  assert.deepEqual(result.decisions[0].reasons, ["complete_effect_review_required"]);
+  assert.equal(result.decisions[0].valuation, null);
 });

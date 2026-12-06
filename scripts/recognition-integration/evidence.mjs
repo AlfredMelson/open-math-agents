@@ -34,10 +34,10 @@ const manifest = { stream: "fixture:review", generation: "fixture:1", lane: "pro
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 const processor = new RecognitionProcessor(database, { manifests: [manifest], evaluationTrust: trust,
   capacity: { issuer: "fixture:capacity", publicKey, observe: () => true } });
-const request = { stream: manifest.stream, generation: manifest.generation, first: 1, records: events };
+const request = { stream: manifest.stream, generation: manifest.generation, first: 1 };
 const permit = signProcessingPermit("fixture:capacity", processor.permitBinding(request,
   { reservation: "fixture:isolated-local", expiresAtMs: Date.now() + 10_000 }), privateKey);
-const result = processor.processBatch({ ...request, permit });
+const result = await processor.processDeferredPage({ ...request, permit }, async () => events);
 const decisions = result.decisions;
 if (!Array.isArray(decisions) || decisions.length !== 3 ||
     decisions[0].status !== "hypothetical" || decisions[1].status !== "held" || decisions[2].status !== "pending" || decisions[2].valuation !== null ||
