@@ -74,6 +74,7 @@ test("server-rendered recognition uses the reconciled service and the guide pres
       }
       if (heldId) {
         await page.goto(enabled + pathFor(heldId));
+        await page.getByRole("heading", { name: "How the rule reached this result" }).waitFor();
         const held = await page.locator("main").innerText();
         assert.match(held, /Accounting held.*Hypothetical valuation.*3\.00 Contribution Points/su);
         assert.match(held, /Earned Contribution Points.*No award was issued/su);
