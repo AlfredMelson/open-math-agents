@@ -43,6 +43,12 @@ Pending-review migration 043 extends the same atomic journal, outbox, projection
 
 The fixture uses five independently scoped synthetic effects. After its five opening movements, an approved test identity correction reassigns the lemma’s 1.50-point share and records equal and opposite posting deltas. Replay returns the original movement and the earlier journal entries remain exact. The same checkpoint recovery discipline includes mathematical contract, custody and binding state. Scope and calibration authority for real mathematical effects and effective exclusions across all deployed award routes remain required. [Mathematical qualification and reproduction](mathematical-valuation.md#durable-processing-and-shadow-accounting)
 
+## Native mathematical records and open outcomes
+
+Pending-review migration 044 admits mathematical records only when their normalized comparison, effective policy, beneficiary shares and amount bind to the exact movement in the visible independently reconciled cut. The native request uses the existing bounded indexed selectors. A superseding movement in the published cut withholds stale record bytes. E02 and pending evidence continue through their existing selectors and no-earned state.
+
+Migration 045 independently checks the exact open-outcome comparison and canonical unit count against the authorized decision cut. It reserves one original movement per independently verified achievement digest, even when a later source cut uses another scope. The original decision and provenance survive release, correction and checkpoint recovery. Holding a comparison outside the configured registry preserves the unresolved qualification and accounting boundary.
+
 ## Verification
 
 - Reconciled two adjacent 3.00 hypothetical effects. One joint award split 1.50 and 1.50. The next movement carried a separate award. An exact alias created no additional movement. An append-only correction reassigned the first pool while preserving both earlier entries. The independent oracle matched the duplicate disposition, committed event IDs, amounts, allocations, posting deltas and closing balances.

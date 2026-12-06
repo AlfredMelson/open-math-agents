@@ -1,15 +1,16 @@
 # Contribution Points integrated engineering review
 
-The four review slices preserve the [controlling acceptance requirements](acceptance.md). The integration branch combines the actual implementations. It is a runnable review checkout, without automatic deployment, migration or settlement.
+The authoritative review checkout is [the head of draft #6](https://github.com/AlfredMelson/open-math-agents/tree/review/contribution-points-completion). It integrates receipt-native processing, strict semantic identity, shadow accounting and native publication. [Controlling acceptance register](acceptance.md)
 
-| Slice | Draft and dependency | Review disposition |
+| Review slice | Current draft | Inspect |
 | --- | --- | --- |
-| Evidence and scoring | [PR #214190](https://github.com/lefttosolve2/open-math-agents/pull/214190) · `95c8aa05ac9c5b57c4833465e35cc6a55ffe27db` · official main | Ready for review. Offline only and no application caller. |
-| Accounting and issuance | [Fork draft #1](https://github.com/AlfredMelson/open-math-agents/pull/1) · `db0e91b46c30a8cb5b19f1d86d5149be81524410` · foundation fork head | Ready for shadow review. Migrations are pending-review artifacts and fail closed outside the disposable scope. Real entitlement, effective cross-writer exclusivity and live writer authority remain blocked. |
-| Processing and historical recognition | [Fork draft #2](https://github.com/AlfredMelson/open-math-agents/pull/2) · `0778f87cc68c234c2e00c0382c14ff79d1014c79` · foundation fork head | Ready for bounded source and checkpoint review. No hosted reader or production capacity grant starts automatically. Processing qualification failed in the prior replay and historical intake stays independently closed. |
-| Native website and indexed publication | [Fork draft #3](https://github.com/AlfredMelson/open-math-agents/pull/3) · `80bb0dc22f82c7ea2aac068e0d7dadb53485b088` · accounting fork head | Ready for native integration review. Production flags default to disabled. The production record custody, origin/cache qualification and durable retirement procedure remain blocked. |
+| Evidence, automated scoring and processing | [Fork draft #4](https://github.com/AlfredMelson/open-math-agents/pull/4/files) | Retained evidence, exact complete-proof capture, calibration-gated mathematical evaluation, precommitted comparison domains, verified open outcomes, effective-time selection and order-independent review. |
+| Accounting, reconciliation and transition | [Fork draft #5](https://github.com/AlfredMelson/open-math-agents/pull/5/files) | Shadow-only revision-aware journal, verified frontier edges, exact accounting scope, semantic duplicates, mathematical shadow movements, reconciled public mathematical records, exact backup recovery and [oracle verification](semantic-writer.md#verification). |
+| Native application and final registration | [Fork draft #6](https://github.com/AlfredMelson/open-math-agents/pull/6/files) | Actual native reader, guide, publication, focused software CI and this acceptance record. |
 
-Intended merge order is the foundation, followed by accounting and processing in either order. The native slice requires accounting's publication schema. The fork draft bases show only each slice's own diff. After a prerequisite merges, recreate or retarget each remaining delta against the appropriate official revision after checking its exact diff and triggers. Do not merge the integration branch as one cumulative change.
+The stack depends on the [official evidence foundation #214190](https://github.com/lefttosolve2/open-math-agents/pull/214190) and the frozen accounting, processing and native foundation slices in fork drafts [#1](https://github.com/AlfredMelson/open-math-agents/pull/1), [#2](https://github.com/AlfredMelson/open-math-agents/pull/2) and [#3](https://github.com/AlfredMelson/open-math-agents/pull/3). Review the incremental drafts in sequence. The native integration head is a runnable review checkout. Merging and production activation require their existing gates.
+
+The implementation incorporates the frozen revisions `9b9ddfde2`, `ffe9f2939`, `face7ece1` and `c1454e69c`. [Semantic identity and oracle scope](semantic-effect-contract.md), [Accounting authority and legacy transition](legacy-retirement.md)
 
 ## Run the exact native checkout
 
@@ -22,7 +23,7 @@ export LTS_REVIEW_MODULES=/path/to/locked/node_modules
 sh scripts/recognition-integration/launch.sh enabled
 ```
 
-Open [the native Points Guide](http://127.0.0.1:8826/contributions/guide), [the contribution catalogue](http://127.0.0.1:8826/contributions), [the recognized benchmark](http://127.0.0.1:8826/contributions/fixture%3Ainterval-benchmark-efficiency), [the contributor's profile](http://127.0.0.1:8826/a/fixture-verifier), or [the exact hypothesis](http://127.0.0.1:8826/p/fixture-interval-cover.R1.H1). To compare the disabled state in a separate process:
+Open [the native Points Guide](http://127.0.0.1:8826/contributions/guide), [the contribution catalogue](http://127.0.0.1:8826/contributions), [the recognized benchmark](http://127.0.0.1:8826/contributions/e02%3A22536b82dee416668d9624c3c670a80f9ce3e93ada51a0e80cf4933a011bbe94), [the contributor's profile](http://127.0.0.1:8826/a/fixture-verifier), or [the exact hypothesis](http://127.0.0.1:8826/p/fixture-interval-cover.R1.H1). To compare the disabled state in a separate process:
 
 ```sh
 LTS_REVIEW_PORT=8827 LTS_REVIEW_READER_PORT=8853 LTS_REVIEW_DESK_PORT=8851 \
@@ -37,28 +38,10 @@ Stop the launcher with Ctrl-C to close only its scratch services. Optional signa
 2. The database receives the evaluator's exact JSON bytes and result digest. Separate shadow roles record, authorize and apply exactly one movement. The known held valuation creates no movement. Transactional outbox capture, verified scope and independent reconciliation produce two 1.50 allocations. The recognized and held records both have `earned:false`.
 3. The scoped PostgreSQL record view binds the exact content manifest to the reconciled incremental publication. Keyset paging and bounded work, contributor and target lookups serve the native records. Expired/revoked cuts withhold data, and stale cursors restart at the new cut. Existing Solution Points, proof signatures and catalogue pages keep their existing routes.
 
-A282504 remains a real attributed transfer with no supported valuation. E01 can capture a published length improvement while incremental materiality remains unresolved. The earlier C07 registered-blocker experiment is separate. All 52 types remain documented, and pending or held outcomes carry no earned award. [Points guide](points-guide.md)
+A282504 remains a real attributed transfer with no supported supplemental valuation. Exact complete-proof intake now preserves its accepted first file publication beside the separate transfer evidence. The accepted A288020 replacement supplies the corresponding comparison control. E01 can capture a published length improvement while incremental materiality remains unresolved. The earlier C07 registered-blocker experiment is separate. All 52 types remain documented, and pending or held outcomes carry no earned award. [Points guide](points-guide.md)
 
-## Updated acceptance readback
+## Review checks
 
-| Gate | Review evidence and production limit |
-| --- | --- |
-| AC-01 | Isolated actual pipeline and native overlays outside producer transactions. No mathematical or checker changes. The existing software job adds one read-contract test. Effective hosted read permission and disablement are still unqualified. |
-| AC-02 | The original 5% throughput and 10% p95/p99 thresholds and 12 s drain remain. The deferred qualification measured 28 pairs across four profiles, with no complete foreground pass and one one-commit overlap failure. Verified hosted admission and all six required profiles remain blocked. |
-| AC-03 | Indexed reconciled PostgreSQL records and native no-store views work on loopback. Hosted ≥99% eligible successful reads, ≤300 s freshness, end-to-end tail latency, durable external epoch and CDN withdrawal remain unqualified. |
-| AC-04–05 | E02 exact synthetic calculation and deterministic explanation. C07 prior synthetic experiment, transfer and E01 holds, no general live rule or Exceptional valuation. |
-| AC-06–07 | Stable provider-qualified source identity and conserved synthetic shares verified. Real authorship, payout entitlement and complete joint authority still require evidence. |
-| AC-08 | Same-purpose canonical intake and paired 029/030 shadow overlap guards pass tests. Effective cross-writer exclusivity remains an issuance blocker. |
-| AC-09 | Historical lane has an independent closed gate, lower priority and rate-free fixture recovery. The sealed 20-publication/nine-dossier intake remains closed pending separate approval. |
-| AC-10 | Exact valuation wire, role-separated journal, outbox, custody expiry recheck, idempotency and append-only correction verified in the shadow cluster. Canonical issuance authority and competing assessment resolution remain offline. |
-| AC-11 | Prior exact restore and active candidate reconciliation, monotonic cursor and withdrawal exercises cover local behavior. Hosted custody, backups, restore and stale-cache withdrawal remain to be qualified. |
-| AC-12 | Team review only. Existing operational and policy approvals remain required for any public rollout, intake or settlement. |
-
-## Verification
-
-- **Newly reproduced:** the integrated application builds and type-checks in both feature states. 47 network-denied Node tests cover the existing and new evidence, scoring, processing and native contract paths. Chromium and WebKit pass the native guide, scoped contributor, problem and hypothesis routes, and both test states. The enabled native view withholds withdrawn records while the ordinary pages stay available.
-- **Newly reproduced PostgreSQL:** six independent accounting tests at the accounting draft, one independent scoped decision-read test at the native draft, and the integrated evaluator-to-outbox-to-page lifecycle. Separate local checks cover required authentication, pending and held records, keyset paging, stale generation and epoch withdrawal.
-- **Local performance:** 20 warm reads per route on the integrated checkout measured a 22.50 ms p95 and 23.52 ms p99 for the catalogue and 12.00 ms p95 and 12.15 ms p99 for target recognition. This small loopback test does not qualify hosted tails or replace the failed processing qualification.
-- **Inherited and pending:** the frozen historical cohort and prior qualified projection/recovery results remain sealed. Hosted publication, effective current writer authority, full processing qualification, and cross-writer exclusivity were outside the local experiment. No production migration or additional mathematical verification took place.
-
-![Native integrated review shows the Substantive 3.00 hypothetical valuation and the absence of an earned award](native-valuation.png)
+- The E02 test fixture derives the work identity from the ordered released artifact pair and matched measurement context. Independent custody binds the complete source cut and accounting scope. One bounded hypothetical settlement path publishes a 3.00 valuation and two 1.50 shares through the authenticated reader with `earned:false`.
+- Compare the recognized fixture with the held calculation and pending record. Exercise laptop-safe feature disablement and withdrawal in the isolated application. Ordinary mathematical pages and recognition navigation remain independently available.
+- Run the existing software workflow’s recognition contract step offline. With a retained oracle, also run the external differential. The workflow retains its existing triggers and uses no mathematical checker. [Validation and open requirements](acceptance.md), [52-type implementation coverage](implementation-coverage.json), [Operational approvals and preservation scope](operational-approvals.md)

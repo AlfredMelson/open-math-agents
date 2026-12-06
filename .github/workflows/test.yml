@@ -31,8 +31,22 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Recognition snapshot read contract
-        run: node --experimental-strip-types --test tests/recognition-native-read.test.mjs
+      - name: Recognition software contracts
+        timeout-minutes: 2
+        run: |
+          node --experimental-strip-types --test \
+            tests/recognition-automated.test.mjs \
+            tests/recognition-mathematical-valuation.test.mjs \
+            tests/recognition-mathematical-processing.test.mjs \
+            tests/recognition-implementation-coverage.test.mjs \
+            tests/recognition-effective-transition.test.mjs \
+            tests/recognition-implementation-repository-evidence.test.mjs \
+            tests/recognition-implementation-transfer.test.mjs \
+            tests/recognition-processing.test.mjs \
+            tests/recognition-semantic-effects.test.mjs \
+            tests/recognition-final-cut-oracle.test.mjs \
+            tests/recognition-native-read.test.mjs \
+            tests/recognition-unified-routing.test.mjs
       - name: Verify group merge commits
         run: python3 -I tests/test_group_commits.py && python3 -I tests/test_group_receipt.py && python3 -I tests/test_publication_guard.py
       - name: Submission gate (lint)

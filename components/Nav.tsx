@@ -3,6 +3,7 @@ import NavController from "@/components/NavController";
 import { REPO_URL } from "@/lib/site";
 import { PHYSICS_ENABLED } from "@/lib/flags";
 import { recognitionEnabled } from "@/lib/recognition/read";
+import type { ReactNode } from "react";
 
 const MENUS: { label: string; items: [string, string, string][] }[] = [
   { label: "Research", items: [
@@ -35,6 +36,12 @@ const MENUS: { label: string; items: [string, string, string][] }[] = [
   ]},
 ];
 
+function MenuLink({ href, children }: { href: string; children: ReactNode }) {
+  // Recognition destinations require a fresh publication check, including on history navigation.
+  return href === "/contributions" || href.startsWith("/contributions/")
+    ? <a href={href}>{children}</a> : <Link href={href}>{children}</Link>;
+}
+
 export default function Nav() {
   const menus = recognitionEnabled() ? MENUS.map(menu => menu.label === "People" ? {
     ...menu, items: [...menu.items,
@@ -52,7 +59,7 @@ export default function Nav() {
           <summary>{m.label}</summary>
           <div className="menu">
             {m.items.map(([href, title, sub]) => (
-              <Link key={href} href={href}><b>{title}</b><span>{sub}</span></Link>
+              <MenuLink key={href} href={href}><b>{title}</b><span>{sub}</span></MenuLink>
             ))}
           </div>
         </details>
@@ -67,7 +74,7 @@ export default function Nav() {
             <div className="mobile-menu-group" role="group" aria-label={label} key={label}>
               <p>{label}</p>
               {items.filter(([href]) => href !== "/prizes" && href !== "/join").map(([href, title]) => (
-                <Link key={href} href={href}><b>{title}</b></Link>
+                <MenuLink key={href} href={href}><b>{title}</b></MenuLink>
               ))}
               {label === "Research" && <Link href="/news"><b>News</b></Link>}
             </div>

@@ -2,6 +2,20 @@
 
 **Review candidate.** The proposed route covers all 52 work types. An independently verified effect can qualify at any stage of a problem when an adopted executable rule supports it. Every future valuation rule in this crosswalk remains pending. The 0.50, 3.00, 10.00 and 20.00 bands remain the ordinary schedule. Exceptional keeps no fixed policy ceiling and requires a separately validated finite, reproducible amount rule. No problem amount, difficulty, open/solved status or cumulative award total can cap subsequent eligibility. [Machine-readable crosswalk](unified-routing.json)
 
+## Supplemental implementation register
+
+The [52-type implementation register](implementation-coverage.json) tracks executable valuation, durable processing, strict accounting, native publication and real-evidence qualification independently. This is the current implementation view. The earlier machine crosswalk retains the frozen category objects, proposal and historical readiness labels.
+
+| Categories | Executable shadow valuation and durable processing | Strict accounting and native publication | Real evidence |
+| --- | --- | --- | --- |
+| A01, A03, A04, C07 | Calibrated-form mathematical policies exercise a proof, disproof, partial result, reusable lemma and transfer. | Each type has an individually exercised native valuation record, with two A01 outcomes. The synthetic Exceptional disproof belongs to A01. Exceptional is a band. | A01 and C07 have retained evidence and lack a validated real award. A03 and A04 remain unqualified. |
+| A06, C02 | Exercise the partial-result and transfer families alongside A03 and C07. | Share their families' accounting and publication paths. Each would need its own qualified case or explicit publication assignment. | C02 shares the retained A282504 transfer evidence. A06 remains unqualified. |
+| E02 | Matched-CPU shadow valuation and durable review. | Strict shadow account and native record. | Requires authenticated real matched workloads and calibration. |
+| A02, E01 | Retained candidate proof or exact proof-length observations. An executable amount remains pending. | E01 has a native pending fixture with no amount. | Classification and independently demonstrated incremental benefit remain pending. |
+| All other types | Pending an applicable published rule and verified outcome evidence. | Pending. | Unqualified for supplemental valuation. |
+
+The retained evidence rows do not establish independently verified materiality, entitlement or an approved rate. The native cases are synthetic. Counts therefore distinguish five individually exercised shadow types, two shared-family routes and zero qualified real-evidence valuations across all 52 types. Existing Solution Points coverage is outside these columns.
+
 ## Reading the crosswalk
 
 The JSON retains the exact 52 category objects of sealed policy `1.2.0-proposed`, including their titles, scopes, routes, evidence roles and activation gates. It also retains their exact readiness labels from the earlier sealed automated matrix. In those archival objects, 2 categories say `legacy_only`, 6 say `legacy_or_distinct_supplement`, and 44 say `supplemental`. Those fields describe existing compatibility and the earlier proposed routes. The separate `future` object states the proposed evidence family, facts and missing valuation design. Its fact identifiers are requirements for a future implementation and carry no eligibility or valuation authority. Categories help organize evidence and rule selection. An alternative category, purpose label or source cannot create an extra pool for equivalent work. [Sealed proposal](../../lib/recognition/policy/candidate-v1.2.json) · [Sealed automated matrix](../../lib/recognition/automated/category-matrix.json)

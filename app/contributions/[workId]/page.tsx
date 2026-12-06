@@ -4,7 +4,7 @@ import { segment } from "@/lib/params";
 import { CurrentCut } from "@/components/recognition/Overlays";
 import { formatRecognitionPoints, recognitionDate, recognitionUnavailable } from "@/components/recognition/Presentation";
 import styles from "@/components/recognition/Recognition.module.css";
-import { accountingLabels, parseSelector, statusLabels } from "@/lib/recognition/read-model";
+import { accountingLabels, parseSelector, selectorParams, statusLabels } from "@/lib/recognition/read-model";
 import { readRecognition } from "@/lib/recognition/read";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export default async function Contribution({ params }: { params: Promise<{ workI
   if (result.status === "missing" || result.status === "disabled") notFound();
   if (result.status !== "available") return <main className={`wrap prose ${styles.page}`}>
     <h1>Contribution record</h1><p className="callout" role="status">{recognitionUnavailable}</p>
-    <Link href="/contributions">Back to contribution records</Link>
+    <a href="/contributions">Back to contribution records</a>
   </main>;
   const [work] = result.snapshot.records;
   if (!work) notFound();
@@ -26,9 +26,9 @@ export default async function Contribution({ params }: { params: Promise<{ workI
 
   return <main className={`wrap prose ${styles.page}`}>
     <nav className={styles.links} aria-label="Contribution navigation">
-      <Link href="/contributions">Contribution records</Link>
+      <a href="/contributions">Contribution records</a>
     </nav>
-    <CurrentCut expiresAt={result.snapshot.cut.expiresAt}>
+    <CurrentCut cut={result.snapshot.cut} query={selectorParams(selector).toString()}>
       {work.provenance === "synthetic" && <p className={styles.meta}>Synthetic evidence</p>}
       <h1>{work.title}</h1>
       <p>{work.summary}</p>
@@ -41,7 +41,7 @@ export default async function Contribution({ params }: { params: Promise<{ workI
         </li>)}</ul> : "Public attribution is pending."}</dd>
         <dt>Status</dt><dd>{statusLabels[work.status]}</dd>
         {result.snapshot.mode === "recognition" && <>
-          <dt>Hypothetical valuation</dt><dd>{valuation ? <><strong>{formatRecognitionPoints(valuation.amountMinor)} Contribution Points</strong> · {valuation.band}</>
+          <dt>Hypothetical valuation</dt><dd>{valuation ? <><strong>{formatRecognitionPoints(valuation.amountMinor)} Contribution Points</strong> · {valuation.band[0].toUpperCase() + valuation.band.slice(1)}</>
             : "No current valuation."}</dd>
           <dt>Accounting</dt><dd>{accountingLabels[work.accounting]}</dd>
           <dt>Earned Contribution Points</dt><dd>None. No award was issued.</dd>
@@ -70,7 +70,7 @@ export default async function Contribution({ params }: { params: Promise<{ workI
           <strong>{item.url ? <a href={item.url} rel="noreferrer">{item.label}</a> : item.label}</strong>. {item.summary}
         </li>)}</ul> : <p>No public evidence references are available.</p>}
       </details>
-      <p><Link href="/contributions/guide#corrections">Corrections and appeals</Link></p>
+      <p><a href="/contributions/guide#corrections">Corrections and appeals</a></p>
     </CurrentCut>
   </main>;
 }
