@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import test from "node:test";
 
 const local = key => {
@@ -15,6 +16,8 @@ const pendingId = process.env.LTS_NATIVE_PENDING_WORK;
 const profile = process.env.LTS_NATIVE_PROFILE_HANDLE ?? "fixture-verifier";
 const target = process.env.LTS_NATIVE_TARGET_ID ?? "cert-fixture-proof";
 const hypothesis = process.env.LTS_NATIVE_HYPOTHESIS_ID;
+const withdrawalPid = process.env.LTS_NATIVE_WITHDRAWAL_PID;
+const readerPort = process.env.LTS_NATIVE_WITHDRAWAL_READER_PORT;
 const pathFor = id => `/contributions/${encodeURIComponent(id)}`;
 
 test("the disabled application keeps legacy routes available and withholds recognition", { skip: !disabled }, async () => {
@@ -47,6 +50,7 @@ test("server-rendered recognition uses the reconciled service and the guide pres
       const browser = await engine.launch();
       t.after(() => browser.close());
       const page = await browser.newPage({ viewport: { width: 320, height: 900 } });
+      page.setDefaultTimeout(7500);
       await page.route("**/*", route => new URL(route.request().url()).origin === enabled ? route.continue() : route.abort());
       await page.goto(enabled + "/contributions/guide");
       await page.getByRole("heading", { name: "Points Guide", exact: false }).waitFor();
@@ -64,6 +68,7 @@ test("server-rendered recognition uses the reconciled service and the guide pres
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       if (pendingId) {
         await page.goto(enabled + pathFor(pendingId));
+        await page.getByText("No current valuation.", { exact: true }).waitFor();
         assert.match(await page.locator("main").innerText(), /Pending review.*No current valuation/su);
       }
       const placements = [[`/a/${encodeURIComponent(profile)}`, "view=contributor"], [`/p/${encodeURIComponent(target)}`, "view=target"]];
@@ -80,5 +85,81 @@ test("server-rendered recognition uses the reconciled service and the guide pres
         await page.locator("#contributions").waitFor();
       }
     });
+  }
+});
+
+test("withdrawn records stay hidden on restoration and ordinary browser history", {
+  skip: !enabled || !workId || !withdrawalPid || !readerPort,
+}, async t => {
+  assert.match(withdrawalPid, /^[1-9][0-9]+$/u);
+  assert.match(readerPort, /^[1-9][0-9]{3,4}$/u);
+  const command = execFileSync("ps", ["-p", withdrawalPid, "-o", "command="], { encoding: "utf8" });
+  assert.ok(command.includes("/lts-integrated-review.") && command.includes("/scripts/recognition-integration/review_service.py") &&
+    command.includes(`--port ${readerPort} `), "Withdrawal must use a disposable publisher on the specified reader port");
+  const { chromium, webkit } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
+  const path = pathFor(workId);
+  const pages = [];
+  for (const engine of [chromium, webkit]) {
+    const browser = await engine.launch(engine.name() === "chromium" ? { ignoreDefaultArgs: ["--disable-back-forward-cache"] } : {});
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    const restored = await browser.newPage();
+    const legacy = await browser.newPage();
+    for (const inTest of [page, restored, legacy]) {
+      inTest.setDefaultTimeout(7500);
+      await inTest.route("**/*", route => new URL(route.request().url()).origin === enabled ||
+        route.request().url().startsWith("data:") ? route.continue() : route.abort());
+    }
+    await page.goto(enabled + "/contributions");
+    const destination = page.locator(`main a[href="${path}"]`);
+    await destination.waitFor();
+    const request = page.waitForRequest(request => new URL(request.url()).pathname === path);
+    await destination.click();
+    const arrival = await request;
+    assert.equal(arrival.resourceType(), "document", engine.name());
+    assert.equal(arrival.headers().rsc, undefined, engine.name());
+    await page.getByRole("heading", { name: "How the rule reached this result" }).waitFor();
+    await restored.goto(enabled + path);
+    await restored.getByRole("heading", { name: "How the rule reached this result" }).waitFor();
+    await legacy.goto(`${enabled}/a/${encodeURIComponent(profile)}`);
+    await legacy.locator("#contributions").waitFor();
+    await legacy.goto(enabled + "/contributors");
+    pages.push({ page, restored, legacy });
+  }
+
+  process.kill(Number(withdrawalPid), "SIGUSR1");
+  await expectWithdrawal();
+  for (const { page, restored, legacy } of pages) {
+    // Exercise the BFCache lifecycle even if this browser declines a real restoration.
+    const hidden = await restored.evaluate(() => {
+      const marker = document.getElementById("rule-explanation");
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      const hidden = Boolean(marker?.closest("[hidden]"));
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      return hidden;
+    });
+    assert.equal(hidden, true, "The previously rendered valuation must be synchronously hidden before restoration");
+    await restored.getByText("Contribution records are temporarily unavailable.").waitFor();
+    await page.goBack();
+    await page.getByText("Contribution records are temporarily unavailable.").waitFor();
+    assert.equal(await page.locator(`main a[href="${path}"]`).isVisible(), false);
+    await page.goForward();
+    await page.getByText("Contribution records are temporarily unavailable.").waitFor();
+    assert.equal(await page.getByRole("heading", { name: "How the rule reached this result" }).isVisible(), false);
+    const freshScope = legacy.waitForResponse(response => response.url().includes("/api/recognition?view=contributor"));
+    await legacy.goBack();
+    assert.equal((await freshScope).status(), 503);
+    assert.equal(await legacy.locator("#contributions").isVisible(), false);
+    await legacy.getByRole("heading", { level: 1, name: `@${profile}` }).waitFor();
+  }
+
+  async function expectWithdrawal() {
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline) {
+      const response = await fetch(`${enabled}/api/recognition?check=1&view=work&limit=1&id=${encodeURIComponent(workId)}`);
+      if (response.status === 503) return;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.fail("The isolated publisher did not withhold the withdrawn cut");
   }
 });

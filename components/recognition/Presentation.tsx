@@ -14,7 +14,7 @@ export function RecordList({ records, mode }: { records: RecognitionRecord[]; mo
   if (!records.length) return <p>No public records match this view.</p>;
   return <ul className={styles.records}>
     {records.map(work => <li key={work.id}>
-      <Link href={contributionHref(work.id)}><strong>{work.title}</strong></Link>
+      <a href={contributionHref(work.id)}><strong>{work.title}</strong></a>
       <p className={styles.meta}>{statusLabels[work.status]}
         {mode === "recognition" && <> · {work.category.title}</>}
         {work.provenance === "synthetic" && <> · Synthetic evidence</>}

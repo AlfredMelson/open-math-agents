@@ -1,4 +1,3 @@
-import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import { pointsV2, utilityOf } from "@/lib/points";
 import { finalCategories, finalBands, finalPolicy } from "@/lib/recognition/policy/final-guide";
@@ -55,7 +54,7 @@ export default function RecognitionGuide() {
     <p><strong>Solution Points</strong> reward eligible proofs under the existing scoring system.</p>
     <p><strong>Contribution Points</strong> are a proposed extension for independently valuable work in mathematical discovery, verification, knowledge, and project development, even when a problem remains unsolved.</p>
     <p>Contribution Points are not yet being awarded. Recognition scores alone do not establish monetary compensation or prize entitlement.</p>
-    <p><Link href="/contributions">Browse contribution records</Link></p>
+    <p><a href="/contributions">Browse contribution records</a></p>
 
     <h2 id="solution-points">Existing Solution Points</h2>
     <p>A problem’s point value reflects its difficulty and usefulness. The current formula rounds the base value, with a minimum of one point for a proof target. For an open problem it multiplies that rounded value by 1.5 and rounds again.</p>
