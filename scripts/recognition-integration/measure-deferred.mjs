@@ -72,7 +72,7 @@ const fixtureMs = performance.now() - fixtureStart;
 async function acquireRetained() {
   const repository = process.env.LTS_RETAINED_GIT;
   const projections = process.env.LTS_RETAINED_REPOSITORY_EVIDENCE;
-  const { readLocalGitEvidence, verifyRetainedProjection } = await import("../../lib/recognition/implementation/repository-evidence.mjs");
+  const { readLocalGitEvidenceBatch, verifyRetainedProjection } = await import("../../lib/recognition/implementation/repository-evidence.mjs");
   const { prepareMathematicalTransfer, prepareProofReplacement } = await import("../../lib/recognition/processing/source-preparation.mjs");
   let projectionBytes = 0;
   const start = performance.now();
@@ -84,15 +84,19 @@ async function acquireRetained() {
   };
   const metadata = pinned("github-metadata.json", "a1aec7a3d4f5461521215f897edf211d929714f5a4089b06345f52efac7cc5bd").results;
   const exact = pinned("case-verdicts.json", "66a760cecf91b9908783d26df53a908f92820dadf35003d47789e97c6a8c71f4");
-  const packet = (pr, path, verification, headCommit) => {
-    const pullRequest = metadata["pr_" + pr];
-    return { repository: metadata.upstream, pullRequest, ordinary: verification ? [verification] : [], headCommit,
-      git: readLocalGitEvidence(repository, { head: pullRequest.data.head_sha, path,
-        landing: pullRequest.data.merge_commit_sha, mainAnchor: "9fd99719b2f7a8dfaca252a1d55c8d2db9e956bd" }) };
-  };
-  const origin = packet(19919, "statements/oeis-a282504.lean", null, metadata.commit_2978237d);
-  const proof = packet(25875, "proofs/oeis-a282504.lean", exact.A282504_25875);
-  const replacement = packet(34263, "proofs/oeis-a288020.lean", exact.E01_34263, metadata.commit_2aab44b3);
+  const packets = [
+    [19919, "statements/oeis-a282504.lean", null, metadata.commit_2978237d],
+    [25875, "proofs/oeis-a282504.lean", exact.A282504_25875],
+    [34263, "proofs/oeis-a288020.lean", exact.E01_34263, metadata.commit_2aab44b3],
+  ].map(([pr, path, verification, headCommit]) => ({ path, headCommit,
+    pullRequest: metadata["pr_" + pr], ordinary: verification ? [verification] : [] }));
+  const witnesses = readLocalGitEvidenceBatch(repository, packets.map(({ path, pullRequest }) => ({
+    head: pullRequest.data.head_sha, path, landing: pullRequest.data.merge_commit_sha,
+    mainAnchor: "9fd99719b2f7a8dfaca252a1d55c8d2db9e956bd",
+  })));
+  const [origin, proof, replacement] = packets.map(({ pullRequest, ordinary, headCommit }, index) => ({
+    repository: metadata.upstream, pullRequest, ordinary, headCommit, git: witnesses[index],
+  }));
   const source = [
     { kind: "repository", evidence: origin },
     { kind: "transfer", evidence: prepareMathematicalTransfer(repository, origin, proof) },

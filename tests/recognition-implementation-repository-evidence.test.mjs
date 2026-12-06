@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import {
-  adaptRepositoryEvidence, readDirectProofPublication, readLocalGitEvidence, retainBatchMember, verifyRetainedProjection,
+  adaptRepositoryEvidence, readDirectProofPublication, readLocalGitEvidence, readLocalGitEvidenceBatch,
+  retainBatchMember, verifyRetainedProjection,
 } from "../lib/recognition/implementation/repository-evidence.mjs";
 
 const repo = "lefttosolve2/open-math-agents";
@@ -306,9 +307,23 @@ test("the 4096th first-parent commit is included and the 4097th remains an ances
   execFileSync("git", ["-C", f.directory, "fast-import", "--quiet"], {
     env: f.environment, input: history + marks, stdio: ["pipe", "ignore", "pipe"], timeout: 5000,
   });
-  const at = anchor => readLocalGitEvidence(f.directory, { head: f.head, path, landing: f.landing, mainAnchor: f.git("rev-parse", anchor) });
-  assert.equal(at("in-window").landing.historyRelation, "first_parent");
-  assert.equal(at("outside-window").landing.historyRelation, "ancestor");
+  const scope = (anchor, landing = f.landing) => ({ head: f.head, path, landing, mainAnchor: f.git("rev-parse", anchor) });
+  const inputs = [
+    scope("outside-window"), scope("in-window"), scope("outside-window", f.base),
+    scope("outside-window", f.head), scope("outside-window", f.checkedMerge), scope("in-window", f.base),
+  ];
+  const individual = inputs.map(item => readLocalGitEvidence(f.directory, item));
+  const acquired = readLocalGitEvidenceBatch(f.directory, inputs);
+  assert.deepEqual(acquired, individual);
+  assert.deepEqual(acquired.map(row => row.landing.historyRelation),
+    ["ancestor", "first_parent", "ancestor", "ancestor", null, "ancestor"]);
+  assert.deepEqual(readLocalGitEvidenceBatch(f.directory, inputs.toReversed()), individual.toReversed());
+  assert.deepEqual(readLocalGitEvidenceBatch(f.directory, []), []);
+  assert.throws(() => readLocalGitEvidenceBatch(f.directory, Array(65).fill(inputs[0])), /batch size/);
+
+  const otherCheckout = mkdtempSync(join(tmpdir(), "lts-empty-evidence-"));
+  t.after(() => rmSync(otherCheckout, { recursive: true, force: true }));
+  assert.throws(() => readLocalGitEvidenceBatch(otherCheckout, inputs), /Required local Git object/);
 });
 
 test("large separately allowed blobs remain readable and executable tree entries still fail closed", t => {
