@@ -262,3 +262,127 @@ test("qualified Exceptional uses only the independently activated conversion and
   assert.equal(evaluateQualifiedMathematicalOutcome(tooLarge.packet("proof"), tooLarge.config).reason,
     "exceptional_mathematical_amount_exceeds_exact_range");
 });
+
+test("open-outcome contracts value unexpected claims and attained subsets inside calibrated domains", () => {
+  const fixture = makeQualifiedMathematicalFixture({ openOutcome: true });
+  const registry = JSON.parse(fixture.config.comparisonRegistryBytes);
+  assert.equal(registry.schema, "lts.mathematical-comparison-registry.v2");
+  assert.ok(registry.scopes.every(scope => !Object.hasOwn(scope, "after")));
+  for (const [name, { scope }] of Object.entries(fixture.cases)) {
+    const complete = scope.route === "complete-proof";
+    const after = complete ? scope.units : scope.units.slice(0, 4);
+    const statementDigest = sha256(`unexpected independently verified theorem:${name}`);
+    const result = evaluateQualifiedMathematicalOutcome(fixture.packet(name, {
+      outcome: { statementDigest, after },
+    }), fixture.config);
+    assert.equal(result.status, "hypothetical");
+    assert.equal(result.valuation.amountMinor, complete ? 2000 : 1000);
+    assert.equal(result.impactUnits, after.length - scope.before.length);
+    assert.equal(result.earned, false);
+  }
+  const calibrated = makeQualifiedMathematicalFixture({ openOutcome: true, exceptionalFrom: 4, exceptionalRateMinor: 730 });
+  const exceptional = evaluateQualifiedMathematicalOutcome(calibrated.packet("disproof", {
+    outcome: { statementDigest: sha256("unexpected independently verified refutation") },
+  }), calibrated.config);
+  assert.equal(exceptional.valuation.band, "exceptional");
+  assert.equal(exceptional.valuation.amountMinor, 2730);
+});
+
+test("open comparison aliases retain canonical achievement and different attainable deltas cannot create separate effects", () => {
+  const fixture = makeQualifiedMathematicalFixture({ openOutcome: true });
+  const { scope, after } = fixture.cases.lemma;
+  const first = evaluateQualifiedMathematicalOutcome(fixture.packet("lemma", {
+    outcome: { statementDigest: sha256("first verified formalization of unexpected lemma") },
+  }), fixture.config);
+  const alt = evaluateQualifiedMathematicalOutcome(fixture.packet("lemma", {
+    outcome: { statementDigest: sha256("alternate verified formalization of unexpected lemma"),
+      artifactDigest: sha256("alternate checked artifact"), after: [scope.aliases[2].digest, ...after.toReversed()] },
+    comparison: { after },
+  }), fixture.config);
+  assert.equal(first.status, "hypothetical");
+  assert.equal(alt.status, "hypothetical");
+  for (const key of ["effectId", "scopeDigest", "targetId", "achievementDigest", "impactUnits", "comparisonDigest"]) {
+    assert.equal(alt[key], first[key]);
+  }
+  assert.equal(alt.valuation.amountMinor, first.valuation.amountMinor);
+  assert.notEqual(alt.valuation.evidenceDigest, first.valuation.evidenceDigest);
+
+  const different = evaluateQualifiedMathematicalOutcome(fixture.packet("lemma", {
+    outcome: { after: scope.units.slice(0, 4) },
+  }), fixture.config);
+  assert.equal(different.status, "hypothetical");
+  assert.equal(different.effectId, first.effectId);
+  assert.notEqual(different.comparisonDigest, first.comparisonDigest);
+  assert.notEqual(different.valuation.amountMinor, first.valuation.amountMinor);
+});
+
+test("open comparisons require a separately trusted exact witness and a route-complete result", () => {
+  const fixture = makeQualifiedMathematicalFixture({ openOutcome: true });
+  const { scope } = fixture.cases.proof;
+  const { frontier, outcome, comparison } = fixture.packet("proof");
+  const invalid = [
+    { frontier, outcome },
+    { frontier, outcome, comparison: { ...comparison, signature: outcome.signature } },
+    fixture.packet("proof", { comparison: { scopeDigest: sha256("foreign scope") } }),
+    fixture.packet("proof", { comparison: { outcomeDigest: sha256("unrelated certified theorem") } }),
+    fixture.packet("proof", { comparison: { after: scope.units.slice(0, 4) } }),
+    fixture.packet("proof", { comparison: { amountMinor: 1000 } }),
+  ];
+  for (const packet of invalid) {
+    const result = evaluateQualifiedMathematicalOutcome(packet, fixture.config);
+    assert.equal(result.reason, "independent_open_mathematical_comparison_unresolved");
+    assert.equal(result.valuation, null);
+  }
+  const aliasedAuthority = new Map(fixture.config.trust);
+  const outcomeGrant = aliasedAuthority.get(outcome.issuer);
+  aliasedAuthority.set(comparison.issuer, { ...aliasedAuthority.get(comparison.issuer), publicKey: outcomeGrant.publicKey });
+  const aliasedComparison = fixture.sign(3, comparison.body, 2);
+  assert.equal(evaluateQualifiedMathematicalOutcome({ frontier, outcome, comparison: aliasedComparison },
+    { ...fixture.config, trust: aliasedAuthority }).reason, "independent_open_mathematical_comparison_unresolved");
+  const incomplete = evaluateQualifiedMathematicalOutcome(fixture.packet("proof", {
+    outcome: { after: scope.units.slice(0, 4) },
+  }), fixture.config);
+  assert.equal(incomplete.reason, "open_outcome_does_not_establish_required_comparison_scope");
+  const partial = fixture.cases.partial.scope;
+  const relabelled = evaluateQualifiedMathematicalOutcome(fixture.packet("partial", {
+    outcome: { statementDigest: partial.statementDigest },
+  }), fixture.config);
+  assert.equal(relabelled.reason, "open_outcome_does_not_establish_required_comparison_scope");
+  const collapsed = evaluateQualifiedMathematicalOutcome(fixture.packet("partial", {
+    outcome: { after: partial.units },
+  }), fixture.config);
+  assert.equal(collapsed.reason, "open_outcome_does_not_establish_required_comparison_scope");
+});
+
+test("open registries reject overlapping eligible units and late substitution of baseline, domain or outcome", () => {
+  const overlapping = makeQualifiedMathematicalFixture({ openOutcome: true, editRegistry: registry => {
+    const [first, second] = registry.scopes;
+    second.units = first.units;
+    second.before = first.before;
+    second.aliases = [];
+  } });
+  assert.equal(evaluateQualifiedMathematicalOutcome(overlapping.packet("proof"), overlapping.config).reason,
+    "invalid_independently_approved_mathematical_configuration");
+  const caseSelected = makeQualifiedMathematicalFixture({ openOutcome: true, editRegistry: registry => {
+    registry.scopes[0].after = registry.scopes[0].units;
+  } });
+  assert.equal(evaluateQualifiedMathematicalOutcome(caseSelected.packet("proof"), caseSelected.config).reason,
+    "invalid_independently_approved_mathematical_configuration");
+  const fixture = makeQualifiedMathematicalFixture({ openOutcome: true });
+  const { scope } = fixture.cases.proof;
+  for (const [edits, reason] of [
+    [{ frontier: { before: [] } }, "frontier_differs_from_precommitted_baseline"],
+    [{ frontier: { effectScopeDigest: sha256("new per-recipient domain") } }, "frontier_outside_precommitted_comparison_scope"],
+    [{ outcome: { after: [...scope.units, sha256("uncalibrated new dimension")] } }, "noncomparable_or_regressed_scope"],
+  ]) {
+    assert.equal(evaluateQualifiedMathematicalOutcome(fixture.packet("proof", edits), fixture.config).reason, reason);
+  }
+  const previouslyScoped = evaluateQualifiedMathematicalOutcome(fixture.packet("lemma", {
+    outcome: { statementDigest: fixture.cases.proof.scope.statementDigest },
+  }), fixture.config);
+  assert.equal(previouslyScoped.reason, "open_statement_reserved_by_another_comparison_scope");
+  assert.equal(previouslyScoped.valuation, null);
+  const closed = makeQualifiedMathematicalFixture();
+  assert.equal(evaluateQualifiedMathematicalOutcome({ ...closed.packet("proof"), comparison: null }, closed.config).reason,
+    "invalid_mathematical_outcome_packet");
+});

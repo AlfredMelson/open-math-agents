@@ -26,3 +26,13 @@ test("verified mathematics survives durable complete-cut review and yields one s
     transfer: ["fixture-math-qualified-2", "substantive", 300],
   });
 });
+
+test("the open-outcome cut holds independently confirmed achievement overlap across scoped work", async t => {
+  const scratch = await mkdtemp(join(tmpdir(), "lts-open-mathematical-cut-"));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+  const outcome = await mathematicalLifecycle(join(scratch, "receipts.sqlite"), {
+    openOutcome: true, competingAchievement: true,
+  });
+  assert.deepEqual(outcome.writes.map(row => row.name).sort(), ["disproof", "lemma", "transfer"]);
+  assert.equal(sha256(outcome.achievementsWire), outcome.achievementsDigest);
+});
