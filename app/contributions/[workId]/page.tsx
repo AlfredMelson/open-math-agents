@@ -41,7 +41,7 @@ export default async function Contribution({ params }: { params: Promise<{ workI
         </li>)}</ul> : "Public attribution is pending."}</dd>
         <dt>Status</dt><dd>{statusLabels[work.status]}</dd>
         {result.snapshot.mode === "recognition" && <>
-          <dt>Hypothetical valuation</dt><dd>{valuation ? <><strong>{formatRecognitionPoints(valuation.amountMinor)} Contribution Points</strong> · {valuation.band}</>
+          <dt>Hypothetical valuation</dt><dd>{valuation ? <><strong>{formatRecognitionPoints(valuation.amountMinor)} Contribution Points</strong> · {valuation.band[0].toUpperCase() + valuation.band.slice(1)}</>
             : "No current valuation."}</dd>
           <dt>Accounting</dt><dd>{accountingLabels[work.accounting]}</dd>
           <dt>Earned Contribution Points</dt><dd>None. No award was issued.</dd>

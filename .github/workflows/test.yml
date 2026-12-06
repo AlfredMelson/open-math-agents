@@ -38,6 +38,7 @@ jobs:
             tests/recognition-automated.test.mjs \
             tests/recognition-mathematical-valuation.test.mjs \
             tests/recognition-mathematical-processing.test.mjs \
+            tests/recognition-implementation-coverage.test.mjs \
             tests/recognition-effective-transition.test.mjs \
             tests/recognition-implementation-repository-evidence.test.mjs \
             tests/recognition-implementation-transfer.test.mjs \

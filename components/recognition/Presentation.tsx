@@ -4,9 +4,13 @@ import type { RecognitionRecord, Snapshot } from "@/lib/recognition/read-model";
 import styles from "./Recognition.module.css";
 
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
-const pointFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pointFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const minorPerPoint = BigInt(100);
 export const recognitionDate = (iso: string) => dateFormat.format(new Date(iso));
-export const formatRecognitionPoints = (minor: number) => pointFormat.format(minor / 100);
+export function formatRecognitionPoints(minor: number) {
+  const exact = BigInt(minor);
+  return `${pointFormat.format(exact / minorPerPoint)}.${(exact % minorPerPoint).toString().padStart(2, "0")}`;
+}
 export const contributionHref = (id: string) => `/contributions/${encodeURIComponent(id)}`;
 export const recognitionUnavailable = "Contribution records are temporarily unavailable.";
 

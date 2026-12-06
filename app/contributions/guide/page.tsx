@@ -22,7 +22,7 @@ const materiality = {
   substantive: "A meaningful advance in a specific argument, result, decision, or resource.",
   material: "A substantial improvement in the tractability, reliability, or usefulness of important work.",
   major: "A decisive advance on a difficult problem or a major benefit across a research programme.",
-  exceptional: "Extraordinary verified impact beyond Major. An automated valuation rule is still required for launch.",
+  exceptional: "Extraordinary verified impact beyond Major. A real Exceptional award requires an independently calibrated rule.",
 };
 const pointFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const displayRate = (minor: number) => pointFormat.format(minor / automatedPolicy.scale);
@@ -72,9 +72,9 @@ export default function RecognitionGuide() {
 
     <h2 id="policy">A. Contribution Points: how value is determined</h2>
     <p>Published, versioned rules must determine eligibility, the amount, and shares from verified evidence. Reviewers may verify contribution facts, identities, and overlaps. Accounting may authorize or hold the exact computed result. Neither role selects an individual award.</p>
-    <p>The proposal covers 52 work types. The local E02 rule can calculate a hypothetical valuation from verified matched checking-efficiency benchmarks. Published recognition records distinguish those calculations from earned points. No Contribution Points rule is active for live awards.</p>
-    <p>A separate local experiment calculates the Limited band for synthetic strategy-transfer evidence that meets the registered-blocker rule (C07). The broader strategy-transfer test (C02/C07) and the proof-shortening test (E01) establish evidence and leave valuation pending. The other proposed Contribution Points routes also await executable valuation rules.</p>
-    <p>Under the long-term proposal, each independently valuable contribution would be valued on its own evidence. That includes complete proofs and disproofs once applicable automated rules exist. Eligible work could be recognized before or after a problem is solved. In that design, neither a problem’s existing Solution Points value nor its cumulative total would cap recognition for further independent contributions.</p>
+    <p>The proposal covers 52 work types. The local preview shows hypothetical checking-efficiency valuations and reconciled synthetic examples of a complete proof, disproof, partial result, reusable lemma and research transfer. The examples include an Exceptional calculation. Live Contribution Points awards remain disabled.</p>
+    <p>A separate local experiment calculates the Limited band for synthetic strategy-transfer evidence that meets the registered-blocker rule (C07). The retained strategy-transfer and proof-shortening cases preserve their evidence with valuation pending. Real mathematical valuation still requires independently approved calibration and verification.</p>
+    <p>Under the long-term proposal, each independently valuable contribution, including a complete proof or disproof, would be valued on its own evidence under an approved rule. Eligible work could be recognized before or after a problem is solved. In that design, neither a problem’s existing Solution Points value nor its cumulative total would cap recognition for further independent contributions.</p>
     <p>A submission, file, or pull request can contain evidence for one or more contributions. Changes to live Solution Points require a separately approved migration that preserves earned credit and legitimate outstanding entitlements.</p>
     <h3>Proposed valuation bands</h3>
     <GuideTable label="Proposed Contribution Points rates" headings={["Band", "Proposed points per eligible effect", "Materiality threshold"]}>

@@ -74,6 +74,7 @@ class ShadowDatabase:
                 "041_recognition_mixed_policy_publication_shadow.sql",
                 "042_recognition_checkpoint_restore_shadow.sql",
                 "043_recognition_mathematical_journal_shadow.sql",
+                "045_recognition_general_mathematical_policy_shadow.sql",
             ) if self.strict_semantic else ()
             for name in MIGRATIONS + strict:
                 self.psql("-c", f"set {WRITER}.mode = 'shadow'",
@@ -124,9 +125,12 @@ class ShadowPublication:
                 raise ValueError("Invalid mathematical policy authorization")
             contract = independent.exact_json(wire)
             digest = reconciler.digest(wire)
-            if contract.get("schema") != "lts.mathematical-valuation.v2" or digest in self.mathematical_policies:
+            schema = contract.get("schema")
+            if schema not in {"lts.mathematical-valuation.v2", "lts.mathematical-valuation.v3"} or digest in self.mathematical_policies:
                 raise ValueError("Invalid or duplicate mathematical policy")
-            registered = self.db.call("lts_recognition_shadow_custodian", WRITER, "register_mathematical_policy", (wire, approval))
+            registration = ("register_general_mathematical_policy" if schema == "lts.mathematical-valuation.v3"
+                            else "register_mathematical_policy")
+            registered = self.db.call("lts_recognition_shadow_custodian", WRITER, registration, (wire, approval))
             if registered != digest:
                 raise ValueError("Journal registered different mathematical policy bytes")
             self.mathematical_policies[digest] = (contract, approval)
@@ -203,6 +207,12 @@ class ShadowPublication:
             raise ValueError("No independently approved mathematical policy")
         return int(self.db.call("lts_recognition_shadow_custodian", WRITER, "activate_mathematical_cut",
                                 (wire, expected_digest)))
+
+    def activate_general_mathematical_cut(self, wire, expected_digest, achievements_wire, achievements_digest):
+        if not self.mathematical_policies:
+            raise ValueError("No independently approved mathematical policy")
+        return int(self.db.call("lts_recognition_shadow_custodian", WRITER, "activate_general_mathematical_cut",
+                                (wire, expected_digest, achievements_wire, achievements_digest)))
 
     def bind_mathematical_effect(self, result_digest, decision_digest, accounting_digest, accounting_issuer, cut_digest):
         return self.write("semantic", "bind_mathematical_effect", (

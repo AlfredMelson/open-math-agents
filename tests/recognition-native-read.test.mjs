@@ -102,3 +102,87 @@ test("private fields, unsafe links, live awards and revised amounts cannot be re
   }
   assert.equal(validateSnapshot({ ...cut(), mode: "evidence" }, selectors.list, now), null);
 });
+
+const mathCases = [
+  ["A01", "Complete proof", "major", 2000],
+  ["A01", "Disproof", "exceptional", 2730],
+  ["A03", "Partial result", "substantive", 300],
+  ["A04", "Reusable lemma", "substantive", 300],
+  ["C07", "Research transfer", "substantive", 300],
+];
+
+function mathCut() {
+  const snapshot = cut();
+  const mathematicalPolicies = [
+    { revision: "fixture-math-qualified-1", digest: "5".repeat(64) },
+    { revision: "fixture-math-qualified-2", digest: "6".repeat(64) },
+  ];
+  snapshot.schema = "lts.recognition.public.v2";
+  snapshot.mathematicalPolicies = mathematicalPolicies;
+  for (const [index, [category, title, band, amountMinor]] of mathCases.entries()) {
+    const row = structuredClone(snapshot.records[0]);
+    const current = mathematicalPolicies[index % 2];
+    Object.assign(row, {
+      id: `mathematical:${index.toString(16).repeat(64)}`,
+      title, category: { id: category, title }, status: "recognized", accounting: "disabled",
+    });
+    Object.assign(row.valuation, {
+      policyRevision: current.revision, policyDigest: current.digest, ruleId: "mathematical-verified-units-v1",
+      amountMinor, band, allocations: [{ contributorId: row.contributors[0].id, amountMinor }],
+    });
+    snapshot.records.push(row);
+  }
+  return snapshot;
+}
+
+test("mixed cuts accept scoped E02 and mathematical records under the certified revisions", () => {
+  const snapshot = mathCut();
+  assert.ok(validateSnapshot(snapshot, selectors.list, now));
+  assert.ok(validateSnapshot({ ...snapshot, records: [snapshot.records[0]] }, selectors.work, now));
+  assert.ok(validateSnapshot({ ...snapshot, records: [] }, selectors.target, now));
+
+  const exceptional = snapshot.records[2];
+  const scoped = { ...snapshot, records: [exceptional] };
+  assert.ok(validateSnapshot(scoped, select(`view=work&id=${exceptional.id}`), now));
+  assert.equal(validateSnapshot(scoped, selectors.work, now), null);
+  exceptional.status = "corrected";
+  exceptional.accounting = "corrected";
+  exceptional.valuation.amountMinor = Number.MAX_SAFE_INTEGER;
+  exceptional.valuation.allocations[0].amountMinor = Number.MAX_SAFE_INTEGER;
+  assert.ok(validateSnapshot(scoped, selectors.list, now), "Exceptional amounts have no band ceiling");
+});
+
+test("mathematical valuations require the mixed cut, exact rule and revision, conserved shares and disabled issuance", () => {
+  for (const mutate of [
+    (s, row) => { s.schema = "lts.recognition.public.v1"; delete s.mathematicalPolicies; },
+    s => { s.mode = "evidence"; },
+    s => { s.mathematicalPolicies = []; },
+    s => { s.mathematicalPolicies[0].digest = s.mathematicalPolicies[1].digest; },
+    s => { s.mathematicalPolicies[0].revision = s.mathematicalPolicies[1].revision; },
+    s => { s.mathematicalPolicies[0].digest = seal.artifactSha256; },
+    s => { s.mathematicalPolicies[0].extra = "unchecked"; },
+    (s, row) => { row.earned = true; },
+    (s, row) => { row.provenance = "retained"; },
+    (s, row) => { row.accounting = "corrected"; },
+    (s, row) => { row.status = "held"; },
+    (s, row) => { row.category.id = "E02"; },
+    (s, row) => { row.category.id = "C02"; },
+    (s, row) => { row.id = "mathematical:unscoped"; },
+    (s, row) => { row.valuation.ruleId = "operator-choice"; },
+    (s, row) => { row.valuation.policyRevision = s.mathematicalPolicies[0].revision; },
+    (s, row) => { row.valuation.policyDigest = "0".repeat(64); },
+    (s, row) => { row.valuation.amountMinor = 2000; row.valuation.allocations[0].amountMinor = 2000; },
+    (s, row) => { row.valuation.amountMinor = 2 ** 53; row.valuation.allocations[0].amountMinor = 2 ** 53; },
+    (s, row) => { row.valuation.allocations[0].amountMinor--; },
+    (s, row) => { row.contributors[0].id = row.valuation.allocations[0].contributorId = "github:18446744073709551616"; },
+  ]) {
+    const snapshot = mathCut();
+    mutate(snapshot, snapshot.records[2]);
+    assert.equal(validateSnapshot(snapshot, selectors.list, now), null, mutate.toString());
+  }
+
+  const ordinary = mathCut();
+  ordinary.records[1].valuation.amountMinor++;
+  ordinary.records[1].valuation.allocations[0].amountMinor++;
+  assert.equal(validateSnapshot(ordinary, selectors.list, now), null);
+});

@@ -12,7 +12,9 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
-MIGRATION = ROOT / "supabase/pending-review/036_recognition_public_record_read_shadow.sql"
+MIGRATIONS = ROOT / "supabase/pending-review"
+LEGACY_READ = MIGRATIONS / "036_recognition_public_record_read_shadow.sql"
+MATHEMATICAL_READ = MIGRATIONS / "044_recognition_mathematical_public_read_shadow.sql"
 STATUSES = {"recorded", "pending", "recognized", "held", "equivalent", "corrected", "superseded"}
 IDENTIFIER = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.:'-]{0,199}")
 CURSOR = re.compile(r"[a-zA-Z0-9_-]{1,768}")
@@ -23,7 +25,7 @@ def encode(value):
 
 
 class RecordReader:
-    def __init__(self, publication, records, reader_user, token):
+    def __init__(self, publication, records, reader_user, token, *, comparison_witnesses=None):
         self.publication = publication
         self.reader_user = reader_user
         self.token = token.encode()
@@ -31,9 +33,16 @@ class RecordReader:
         if hashlib.sha256(serialized.encode()).hexdigest() != publication.manifest:
             raise ValueError("Record bytes do not match the authorized manifest")
         db = publication.db
-        db.psql("-c", "set lts_automated_points.mode='shadow'", "-f", MIGRATION)
-        staged = db.call("lts_recognition_snapshot_custodian", "lts_recognition_records", "stage",
-                         (publication.scope, publication.policy_digest, encode(sorted(publication.actors)), serialized))
+        db.psql("-c", "set lts_automated_points.mode='shadow'", "-f", LEGACY_READ)
+        args = (publication.scope, publication.policy_digest, encode(sorted(publication.actors)), serialized)
+        action = "stage"
+        if db.strict_semantic:
+            db.psql("-c", "set lts_automated_points.mode='shadow'", "-f", MATHEMATICAL_READ)
+            action = "stage_reconciled"
+            args += (encode(comparison_witnesses or {}),)
+        elif comparison_witnesses:
+            raise ValueError("Mathematical records require strict reconciliation")
+        staged = db.call("lts_recognition_snapshot_custodian", "lts_recognition_records", action, args)
         if staged != "t":
             raise ValueError("Expected initial immutable record scope")
 
@@ -90,8 +99,10 @@ class RecordReader:
         if reply["status"] != "available":
             return {"unavailable": 503, "missing": 404, "stale_cursor": 409}[reply["status"]], reply
         epoch, generation = reply["epoch"], reply["generation"]
+        mathematical_policies = reply.get("mathematicalPolicies")
         return 200, {
-            "schema": "lts.recognition.public.v1",
+            "schema": "lts.recognition.public.v2" if mathematical_policies else "lts.recognition.public.v1",
+            **({"mathematicalPolicies": mathematical_policies} if mathematical_policies else {}),
             "mode": "recognition",
             "cut": {"epoch": epoch, "generation": generation, "digest": reply["digest"], "expiresAt": reply["expiresAt"]},
             "records": reply["records"],

@@ -34,7 +34,7 @@ site="$scratch/site"
 mkdir "$site"
 archive="$scratch/source.tar"
 GIT_NO_LAZY_FETCH=1 git -C "$root" archive "$revision" -o "$archive" -- \
-  app components lib scripts types worker public content supabase/pending-review tests/certificate-fixture.mjs \
+  app components lib scripts types worker public content supabase/pending-review tests/certificate-fixture.mjs tests/fixtures/recognition-mathematical-cases.mjs tests/fixtures/recognition-mathematical-lifecycle.mjs \
   tools/prooflen.py package.json package-lock.json tsconfig.json vite.config.ts next.config.mjs cloudflare.config.ts
 tar -xf "$archive" -C "$site"
 harness="$site/scripts/recognition-integration"

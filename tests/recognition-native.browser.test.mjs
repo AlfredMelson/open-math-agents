@@ -171,3 +171,56 @@ test("withdrawn records stay hidden on restoration and ordinary browser history"
     assert.fail("The isolated publisher did not withhold the withdrawn cut");
   }
 });
+
+test("the native mixed cut displays the reconciled mathematical routes and only hypothetical points",
+  { skip: !enabled }, async t => {
+    const { chromium, webkit } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
+    for (const engine of [chromium, webkit]) {
+      await t.test(engine.name(), async t => {
+        const browser = await engine.launch();
+        t.after(() => browser.close());
+        const page = await browser.newPage({ viewport: { width: 320, height: 900 } });
+        page.setDefaultTimeout(7500);
+        await page.route("**/*", route => new URL(route.request().url()).origin === enabled ? route.continue() : route.abort());
+        await page.goto(enabled + "/contributions");
+        const links = page.locator('main a[href^="/contributions/mathematical%3A"]');
+        await links.first().waitFor();
+        const paths = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute("href")));
+        assert.ok(paths.length >= 5);
+        assert.equal(new Set(paths).size, paths.length);
+        const titles = [];
+        let exceptional = false;
+        for (const path of paths) {
+          const response = await page.goto(enabled + path);
+          assert.equal(response.status(), 200, path);
+          await page.getByRole("heading", { name: "How the rule reached this result" }).waitFor();
+          titles.push(await page.getByRole("heading", { level: 1 }).innerText());
+          const body = await page.locator("main").innerText();
+          assert.match(body, /Synthetic evidence/u);
+          assert.match(body, /Hypothetical valuation\s+[\d,.]+ Contribution Points/u);
+          assert.match(body, /Earned Contribution Points\s+None\. No award was issued\./u);
+          assert.match(body, /mathematical-verified-units-v1/u);
+          exceptional ||= /27\.30 Contribution Points · Exceptional/u.test(body);
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, path);
+        }
+        for (const route of [/complete proof/iu, /disproof/iu, /partial result/iu, /reusable lemma/iu, /research transfer/iu])
+          assert.ok(titles.some(title => route.test(title)), titles.join(", "));
+        assert.ok(exceptional, "The reconciled synthetic Exceptional result must be visible");
+        const placements = [
+          ["target", target],
+          ["contributor", profile],
+          ...(hypothesis ? [["target", hypothesis]] : []),
+        ];
+        for (const [view, id] of placements) {
+          const query = new URLSearchParams({ view, id, limit: "4" });
+          const response = await page.request.get(`${enabled}/api/recognition?${query}`);
+          assert.equal(response.status(), 200, `${view} ${id}`);
+          const snapshot = await response.json();
+          assert.equal(snapshot.schema, "lts.recognition.public.v2");
+          assert.ok(snapshot.mathematicalPolicies.length > 0);
+          assert.ok(snapshot.records.some(record => record.valuation?.ruleId === "mathematical-verified-units-v1"));
+          assert.ok(snapshot.records.every(record => record.earned === false));
+        }
+      });
+    }
+  });
