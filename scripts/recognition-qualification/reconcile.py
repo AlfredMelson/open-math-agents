@@ -36,7 +36,7 @@ def exact_json(text):
     return json.loads(text, object_pairs_hook=unique_fields)
 
 
-def reconcile(movements, policies):
+def reconcile(movements, policies, *, mathematical_amount=None):
     """Derive heads and activity from authoritative movement and raw valuation bytes."""
     roots, heads, acknowledgments = {}, {}, set()
     activity, balances = {}, defaultdict(int)
@@ -64,13 +64,18 @@ def reconcile(movements, policies):
                                  "workId", "purposeId", "band", "amountMinor", "allocations"},
                 "invalid published valuation shape")
         key = (payload["workId"], payload["purposeId"])
-        require(all(IDENTITY.fullmatch(value) for value in key) and key == (row["work_id"], row["purpose_id"])
-                and key[1] == E02_PURPOSE, "work or purpose mismatch")
+        require(all(IDENTITY.fullmatch(value) for value in key) and key == (row["work_id"], row["purpose_id"]),
+                "work or purpose mismatch")
         policy = tuple(payload[field] for field in ("policyId", "policyRevision", "policyDigest", "ruleId"))
-        require(policy in policies and policy[-1] == E02_RULE, "unrecognized policy or rule")
+        require(policy in policies, "unrecognized policy or rule")
         require(SHA256.fullmatch(payload["evidenceDigest"]), "invalid source evidence digest")
+        if key[1] == E02_PURPOSE and policy[-1] == E02_RULE:
+            expected_amount = policies[policy].get(payload["band"])
+        else:
+            require(mathematical_amount is not None, "work or purpose mismatch")
+            expected_amount = mathematical_amount(row, payload)
         minor = payload["amountMinor"]
-        require(type(minor) is int and minor > 0 and policies[policy].get(payload["band"]) == minor,
+        require(type(minor) is int and minor > 0 and expected_amount == minor,
                 "band amount does not match the sealed schedule")
 
         measured = payload["allocations"]

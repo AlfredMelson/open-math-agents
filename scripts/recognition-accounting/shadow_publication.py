@@ -31,6 +31,7 @@ MIGRATIONS = (
     "033_recognition_publication_snapshots_trc1.sql",
     "034_recognition_incremental_publication_shadow.sql",
     "035_recognition_shadow_release_recheck.sql",
+    "037_recognition_unsettled_authorization_recovery.sql",
 )
 
 
@@ -41,7 +42,8 @@ def quote(value):
 
 
 class ShadowDatabase:
-    def __init__(self, binary, path):
+    def __init__(self, binary, path, *, strict_semantic=False):
+        self.strict_semantic = strict_semantic
         self.binary = Path(binary).resolve(strict=True)
         self.path = Path(path).resolve(strict=True)
         if self.path.stat().st_uid != os.getuid() or self.path.stat().st_mode & 0o077:
@@ -65,7 +67,16 @@ class ShadowDatabase:
                     "-o", f"-h '' -k {shell_quote(str(self.path))}", "-w", "start")
         try:
             self.invoke("createdb", "-h", self.path, "-U", OWNER, DATABASE)
-            for name in MIGRATIONS:
+            strict = (
+                "038_recognition_semantic_writer_shadow.sql",
+                "039_recognition_semantic_frontier_edges_shadow.sql",
+                "040_recognition_semantic_duplicates_shadow.sql",
+                "041_recognition_mixed_policy_publication_shadow.sql",
+                "042_recognition_checkpoint_restore_shadow.sql",
+                "043_recognition_mathematical_journal_shadow.sql",
+                "045_recognition_general_mathematical_policy_shadow.sql",
+            ) if self.strict_semantic else ()
+            for name in MIGRATIONS + strict:
                 self.psql("-c", f"set {WRITER}.mode = 'shadow'",
                           "-f", ROOT / "supabase/pending-review" / name)
             self.psql("-c", f"create role {READER} login; grant lts_recognition_snapshot_reader to {READER}")
@@ -83,19 +94,52 @@ class ShadowDatabase:
 class ShadowPublication:
     """Role-separated lab coordinator. Authenticate scorer provenance before calling the writer."""
 
-    def __init__(self, db, manifest_digest, actor_ids, policy_path=POLICY_PATH):
+    def __init__(self, db, manifest_digest, actor_ids, policy_path=POLICY_PATH, *, semantic_frontier_digest=None,
+                 semantic_frontier_wire=None, additional_policy_paths=(), mathematical_policies=()):
         independent = reconciler.trc1.independent
         self.actors = frozenset(actor_ids)
         if not independent.SHA256.fullmatch(manifest_digest) or not self.actors or any(
             not isinstance(actor, str) or not independent.IDENTITY.fullmatch(actor) for actor in self.actors
         ):
             raise ValueError("Invalid shadow manifest or audience")
+        e02_frontier = semantic_frontier_digest is not None
+        if e02_frontier != (semantic_frontier_wire is not None) or db.strict_semantic != bool(e02_frontier or mathematical_policies):
+            raise ValueError("The strict disposable writer requires approved E02 or mathematical custody")
         self.db = db
         self.manifest = manifest_digest
         self.policies = independent.local_policies(policy_path)
-        (policy_id, revision, self.policy_digest, rule), bands = next(iter(self.policies.items()))
+        self.policy_digest = next(iter(self.policies))[2]
         if self.policy_digest != hashlib.sha256(POLICY_PATH.read_bytes()).hexdigest():
             raise ValueError("Unexpected shadow policy bytes")
+        if additional_policy_paths and not db.strict_semantic:
+            raise ValueError("Mixed policy publication requires the strict disposable writer")
+        for path in additional_policy_paths:
+            self.policies.update(independent.local_policies(path))
+        self.mathematical_policies = {}
+        if mathematical_policies and not db.strict_semantic:
+            raise ValueError("Mathematical policy requires the strict disposable writer")
+        if len(mathematical_policies) > 15:
+            raise ValueError("Too many mathematical policy registrations")
+        for wire, approval in mathematical_policies:
+            if not isinstance(wire, str) or len(wire.encode()) > 8192 or not independent.SHA256.fullmatch(approval):
+                raise ValueError("Invalid mathematical policy authorization")
+            contract = independent.exact_json(wire)
+            digest = reconciler.digest(wire)
+            schema = contract.get("schema")
+            if schema not in {"lts.mathematical-valuation.v2", "lts.mathematical-valuation.v3"} or digest in self.mathematical_policies:
+                raise ValueError("Invalid or duplicate mathematical policy")
+            registration = ("register_general_mathematical_policy" if schema == "lts.mathematical-valuation.v3"
+                            else "register_mathematical_policy")
+            registered = self.db.call("lts_recognition_shadow_custodian", WRITER, registration, (wire, approval))
+            if registered != digest:
+                raise ValueError("Journal registered different mathematical policy bytes")
+            self.mathematical_policies[digest] = (contract, approval)
+            self.policies[(reconciler.MATHEMATICAL_POLICY, contract["revision"], digest,
+                           reconciler.MATHEMATICAL_RULE)] = reconciler.ORDINARY_BANDS
+        known = {(policy_id, revision) for policy_id, revision, _, _ in self.policies}
+        self.policy_digests = {key[2] for key in self.policies}
+        if len(known) != len(self.policies) or len(self.policies) > 16:
+            raise ValueError("Publication requires bounded unambiguous policy revisions")
         members = json.dumps(sorted(self.actors), separators=(",", ":"))
         self.scope = reconciler.digest(f"local-shadow-publication:{self.manifest}:{self.policy_digest}:{members}")
         self.authority = reconciler.digest(f"disposable-local-custody:{self.scope}")
@@ -104,10 +148,20 @@ class ShadowPublication:
         self.withdrawn = False
         self.epoch = int(self.control("advance_epoch", (self.scope, 1, self.authority)))
         self.save_floor(self.epoch)
-        records = ",".join(f"({quote(policy_id)},{quote(revision)},{quote(self.policy_digest)},"
+        records = ",".join(f"({quote(policy_id)},{quote(revision)},{quote(digest)},"
                            f"{quote(rule)},{quote(band)},{minor})"
+                           for (policy_id, revision, digest, rule), bands in self.policies.items()
+                           if rule != reconciler.MATHEMATICAL_RULE
                            for band, minor in bands.items() if minor is not None)
         self.db.psql("-c", f"insert into {WRITER}.policies values {records}")
+        if len(self.policy_digests) > 1:
+            sealed = self.control("pin_publication_policies", (
+                self.epoch, self.scope, self.policy_digest, json.dumps(sorted(self.policy_digests)), self.authority,
+            ))
+            if sealed != reconciler.policy_set_digest(self.policy_digest, self.policy_digests):
+                raise ValueError("Published policy set differs from independently retained revisions")
+        if semantic_frontier_digest is not None:
+            self.activate_semantic_frontier(semantic_frontier_digest, semantic_frontier_wire)
         self.db.call("lts_recognition_shadow_custodian", "lts_recognition_shadow_control", "set_paused", (False,))
 
     def save_floor(self, value):
@@ -131,6 +185,39 @@ class ShadowPublication:
         if any(row["beneficiaryId"] not in self.actors for row in value["allocations"]):
             raise ValueError("Valuation extends outside the authorized review audience")
         return self.write("scorer", "record_valuation", (payload, digest, predecessor))
+
+    def activate_semantic_frontier(self, frontier_digest, wire, *, policy_digest=None):
+        selected = self.policy_digest if policy_digest is None else policy_digest
+        if selected not in self.policy_digests:
+            raise ValueError("Frontier policy is outside the publication scope")
+        return int(self.db.call("lts_recognition_shadow_custodian", WRITER, "activate_verified_semantic_frontier",
+                                (frontier_digest, selected, wire)))
+
+    def bind_effect(self, result_digest, source_body, *, source_digest, identity_digest, accounting_digest,
+                    scope_digest, accounting_issuer, frontier_digest):
+        pinned = tuple(source_body[key] for key in ("baselineArtifactSha256", "candidateArtifactSha256", "workloadSha256",
+                                                   "toolchainSha256", "protocolSha256"))
+        return self.write("semantic", "bind_semantic_effect", (
+            result_digest, *pinned, source_digest, identity_digest, accounting_digest, scope_digest, accounting_issuer,
+            frontier_digest,
+        ))
+
+    def activate_mathematical_cut(self, wire, expected_digest):
+        if not self.mathematical_policies:
+            raise ValueError("No independently approved mathematical policy")
+        return int(self.db.call("lts_recognition_shadow_custodian", WRITER, "activate_mathematical_cut",
+                                (wire, expected_digest)))
+
+    def activate_general_mathematical_cut(self, wire, expected_digest, achievements_wire, achievements_digest):
+        if not self.mathematical_policies:
+            raise ValueError("No independently approved mathematical policy")
+        return int(self.db.call("lts_recognition_shadow_custodian", WRITER, "activate_general_mathematical_cut",
+                                (wire, expected_digest, achievements_wire, achievements_digest)))
+
+    def bind_mathematical_effect(self, result_digest, decision_digest, accounting_digest, accounting_issuer, cut_digest):
+        return self.write("semantic", "bind_mathematical_effect", (
+            result_digest, decision_digest, accounting_digest, accounting_issuer, cut_digest,
+        ))
 
     def authorize(self, event, digest, coverage, overlap, expires_at, predecessor=None, *, evidence_digest):
         return self.write("accounting", "authorize_shadow",
@@ -169,7 +256,8 @@ class ShadowPublication:
             select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) from {DELTA}.reconciliation_activity({generation}) a
         """).splitlines())
         try:
-            receipt, activity_digest = reconciler.verify(cut, self.previous, source, activity, self.policies)
+            receipt, activity_digest = reconciler.verify(cut, self.previous, source, activity, self.policies,
+                                                         mathematical_policies=self.mathematical_policies)
             if any(row["beneficiary_id"] not in self.actors for row in activity):
                 raise ValueError("Projected activity extends outside the review audience")
         except ValueError:
