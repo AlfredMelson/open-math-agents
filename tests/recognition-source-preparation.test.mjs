@@ -10,13 +10,14 @@ import {
   RecognitionProcessor, processingPageDigest, signProcessingPermit,
 } from "../lib/recognition/processing/processor.mjs";
 import {
-  prepareMathematicalTransfer, prepareProofReplacement,
+  prepareCompleteProof, prepareMathematicalTransfer, prepareProofReplacement,
 } from "../lib/recognition/processing/source-preparation.mjs";
 
 test("contributors cannot supply transfer, proof-length, amount, or priority assessments as source evidence", () => {
   for (const [kind, evidence] of [
     ["transfer", { origin: {}, use: {}, link: {}, review: { originPriority: "no_conflict_observed" } }],
     ["proof-replacement", { release: {}, comparison: { passesLegacyGate: true }, amountMinor: 2000 }],
+    ["complete-proof", { release: {}, scope: {}, amountMinor: 2000 }],
   ]) {
     assert.throws(() => capturedRecord({ locator: "fixture:untrusted", revision: "v1", kind, evidence }),
       /expected locally prepared repository evidence/);
@@ -27,7 +28,7 @@ const repo = process.env.LTS_RETAINED_GIT;
 const retained = process.env.LTS_RETAINED_REPOSITORY_EVIDENCE;
 const initialAnchor = "9fd99719b2f7a8dfaca252a1d55c8d2db9e956bd";
 
-test("retained public transfer and proof-replacement evidence runs through the actual deferred processor",
+test("retained public transfer, proof replacement and complete-proof evidence runs through the deferred processor",
   { skip: !repo || !retained ? "Requires the retained Git checkout and pinned repository-first projections" : false },
   async t => {
     const pinned = (name, digest) => verifyRetainedProjection(readFileSync(join(retained, name)), digest);
@@ -45,6 +46,7 @@ test("retained public transfer and proof-replacement evidence runs through the a
     const wrap = (id, kind, evidence) => ({ locator: "public:pr-" + id, revision: "retained", kind, evidence });
     const transfer = prepareMathematicalTransfer(repo, origin, use);
     const proof = prepareProofReplacement(repo, replacement);
+    const completeProof = prepareCompleteProof(repo, use);
     const records = [
       wrap(25875, "transfer", transfer),
       wrap(34263, "proof-replacement", proof),
@@ -52,6 +54,10 @@ test("retained public transfer and proof-replacement evidence runs through the a
       wrap("25875-wrong-origin", "transfer", prepareMathematicalTransfer(repo, replacement, use)),
       wrap("34263-release-only", "repository", replacement),
       wrap("25875-second-route", "transfer", transfer),
+      wrap("25875-complete-proof", "complete-proof", completeProof),
+      wrap("25875-complete-proof-other-route", "complete-proof", completeProof),
+      wrap("34263-complete-proof", "complete-proof", prepareCompleteProof(repo, replacement)),
+      wrap("25875-unverified-proof", "complete-proof", prepareCompleteProof(repo, { ...use, ordinary: [] })),
     ];
     const manifest = { stream: "public:retained", generation: "test-run", lane: "prospective",
       first: 1, last: records.length, pages: [[1, records.length, processingPageDigest(records)]] };
@@ -91,6 +97,21 @@ test("retained public transfer and proof-replacement evidence runs through the a
     assert.equal(decisions[4].category, null);
     assert.equal(decisions[5].workId, decisions[0].workId);
     assert.deepEqual(decisions[5], decisions[0]);
+    const complete = decisions[6];
+    assert.equal(complete.proofScope.publicationKind, "added_proof_file");
+    assert.equal(complete.proofScope.polarity, "proof");
+    assert.equal(complete.sourceActor, "github:54026576");
+    assert.equal(complete.proofScope.claimScopeId, complete.workId);
+    assert.deepEqual(complete.candidateCategories, ["A01", "A02"]);
+    assert.equal(complete.verificationEvidence[0].runId, 46134315753);
+    assert.ok(complete.gaps.includes("beneficiary_entitlement_unresolved"));
+    assert.ok(complete.gaps.includes("ordinary_checked_statement_tree_not_retained"));
+    assert.deepEqual(complete.reasons, ["no_calibrated_complete_proof_valuation_rule"]);
+    assert.deepEqual(complete, decisions[7]);
+    assert.equal(decisions[8].proofScope.publicationKind, "replacement");
+    assert.equal(decisions[8].proofScope.polarity, "disproof");
+    assert.deepEqual(decisions[8].reasons, ["existing_published_proof_method_value_unresolved"]);
+    assert.equal(decisions[9].proofScope, undefined);
     const replay = await run();
     assert.equal(replay.state, "replay");
     assert.deepEqual(replay.decisions, decisions);

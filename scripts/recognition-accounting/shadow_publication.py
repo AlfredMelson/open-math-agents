@@ -67,7 +67,11 @@ class ShadowDatabase:
                     "-o", f"-h '' -k {shell_quote(str(self.path))}", "-w", "start")
         try:
             self.invoke("createdb", "-h", self.path, "-U", OWNER, DATABASE)
-            strict = ("038_recognition_semantic_writer_shadow.sql",) if self.strict_semantic else ()
+            strict = (
+                "038_recognition_semantic_writer_shadow.sql",
+                "039_recognition_semantic_frontier_edges_shadow.sql",
+                "040_recognition_semantic_duplicates_shadow.sql",
+            ) if self.strict_semantic else ()
             for name in MIGRATIONS + strict:
                 self.psql("-c", f"set {WRITER}.mode = 'shadow'",
                           "-f", ROOT / "supabase/pending-review" / name)
@@ -87,15 +91,15 @@ class ShadowPublication:
     """Role-separated lab coordinator. Authenticate scorer provenance before calling the writer."""
 
     def __init__(self, db, manifest_digest, actor_ids, policy_path=POLICY_PATH, *, semantic_frontier_digest=None,
-                 semantic_frontier_context=None):
+                 semantic_frontier_wire=None):
         independent = reconciler.trc1.independent
         self.actors = frozenset(actor_ids)
         if not independent.SHA256.fullmatch(manifest_digest) or not self.actors or any(
             not isinstance(actor, str) or not independent.IDENTITY.fullmatch(actor) for actor in self.actors
         ):
             raise ValueError("Invalid shadow manifest or audience")
-        if db.strict_semantic != (semantic_frontier_digest is not None) or db.strict_semantic != (semantic_frontier_context is not None):
-            raise ValueError("An approved semantic frontier and comparison context are required only for the strict disposable writer")
+        if db.strict_semantic != (semantic_frontier_digest is not None) or db.strict_semantic != (semantic_frontier_wire is not None):
+            raise ValueError("An approved semantic frontier digest and wire are required only for the strict disposable writer")
         self.db = db
         self.manifest = manifest_digest
         self.policies = independent.local_policies(policy_path)
@@ -115,7 +119,7 @@ class ShadowPublication:
                            for band, minor in bands.items() if minor is not None)
         self.db.psql("-c", f"insert into {WRITER}.policies values {records}")
         if semantic_frontier_digest is not None:
-            self.activate_semantic_frontier(semantic_frontier_digest, semantic_frontier_context)
+            self.activate_semantic_frontier(semantic_frontier_digest, semantic_frontier_wire)
         self.db.call("lts_recognition_shadow_custodian", "lts_recognition_shadow_control", "set_paused", (False,))
 
     def save_floor(self, value):
@@ -140,10 +144,9 @@ class ShadowPublication:
             raise ValueError("Valuation extends outside the authorized review audience")
         return self.write("scorer", "record_valuation", (payload, digest, predecessor))
 
-    def activate_semantic_frontier(self, frontier_digest, context):
-        pinned = tuple(context[key] for key in ("workloadSha256", "toolchainSha256", "protocolSha256"))
-        return int(self.db.call("lts_recognition_shadow_custodian", WRITER, "activate_semantic_frontier",
-                                (frontier_digest, self.policy_digest, *pinned)))
+    def activate_semantic_frontier(self, frontier_digest, wire):
+        return int(self.db.call("lts_recognition_shadow_custodian", WRITER, "activate_verified_semantic_frontier",
+                                (frontier_digest, self.policy_digest, wire)))
 
     def bind_effect(self, result_digest, source_body, *, source_digest, identity_digest, accounting_digest,
                     scope_digest, accounting_issuer, frontier_digest):

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import {
-  adaptRepositoryEvidence, readLocalGitEvidence, retainBatchMember, verifyRetainedProjection,
+  adaptRepositoryEvidence, readDirectProofPublication, readLocalGitEvidence, retainBatchMember, verifyRetainedProjection,
 } from "../lib/recognition/implementation/repository-evidence.mjs";
 
 const repo = "lefttosolve2/open-math-agents";
@@ -22,7 +22,7 @@ const receipt = (request, data) => pin({ request, http: 200, data });
 const repository = receipt(api, { id: 1471973920, full_name: repo, default_branch: "main" });
 const observedAt = "2026-12-01T10:00:00Z";
 
-function gitFixture(t) {
+function gitFixture(t, { withStatement = false, addedProof = false, bundled = false } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "lts-evidence-fixture-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const environment = { PATH: process.env.PATH || "/usr/bin:/bin", GIT_CONFIG_GLOBAL: "/dev/null",
@@ -33,13 +33,19 @@ function gitFixture(t) {
     .toString("utf8").trim();
   git("init", "--object-format=sha1", "-b", "main");
   mkdirSync(join(directory, "proofs"));
-  writeFileSync(join(directory, path), "Old retained artifact fixture\n");
-  git("add", path);
+  if (withStatement) {
+    mkdirSync(join(directory, "statements"));
+    writeFileSync(join(directory, `statements/${problem}.lean`), "Retained claim fixture\n");
+  }
+  if (!addedProof) writeFileSync(join(directory, path), "Old retained artifact fixture\n");
+  git("add", ".");
   git("commit", "-m", "Earlier proof fixture");
   const base = git("rev-parse", "HEAD");
   git("switch", "-c", "submission");
   writeFileSync(join(directory, path), "Submitted artifact fixture\n");
-  git("commit", "-am", "Submitted proof fixture");
+  if (bundled) writeFileSync(join(directory, "proofs", "another-target.lean"), "Unrelated bundled proof fixture\n");
+  git("add", ".");
+  git("commit", "-m", "Submitted proof fixture");
   const head = git("rev-parse", "HEAD");
   git("switch", "main");
   git("merge", "--no-ff", "-m", "Published proof fixture", "submission");
@@ -49,19 +55,19 @@ function gitFixture(t) {
   return { directory, environment, git, head, landing, base, checkedMerge, witness };
 }
 
-function pull(f, { id = 28, login = "fixture-actor", merged = true } = {}) {
-  return receipt(api + "/pulls/7", { number: 7, head_sha: f.head, merge_commit_sha: f.landing,
+function pull(f, { id = 28, login = "fixture-actor", merged = true, number = 7 } = {}) {
+  return receipt(api + "/pulls/" + number, { number, head_sha: f.head, merge_commit_sha: f.landing,
     actor: { id, login, type: "User" }, merged, state: merged ? "closed" : "open", merged_at: merged ? observedAt : null });
 }
 
-function ordinary(f, verdict = "accepted", runId = 123) {
+function ordinary(f, verdict = "accepted", runId = 123, fields = {}) {
   const zip = "a".repeat(64);
   return pin({ head: f.head, run_id: runId, check: { id: runId + 1, name: "check",
     conclusion: verdict === "accepted" ? "success" : "failure", completed_at: observedAt,
     details_url: `https://github.com/${repo}/actions/runs/${runId}/job/456` },
   result: { http: 200, artifact: { id: runId + 2, name: "verdict", size_in_bytes: 675, expired: false, digest: "sha256:" + zip },
     archive_sha256: zip, verdict_sha256: "b".repeat(64),
-    selected_verdict: { file: path, problem, ok: verdict === "accepted", polarity: "proof", decl: "OMA.synthetic.main", verdict } } });
+    selected_verdict: { file: path, problem, ok: verdict === "accepted", polarity: "proof", decl: "OMA.synthetic.main", verdict, ...fields } } });
 }
 
 function batch(f, changes = {}) {
@@ -103,6 +109,47 @@ test("exact Git publication and verification do not collapse filing, commit and 
   const reused = adaptRepositoryEvidence({ ...input, pullRequest: pull(f, { id: 99 }) });
   assert.notEqual(reused.roles.submitter.providerAccountId, result.roles.submitter.providerAccountId);
   assert.equal(reused.artifact.identity, result.artifact.identity);
+});
+
+test("complete-claim evidence keeps one scope across aliases and sequential proofs without selecting an award", t => {
+  const declaration = "OMA.S_fixture_target.main";
+  const f = gitFixture(t, { withStatement: true, addedProof: true });
+  const observation = (fixture, number) => adaptRepositoryEvidence({ repository, pullRequest: pull(fixture, { number }),
+    git: fixture.witness, ordinary: [ordinary(fixture, "accepted", 123, { decl: declaration })] });
+  const first = observation(f, 7);
+  const scope = readDirectProofPublication(f.directory, f.witness, first);
+  assert.equal(scope.publicationKind, "added_proof_file");
+  assert.equal(scope.polarity, "proof");
+  assert.deepEqual(readDirectProofPublication(f.directory, f.witness, observation(f, 8)), scope);
+  assert.equal(readDirectProofPublication(f.directory, structuredClone(f.witness), first), null);
+
+  f.git("switch", "-c", "subsequent-proof");
+  writeFileSync(join(f.directory, path), "A different proof of the same claim\n");
+  f.git("commit", "-am", "Later proof");
+  const head = f.git("rev-parse", "HEAD");
+  f.git("switch", "main");
+  f.git("merge", "--no-ff", "-m", "Published later proof", "subsequent-proof");
+  const landing = f.git("rev-parse", "HEAD");
+  const witness = readLocalGitEvidence(f.directory, { head, path, landing, mainAnchor: landing });
+  const replacement = observation({ head, landing, witness }, 9);
+  const later = readDirectProofPublication(f.directory, witness, replacement);
+  assert.equal(later.publicationKind, "replacement");
+  assert.equal(later.claimScopeId, scope.claimScopeId);
+  assert.notEqual(replacement.artifact.sha256, first.artifact.sha256);
+});
+
+test("a bundled landing or a substituted declaration does not establish a complete claim proof", t => {
+  for (const [options, declaration] of [
+    [{ withStatement: true, addedProof: true, bundled: true }, "OMA.S_fixture_target.main"],
+    [{ withStatement: true, addedProof: true }, "OMA.S_other_target.main"],
+    [{ withStatement: false, addedProof: false }, "OMA.S_fixture_target.main"],
+  ]) {
+    const f = gitFixture(t, options);
+    const facts = adaptRepositoryEvidence({ repository, pullRequest: pull(f), git: f.witness,
+      ordinary: [ordinary(f, "accepted", 123, { decl: declaration })] });
+    assert.equal(facts.verification.status, "accepted");
+    assert.equal(readDirectProofPublication(f.directory, f.witness, facts), null);
+  }
 });
 
 test("a synthetic open pull merge and an unattested main anchor cannot prove publication", t => {
