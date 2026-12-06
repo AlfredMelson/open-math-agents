@@ -36,6 +36,7 @@ jobs:
         run: |
           node --experimental-strip-types --test \
             tests/recognition-automated.test.mjs \
+            tests/recognition-implementation-repository-evidence.test.mjs \
             tests/recognition-implementation-transfer.test.mjs \
             tests/recognition-processing.test.mjs \
             tests/recognition-semantic-effects.test.mjs \

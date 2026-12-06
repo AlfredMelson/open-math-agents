@@ -21,10 +21,11 @@ const signedFrontier = (overrides = {}, key = privateKey) => signE02ReleaseFront
 }, key);
 
 function fact(index, { workId, end = index + 1, scope = scopes[index], mode = "clear", purposeId = sample.purposeId,
-  beneficiaryId, alternateContext = {}, measured = [6000, 4800] } = {}) {
+  beneficiaryId, alternateContext = {}, measured = [6000, 4800], receiptRoute = "ordinary" } = {}) {
   const source = { ...comparison(index, end), ...alternateContext };
   const body = { ...sample, ...source, purposeId, workId: workId ?? canonicalE02WorkId(source),
-    measurements: sample.measurements.map(row => ({ ...row, baselineWorkloadSha256: source.workloadSha256,
+    measurements: sample.measurements.map(row => ({ ...row, runId: `${receiptRoute}:${row.runId}`,
+      baselineWorkloadSha256: source.workloadSha256,
       candidateWorkloadSha256: source.workloadSha256, baselineToolchainSha256: source.toolchainSha256,
       candidateToolchainSha256: source.toolchainSha256, baselineCpuSeconds: measured[0], candidateCpuSeconds: measured[1] })) };
   let evidence = benchmarkPacket(body);
@@ -80,6 +81,50 @@ test("two adjacent transitions project distinct hypothetical pools and aliases p
   }
   assert.deepEqual(run([...facts].reverse()), result);
   assert.deepEqual(run([...facts, facts[0], facts[2]]), result);
+});
+
+test("independently signed route receipts converge on the same decision", () => {
+  const ordinary = fact(0);
+  const batch = fact(0, { receiptRoute: "batch" });
+  const receipt = fact(0, { receiptRoute: "receipt" });
+  const inputs = [ordinary, batch, receipt];
+  assert.equal(new Set(inputs.map(fact => fact.result.resultDigest)).size, 3);
+  const result = run(inputs);
+  assert.deepEqual(result, run(inputs.toReversed()));
+  assert.deepEqual(result, run([batch, ordinary, receipt, ordinary]));
+  assert.deepEqual(byEffect(result), { [ordinary.workId]: 300 });
+  assert.equal(result[0].resultDigest, inputs.map(fact => fact.result.resultDigest).sort()[0]);
+  const wrongEntitlement = fact(0, { receiptRoute: "batch", beneficiaryId: "github:77" });
+  assert.deepEqual(run([ordinary, wrongEntitlement])[0].reasons, ["conflicting_verified_results"]);
+});
+
+test("strict valuation resists unapproved splitting and bundling without capping actual distinct effects", () => {
+  const cut = signedFrontier({ releases: [releases[0], releases[2]], accountingScopes: [scopes[0]] });
+  const full = fact(0, { end: 2, measured: [6000, 4800] });
+  const artificialSplit = [fact(0, { measured: [6000, 5400] }), fact(1, { measured: [5400, 4800] })];
+  assert.deepEqual(artificialSplit.map(item => item.result.valuation.amountMinor), [300, 300]);
+  const split = run([...artificialSplit, full], cut);
+  assert.deepEqual(byEffect(split), { [full.workId]: 300 });
+  assert.ok(split.filter(row => row.workId !== full.workId).every(row => row.status === "held"));
+
+  const independentlyReleased = run([full, ...artificialSplit]);
+  assert.deepEqual(byEffect(independentlyReleased), Object.fromEntries(artificialSplit.map(row => [row.workId, 300])));
+  assert.deepEqual(independentlyReleased, run([...artificialSplit.toReversed(), full]));
+
+  const weak = [fact(0, { measured: [1000, 960] }), fact(1, { measured: [960, 920] })];
+  const bundled = fact(0, { end: 2, measured: [1000, 920] });
+  assert.equal(bundled.result.valuation.amountMinor, 50);
+  assert.deepEqual(byEffect(run([...weak, bundled])), {});
+  assert.deepEqual(byEffect(run([...weak, bundled], cut)), { [bundled.workId]: 50 });
+});
+
+test("signed beneficiary aliases are held unless the strict identity is a canonical GitHub account", () => {
+  for (const beneficiaryId of ["github:0010", "account:github-10", "github:18446744073709551616"]) {
+    const row = fact(0, { beneficiaryId });
+    assert.ok(row.result.valuation);
+    assert.deepEqual(run([row])[0].reasons, ["canonical_beneficiary_identity_unresolved"]);
+  }
+  assert.equal(run([fact(0, { beneficiaryId: "github:77" })])[0].status, "hypothetical");
 });
 
 test("a shared wrongly supplied identity preserves two comparison facts without writer-ready handoffs", () => {

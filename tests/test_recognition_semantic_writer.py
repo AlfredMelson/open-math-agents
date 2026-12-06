@@ -21,8 +21,6 @@ shadow = prior.shadow
 WRITER = shadow.WRITER
 Q = shadow.quote
 UNTIL = "2099-01-01T00:00:00Z"
-ORIGINAL = prior.digest("strict fixture frontier one")
-ROTATED = prior.digest("strict fixture frontier two")
 ACTORS = ("github:100", "github:200", "github:300")
 FIELDS = ("baselineArtifactSha256", "candidateArtifactSha256", "workloadSha256", "toolchainSha256", "protocolSha256")
 
@@ -47,8 +45,9 @@ class SemanticWriter(unittest.TestCase):
             import {evaluateAutomated, factDigest, sha256} from './lib/recognition/automated/evaluate.mjs';
             import {attestAccounting, benchmark, benchmarkPacket, signFixture, trust} from './scripts/recognition-automated/synthetic.mjs';
             function wire(phase, actors, suffix, relabel=false) {
+              const end = suffix === 'nonadjacent' ? phase + 2 : phase + 1;
               const facts = {...benchmark(phase ? 4800 : 6000, phase ? 3600 : 4800, actors), targetId:'fixture:one-target',
-                baselineArtifactSha256:sha256(`strict-artifact-${phase}`), candidateArtifactSha256:sha256(`strict-artifact-${phase+1}`)};
+                baselineArtifactSha256:sha256(`strict-artifact-${phase}`), candidateArtifactSha256:sha256(`strict-artifact-${end}`)};
               if (suffix === 'different-context') facts.workloadSha256 = sha256('alternate reproducible matched workload');
               facts.measurements = facts.measurements.map((run, index) => ({...run, runId:`fixture:${suffix}-${index}`,
                 baselineWorkloadSha256:facts.workloadSha256, candidateWorkloadSha256:facts.workloadSha256}));
@@ -56,7 +55,7 @@ class SemanticWriter(unittest.TestCase):
               facts.workId = relabel ? 'fixture:unsupported-alias' : 'e02:' + sha256(['lts.e02-effect.v1',
                 baselineArtifactSha256, candidateArtifactSha256, workloadSha256, toolchainSha256, protocolSha256].join('\\n'));
               const packet = attestAccounting(benchmarkPacket(facts));
-              packet.accounting = signFixture('accounting', {...packet.accounting.body, scopeDigest:sha256(`scope-${suffix}`)});
+              packet.accounting = signFixture('accounting', {...packet.accounting.body, scopeDigest:sha256(suffix === 'other-scope' ? 'different-evidence-census' : `scope-edge-${phase}`)});
               const result = evaluateAutomated(packet, trust);
               return {payload: JSON.stringify(result.valuation), result, source: facts, sourceDigest: factDigest(packet.source),
                 identityDigest: factDigest(packet.identity), accountingDigest: factDigest(packet.accounting),
@@ -66,9 +65,22 @@ class SemanticWriter(unittest.TestCase):
               second: wire(1, ['github:300'], 'second'), duplicate: wire(0, ['github:100','github:200'], 'duplicate'),
               relabeled: wire(0, ['github:100','github:200'], 'relabeled',true),
               alternate_context: wire(0, ['github:100','github:200'], 'different-context'),
-              correction: wire(0, ['github:200'], 'corrected') }));
+              correction: wire(0, ['github:200'], 'corrected'),
+              wrong_scope: wire(0, ['github:100','github:200'], 'other-scope'),
+              nonadjacent: wire(0, ['github:100','github:200'], 'nonadjacent'),
+              outside_uint64: wire(0, ['github:18446744073709551616'], 'out-of-range'),
+              zero_padded: wire(0, ['github:0100'], 'identity-alias') }));
         """], cwd=ROOT, env=shadow.TOOLS, capture_output=True, check=True, text=True, timeout=10)
         cls.wires = json.loads(scored.stdout)
+
+    def frontier(self, cut, source="first"):
+        wire = json.dumps(["lts.e02-release-frontier.v1", "fixture:independent-custodian", {
+            "cutDigest": prior.digest(cut), "targetId": "fixture:one-target", "purposeId": "e02:checking-efficiency",
+            **self.context(source),
+            "releases": [prior.digest(f"strict-artifact-{index}") for index in range(3)],
+            "accountingScopes": [prior.digest(f"scope-edge-{index}") for index in range(2)],
+        }], sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        return prior.digest(wire), wire
 
     def setUp(self):
         scratch = tempfile.TemporaryDirectory(prefix="lts-strict-pg-", dir="/tmp")
@@ -76,8 +88,11 @@ class SemanticWriter(unittest.TestCase):
         running = shadow.ShadowDatabase(self.binary, scratch.name, strict_semantic=True).running()
         self.db = running.__enter__()
         self.addCleanup(running.__exit__, None, None, None)
+        self.original, self.original_wire = self.frontier("strict fixture frontier one")
+        self.rotated, self.rotated_wire = self.frontier("strict fixture frontier two")
         self.pub = shadow.ShadowPublication(self.db, prior.digest("strict test manifest"), ACTORS,
-                                            semantic_frontier_digest=ORIGINAL, semantic_frontier_context=self.context("first"))
+                                            semantic_frontier_digest=self.original,
+                                            semantic_frontier_wire=self.original_wire)
 
     def context(self, name):
         return {field: self.wires[name]["source"][field] for field in FIELDS[2:]}
@@ -92,7 +107,7 @@ class SemanticWriter(unittest.TestCase):
         wire = self.wires[name]
         pins = dict(source_body=wire["source"], source_digest=wire["sourceDigest"], identity_digest=wire["identityDigest"],
                     accounting_digest=wire["accountingDigest"], scope_digest=wire["scopeDigest"],
-                    accounting_issuer=wire["accountingIssuer"], frontier_digest=ORIGINAL)
+                    accounting_issuer=wire["accountingIssuer"], frontier_digest=self.original)
         return self.pub.bind_effect(self.value(name), **(pins | overrides))
 
     def authorize(self, name, event, predecessor=None, *, expiry=UNTIL, evidence_digest=None):
@@ -109,6 +124,13 @@ class SemanticWriter(unittest.TestCase):
         self.assertEqual(self.authorize(name, event, predecessor)["status"], "authorization_recorded")
 
     def test_strict_two_adjacent_effects_collaboration_duplicate_and_correction(self):
+        self.adjacent_effects_and_correction()
+
+    @unittest.skipUnless(os.environ.get("LTS_ACCOUNTING_ORACLE_DIR"), "Set the retained independent oracle location")
+    def test_independent_oracle_matches_movements_allocations_and_reconciled_balances(self):
+        self.compare_independent_accounting(os.environ["LTS_ACCOUNTING_ORACLE_DIR"], self.adjacent_effects_and_correction())
+
+    def adjacent_effects_and_correction(self):
         opening_body, next_body = [self.wires[key]["source"] for key in ("first", "second")]
         self.assertEqual(opening_body["candidateArtifactSha256"], next_body["baselineArtifactSha256"])
         self.assertNotEqual(expected_work(opening_body), expected_work(next_body))
@@ -120,7 +142,9 @@ class SemanticWriter(unittest.TestCase):
         self.stage("second", "fixture:second-effect")
         self.assertEqual(self.pub.apply("fixture:second-effect")["status"], "hypothetical_recorded")
         self.stage("duplicate", "fixture:restated-effect")
-        self.assertEqual(self.pub.apply("fixture:restated-effect")["status"], "movement_conflict")
+        self.assertEqual(self.pub.apply("fixture:restated-effect"), {
+            "status": "duplicate_effect", "movementDigest": opening["movementDigest"], "earned": False,
+        })
         self.assertEqual(prior.fetch_projection(self.pub), {"gh:100": 150, "gh:200": 150, "gh:300": 300})
         self.assertEqual(self.pub.previous["member_count"], 2)
         initial = prior.fetch_journal(self.db)
@@ -132,9 +156,28 @@ class SemanticWriter(unittest.TestCase):
         self.assertEqual(closing[:2], initial)
         self.assertEqual(closing[2]["postings"], {"gh:100": -150, "gh:200": 150})
         self.assertEqual(self.pub.previous["member_count"], 3)
-        location = os.environ.get("LTS_ACCOUNTING_ORACLE_DIR")
-        if location:
-            self.compare_independent_accounting(location, closing)
+        self.assertEqual(self.pub.apply("fixture:restated-effect")["status"], "movement_conflict")
+        self.assertEqual(prior.fetch_journal(self.db), closing)
+        return closing
+
+    def test_expired_revoked_and_retired_frontier_aliases_do_not_report_duplicate(self):
+        self.stage("first", "fixture:original-for-alias")
+        self.assertEqual(self.pub.apply("fixture:original-for-alias")["status"], "hypothetical_recorded")
+        self.record("duplicate")
+        self.binding("duplicate")
+        self.authorize("duplicate", "fixture:expired-alias", expiry="2001-01-01T00:00:00Z")
+        self.assertEqual(self.pub.apply("fixture:expired-alias")["status"], "authorization_stale")
+        self.authorize("duplicate", "fixture:revoked-alias")
+        self.db.call("lts_recognition_shadow_custodian", "lts_recognition_shadow_control", "revoke_authorization",
+                     ("fixture:revoked-alias", prior.digest("verified revocation of inactive alias")))
+        self.assertEqual(self.pub.apply("fixture:revoked-alias")["status"], "authorization_stale")
+        self.authorize("duplicate", "fixture:retired-frontier-alias")
+        self.pub.activate_semantic_frontier(self.rotated, self.rotated_wire)
+        with self.assertRaises(subprocess.CalledProcessError) as retired:
+            self.pub.apply("fixture:retired-frontier-alias")
+        self.assertIn("exact semantic binding for the active frontier is required", retired.exception.stderr)
+        self.assertEqual(len(prior.fetch_journal(self.db)), 1)
+        self.assertEqual(self.db.psql("-c", "select count(*) from lts_recognition_projection.outbox"), "1")
 
     def compare_independent_accounting(self, location, actual):
         root = Path(location)
@@ -185,7 +228,7 @@ class SemanticWriter(unittest.TestCase):
             ({"source_digest": prior.digest("another source")}, "source and identity digests"),
             ({"scope_digest": prior.digest("wrong accounting scope")}, "exact effect, result and scope"),
             ({"accounting_issuer": "fixture:wrong-issuer"}, "exact effect, result and scope"),
-            ({"frontier_digest": ROTATED}, "active custody frontier"),
+            ({"frontier_digest": self.rotated}, "active custody frontier"),
         ):
             with self.subTest(reason=reason), self.assertRaises(subprocess.CalledProcessError) as malformed:
                 self.binding("first", **overrides)
@@ -194,8 +237,8 @@ class SemanticWriter(unittest.TestCase):
             self.db.call(f"{WRITER}_accounting", WRITER, "bind_semantic_effect", tuple("x" for _ in range(12)))
         self.assertIn("permission denied", delegate.exception.stderr)
         with self.assertRaises(subprocess.CalledProcessError) as binder_issuer:
-            self.db.call(f"{WRITER}_semantic", WRITER, "activate_semantic_frontier",
-                         (ROTATED, self.pub.policy_digest, *self.context("first").values()))
+            self.db.call(f"{WRITER}_semantic", WRITER, "activate_verified_semantic_frontier",
+                         (self.rotated, self.pub.policy_digest, self.rotated_wire))
         self.assertIn("permission denied", binder_issuer.exception.stderr)
         self.record("relabeled")
         with self.assertRaises(subprocess.CalledProcessError) as relabeled:
@@ -207,6 +250,37 @@ class SemanticWriter(unittest.TestCase):
         self.assertIn("exact semantic binding", wrong_accounting.exception.stderr)
         self.assertEqual(prior.fetch_journal(self.db), [])
 
+    def test_binding_requires_the_custodian_pinned_adjacent_transition_and_scope(self):
+        for name in ("wrong_scope", "nonadjacent"):
+            with self.subTest(name=name):
+                self.record(name)
+                with self.assertRaises(subprocess.CalledProcessError) as unpinned:
+                    self.binding(name)
+                self.assertIn("semantic_binding_requires_verified_edge", unpinned.exception.stderr)
+        with self.assertRaises(subprocess.CalledProcessError) as bypass:
+            self.db.call("lts_recognition_shadow_custodian", WRITER, "activate_semantic_frontier",
+                         (self.rotated, self.pub.policy_digest, *self.context("first").values()))
+        self.assertIn("permission denied", bypass.exception.stderr)
+        self.assertEqual(self.pub.activate_semantic_frontier(self.original, self.original_wire), 1)
+        self.assertEqual(self.db.psql("-c", f"select count(*) from {WRITER}.semantic_frontier_edges"), "2")
+        self.stage("first", "fixture:same-work-valid-scope")
+        self.assertEqual(self.pub.apply("fixture:same-work-valid-scope")["status"], "competing_valuations")
+        self.stage("second", "fixture:pinned-adjacent")
+        accepted = self.pub.apply("fixture:pinned-adjacent")
+        self.assertEqual(accepted["status"], "hypothetical_recorded")
+        self.assertEqual([row["work"] for row in prior.fetch_journal(self.db)], [expected_work(self.wires["second"]["source"])])
+
+    def test_strict_writer_requires_numeric_canonical_beneficiary_accounts(self):
+        for name in ("zero_padded", "outside_uint64"):
+            with self.subTest(name=name):
+                wire = self.wires[name]
+                # Compatibility recording accepts generic IDs. Strict movement requires canonical source identities.
+                self.pub.write("scorer", "record_valuation", (wire["payload"], self.value(name), None))
+                with self.assertRaises(subprocess.CalledProcessError) as invalid:
+                    self.binding(name)
+                self.assertIn("canonical GitHub account IDs", invalid.exception.stderr)
+        self.assertEqual(prior.fetch_journal(self.db), [])
+
     def test_fixed_frontier_context_and_retained_transition_prevent_cross_context_second_origin(self):
         first = self.wires["first"]["source"]
         another = self.wires["alternate_context"]["source"]
@@ -216,13 +290,14 @@ class SemanticWriter(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError) as wrong_context:
             self.binding("alternate_context")
         self.assertIn("active frontier comparison context", wrong_context.exception.stderr)
+        rotated, different_context = self.frontier("strict fixture alternate context", "alternate_context")
         with self.assertRaises(subprocess.CalledProcessError) as changed:
-            self.pub.activate_semantic_frontier(ORIGINAL, self.context("alternate_context"))
-        self.assertIn("active semantic frontier cannot change", changed.exception.stderr)
+            self.pub.activate_semantic_frontier(self.original, different_context)
+        self.assertIn("frontier wire does not match the independently verified digest", changed.exception.stderr)
         self.stage("first", "fixture:artifact-first-context")
         self.assertEqual(self.pub.apply("fixture:artifact-first-context")["status"], "hypothetical_recorded")
-        self.assertEqual(self.pub.activate_semantic_frontier(ROTATED, self.context("alternate_context")), 2)
-        self.assertEqual(self.binding("alternate_context", frontier_digest=ROTATED)["status"], "semantic_binding_recorded")
+        self.assertEqual(self.pub.activate_semantic_frontier(rotated, different_context), 2)
+        self.assertEqual(self.binding("alternate_context", frontier_digest=rotated)["status"], "semantic_binding_recorded")
         self.assertEqual(self.authorize("alternate_context", "fixture:artifact-second-context")["status"], "authorization_recorded")
         with self.assertRaises(subprocess.CalledProcessError) as duplicate:
             self.pub.apply("fixture:artifact-second-context")
@@ -238,9 +313,9 @@ class SemanticWriter(unittest.TestCase):
             "-d", shadow.DATABASE, "-v", "ON_ERROR_STOP=1"], env=shadow.TOOLS, stdin=subprocess.PIPE,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         try:
-            arguments = ",".join(map(Q, (ROTATED, self.pub.policy_digest, *self.context("first").values())))
+            arguments = ",".join(map(Q, (self.rotated, self.pub.policy_digest, self.rotated_wire)))
             locker.stdin.write(f"begin; set local role lts_recognition_shadow_custodian; set local {WRITER}.mode='shadow'; "
-                               f"select {WRITER}.activate_semantic_frontier({arguments});\n")
+                               f"select {WRITER}.activate_verified_semantic_frontier({arguments});\n")
             locker.stdin.flush()
             self.assertEqual(locker.stdout.readline().strip(), "2")
             with ThreadPoolExecutor(max_workers=1) as pool:
@@ -263,10 +338,10 @@ class SemanticWriter(unittest.TestCase):
         finally:
             locker.communicate("\\q\n", timeout=3)
         with self.assertRaises(subprocess.CalledProcessError) as rebound:
-            self.binding("first", frontier_digest=ROTATED)
+            self.binding("first", frontier_digest=self.rotated)
         self.assertIn("different immutable inputs", rebound.exception.stderr)
         with self.assertRaises(subprocess.CalledProcessError) as retired:
-            self.pub.activate_semantic_frontier(ORIGINAL, self.context("first"))
+            self.pub.activate_semantic_frontier(self.original, self.original_wire)
         self.assertIn("retired semantic frontier cannot become active again", retired.exception.stderr)
         self.assertEqual(prior.fetch_journal(self.db), [])
         self.assertEqual(self.db.psql("-c", "select count(*) from lts_recognition_projection.outbox"), "0")

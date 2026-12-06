@@ -2,7 +2,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { benchmark, benchmarkPacket, attestAccounting, trust } from "../recognition-automated/synthetic.mjs";
 import { RecognitionProcessor, prepareProcessingPage, signE02ReleaseFrontier, signProcessingPermit,
   signReviewPermit } from "../../lib/recognition/processing/processor.mjs";
-import { canonicalE02WorkId } from "../../lib/recognition/processing/semantic-effects.mjs";
+import { canonicalE02WorkId, frontierWire } from "../../lib/recognition/processing/semantic-effects.mjs";
 import { evaluateAutomated, factDigest, sha256 } from "../../lib/recognition/automated/evaluate.mjs";
 import policy from "../../lib/recognition/automated/policy.json" with { type: "json" };
 
@@ -56,7 +56,8 @@ function reviewBenchmark(packet, scopeDigest) {
     cutDigest: binding.cutDigest, ...address, workloadSha256, toolchainSha256, protocolSha256,
     releases: [baselineArtifactSha256, candidateArtifactSha256], accountingScopes: [scopeDigest],
   }, effects.privateKey);
-  return processor.reviewTarget({ ...address, frontier, permit: signReviewPermit("fixture:capacity", binding, privateKey) });
+  const cut = processor.reviewTarget({ ...address, frontier, permit: signReviewPermit("fixture:capacity", binding, privateKey) });
+  return { ...cut, frontier };
 }
 const ready = events[0].evidence;
 const scopeDigest = ready.accounting.body.scopeDigest;
@@ -120,11 +121,10 @@ const records = decisions.map((decision, index) => {
     accounting: index === 0 ? "disabled" : "held", earned: false,
   };
 });
-const { workloadSha256, toolchainSha256, protocolSha256 } = semanticBinding.comparisonSource;
 console.log(JSON.stringify({
   records, actorIds: actors.map(actor => actor.id),
   frontierDigest: semanticBinding.frontierDigest,
-  frontierContext: { workloadSha256, toolchainSha256, protocolSha256 },
+  frontierWire: frontierWire(recognized.frontier.issuer, recognized.frontier.body).toString("utf8"),
   writes: decisions.flatMap(({ valuation, resultDigest }, index) => valuation ? [{
     payload: JSON.stringify(valuation), digest: resultDigest,
     semanticBinding: index === 0 ? {

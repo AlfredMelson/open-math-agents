@@ -33,7 +33,7 @@ def run(port, token_file, scratch, postgres, node):
     with ShadowDatabase(postgres, scratch, strict_semantic=True).running() as database:
         publication = ShadowPublication(database, manifest, scenario["actorIds"],
                                         semantic_frontier_digest=scenario["frontierDigest"],
-                                        semantic_frontier_context=scenario["frontierContext"])
+                                        semantic_frontier_wire=scenario["frontierWire"])
         moves = 0
         for write in scenario["writes"]:
             recorded = publication.record_valuation(write["payload"], write["digest"])

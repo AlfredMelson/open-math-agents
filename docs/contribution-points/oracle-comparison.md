@@ -22,6 +22,14 @@ A separate SQL-only probe of H03 used the oracle’s deliberately fictional seco
 
 The rollback fixture explicitly rolled back after the real SQL application and retried. The lost acknowledgement fixture discarded the local bridge response after the real transaction committed and then replayed it. The tests used the actual role-separated Unix-socket cluster. The adapter supplied simulated identity, overlap and coverage assertions only in designated cases, as allowed by the oracle’s trusted fixture environment. Its account matches establish effects of those assertions but provide no proof of historical identity resolution, route-complete cross-writer exclusivity, or production trust.
 
+## Strict semantic alias qualification
+
+The compatibility writer still reports an unresolved collision for independently signed ordinary, batch and receipt evidence with different result digests. It lacks an independently bound effect witness. Treating every such collision as a duplicate would silently equate different amounts, ownership or overlaps.
+
+The strict path recomputes the named E02 effect from the exact authenticated release transition. The final writer requires that transition and its accounting scope on the independent frontier. It reports `duplicate_effect` only for the same uncorrected original, verified comparison, scope, policy, amount and shares. Receipt bytes may differ. Different bands or beneficiaries still report a conflict. Corrections cannot turn a later posting into a second original. The journal and outbox remain unchanged on either outcome.
+
+The separate strict run executes the original D03 positive case and D06/D06b negative controls on installed PostgreSQL. All three match the independent outcomes, exact committed movement, allocations, posting deltas and closing balance. D03 records one 300-unit movement and returns `duplicate_effect` for both aliases. In each negative control the first movement stands and the altered decision returns `movement_conflict`. The compatibility comparison still reports 38 of 39 across all tracked fields. The 34 cases outside the candidate mapping do not participate in either result.
+
 ## Reproduction
 
 Run with the supplied package and an installed PostgreSQL 16 `bin` directory. Python and Node are required. The output contains each exercised case’s candidate transport status, normalized status, accounting rows and mismatches, plus the separate synthetic policy and cumulative probes.
@@ -29,6 +37,9 @@ Run with the supplied package and an installed PostgreSQL 16 `bin` directory. Py
 ```sh
 python3 -B tests/test_recognition_oracle_alignment.py \
   --oracle "$ORACLE_DIR" --postgres "$POSTGRES16_BIN" --output candidate-projected.json
+# Run only the installed strict-path D03/D06/D06b comparison.
+python3 -B tests/test_recognition_oracle_alignment.py \
+  --oracle "$ORACLE_DIR" --postgres "$POSTGRES16_BIN" --strict-alias-only
 ```
 
-The oracle’s `fixtures.json` SHA-256 is `90563ac810a1de9388f9c07188b563bcf4d7460b241b16267db935c4ac69cea7`. Use the generated common-fields comparison to assess this candidate. The original validator expects full-schema data unavailable in the current writer. Oracle cases outside the demonstrated scope include both shared-purpose fencing and multi-purpose scoring, fully reversible accounting, event-time policy selection, clock and source revocation not represented on the scorer wire, historical custody and independent restore checkpoints and forks. There was no live access, settlement, mathematical rechecking, external network traffic or production role test.
+The output includes SHA-256 digests for `fixtures.json`, `accounting_oracle.py` and `run_fixtures.py`, plus `not_run` for omitted probes. The supplied `fixtures.json` digest is `90563ac810a1de9388f9c07188b563bcf4d7460b241b16267db935c4ac69cea7`. Run `python3 -B run_fixtures.py` from the independent package to reproduce its separate reference checks. Use the generated common-fields comparison to assess this candidate. The original validator expects full-schema data unavailable in the current writer. Oracle cases outside the demonstrated scope include both shared-purpose fencing and multi-purpose scoring, fully reversible accounting, event-time policy selection, clock and source revocation not represented on the scorer wire, historical custody and independent restore checkpoints and forks. There was no live access, settlement, mathematical rechecking, external network traffic or production role test.

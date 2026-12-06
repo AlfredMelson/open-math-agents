@@ -4,8 +4,8 @@ The authoritative review checkout is [the head of draft #6](https://github.com/A
 
 | Review slice | Current draft | Inspect |
 | --- | --- | --- |
-| Evidence, automated scoring and processing | [Fork draft #4](https://github.com/AlfredMelson/open-math-agents/pull/4/files) | Retained evidence, shared normalization, authenticated source cuts, E02 effect grouping and order-independent dispositions. |
-| Accounting, reconciliation and transition | [Fork draft #5](https://github.com/AlfredMelson/open-math-agents/pull/5/files) | Shadow-only revision-aware journal, independent frontier and scope, semantic exclusion, outbox, corrections and [oracle comparison](semantic-writer.md). |
+| Evidence, automated scoring and processing | [Fork draft #4](https://github.com/AlfredMelson/open-math-agents/pull/4/files) | Retained evidence, exact complete-proof capture, shared normalization, authenticated source cuts, E02 effect grouping and order-independent dispositions. |
+| Accounting, reconciliation and transition | [Fork draft #5](https://github.com/AlfredMelson/open-math-agents/pull/5/files) | Shadow-only revision-aware journal, verified frontier edges, exact accounting scope, semantic duplicates, outbox, corrections and [oracle comparison](oracle-comparison.md#strict-semantic-alias-qualification). |
 | Native application and final registration | [Fork draft #6](https://github.com/AlfredMelson/open-math-agents/pull/6/files) | Actual native reader, guide, publication, focused software CI and this acceptance record. |
 
 The stack depends on the [official evidence foundation #214190](https://github.com/lefttosolve2/open-math-agents/pull/214190) and the frozen accounting, processing and native foundation slices in fork drafts [#1](https://github.com/AlfredMelson/open-math-agents/pull/1), [#2](https://github.com/AlfredMelson/open-math-agents/pull/2) and [#3](https://github.com/AlfredMelson/open-math-agents/pull/3). Review the incremental drafts in sequence. The native integration head is a runnable review checkout. Merging and production activation require their existing gates.
@@ -38,7 +38,7 @@ Stop the launcher with Ctrl-C to close only its scratch services. Optional signa
 2. The database receives the evaluator's exact JSON bytes and result digest. Separate shadow roles record, authorize and apply exactly one movement. The known held valuation creates no movement. Transactional outbox capture, verified scope and independent reconciliation produce two 1.50 allocations. The recognized and held records both have `earned:false`.
 3. The scoped PostgreSQL record view binds the exact content manifest to the reconciled incremental publication. Keyset paging and bounded work, contributor and target lookups serve the native records. Expired/revoked cuts withhold data, and stale cursors restart at the new cut. Existing Solution Points, proof signatures and catalogue pages keep their existing routes.
 
-A282504 remains a real attributed transfer with no supported valuation. E01 can capture a published length improvement while incremental materiality remains unresolved. The earlier C07 registered-blocker experiment is separate. All 52 types remain documented, and pending or held outcomes carry no earned award. [Points guide](points-guide.md)
+A282504 remains a real attributed transfer with no supported supplemental valuation. Exact complete-proof intake now preserves its accepted first file publication beside the separate transfer evidence. The accepted A288020 replacement supplies the corresponding comparison control. E01 can capture a published length improvement while incremental materiality remains unresolved. The earlier C07 registered-blocker experiment is separate. All 52 types remain documented, and pending or held outcomes carry no earned award. [Points guide](points-guide.md)
 
 ## Review checks
 
