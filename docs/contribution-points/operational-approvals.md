@@ -1,0 +1,32 @@
+# Contribution Points operational approvals
+
+The [AC-01–AC-12 register](acceptance.md) controls release. These approvals are independent. The team can approve evidence preservation before choosing a mathematical valuation policy, permitting hosted qualification or opening the historical pilot.
+
+## Time-sensitive preservation request
+
+GitHub Actions metadata on 6 December 2026 identified 65 archives for batch run 47665946018 and one verdict for ordinary run 46160617172. A separate complete batch listing agreed on the count, sizes, provider digests and earliest expiration. This establishes archive availability at the metadata check. Full archive bytes and final member coverage still require custody verification. [Batch run](https://github.com/lefttosolve2/open-math-agents/actions/runs/47665946018) · [Ordinary run](https://github.com/lefttosolve2/open-math-agents/actions/runs/46160617172)
+
+| Scope | Metadata seen | Earliest reported expiration |
+| --- | --- | --- |
+| Batch census `bcensus`, artifact 15994861071 | 1 archive, 7,928,546 bytes | **13 December 2026, 17:19 Vilnius time** (15:19 UTC) |
+| The batch run’s `bv-0` through `bv-63` verdict shards | 64 archives, 42,011,954 bytes | 13 December 2026, 18:06:16–18:19:11 Vilnius time |
+| A288020 ordinary verdict, artifact 15269691239 | 1 archive, 675 bytes | 26 February 2027, 17:34:55 Vilnius time |
+| Provisional shard and releases outside these two runs | Provisional shard absent from the returned batch census. Other releases are outside this request. | The pinned batch workflow sets one day for any provisional artifact and seven days for the census and final shards. [Workflow and source limits](receipt-native-operations.md#historical-backlog-and-custody) |
+
+**Decision requested from the repository evidence custodian.** Name one custodian and approve the [exact 66-archive manifest](preservation-request-manifest.json) for read-only copying to an existing access-controlled store, using its current retention and deletion controls. The reported total is 49,941,175 archive bytes. Apply a **50,000,000-byte aggregate archive limit**, one active download, at most one retry per listed artifact, and a stop by 12 December at 17:19 Vilnius time to leave 24 hours before the earliest expiry. Confirm the storage location, named readers, retention end date and cleanup owner in the approval. Nothing in this request provisions or purchases storage.
+
+Retain archive bytes under original access restrictions and record repository/run/artifact IDs, acquisition time, byte count, provider and independently computed SHA-256, expiration and custody location. Preserve matching existing copies by reference. Withhold an item on missing or expired access, checksum mismatch, size overrun, scope drift or audience mismatch. Preserve a reason for each gap. Member enumeration and provenance validation can run later inside an expressly approved evidence scope. This request permits neither evaluation nor settlement, and covers no archive replacement, new verifier run or historical pilot intake.
+
+Manifest SHA-256 `d92f73ef609b1c793d74fa0bf0ea5d0907bc02de93491f697f15ffb16ee2868d`.
+
+## Minimum remaining qualification decisions
+
+| Gate | Owner | Specific approval or evidence |
+| --- | --- | --- |
+| AC-02 · Foreground isolation | Operator for existing execution capacity | Identify a spend-neutral reservation and independently enforceable group CPU, memory, storage I/O and source/DB connection budgets. Name the foreground observer with a common clock, withdrawal owner and test interval. Authorize the pinned six profiles with 11 paired comparisons each, existing 5% throughput and 10% p95/p99 margins, required statistical bounds, 12-second recovery and the one-commit overlap guard. The retained replay can qualify off path using existing verification artifacts. [Frozen thresholds and local evidence](receipt-native-operations.md) |
+| AC-04/05 · Valuation and effective time | Policy owner and independent calibration custodian | Authorize separately pinned development, calibration, holdout and adversarial manifests and appoint independent evidence verification. Approve an exact comparable mathematical domain and measurement rule before opening the holdout. For writer selection, provide a trusted immutable eligibility event, effective interval and policy digest for each revision, including coverage and authority for gaps, corrections and revocation. Keep prior decisions under their original bindings. [Proposed contract](mathematical-valuation.md) |
+| AC-06/07 · Beneficiary entitlement | Identity and mathematical evidence owners | For one candidate work family and source, attest the event-time numeric account and authenticated role bindings, identify original mathematical authors and eligible beneficiaries, and prove complete joint ownership under the published allocation rule. Provide one independently verified positive and one unresolved or conflicting control. Submitting accounts alone are insufficient. |
+| AC-08/10 · Cross-writer exclusivity | Owners of deployed award SQL, KV and credit writers | Provide the effective deployed revisions, permissions and exact writer list for one proposed purpose, including helper, receipt, retry, batch, recovery, maintenance and backfill paths. Attest structurally disjoint compensation, or approve a route-complete enforceable fence in an isolated replica with delayed legacy-write and replay tests. Provide the one authorized writer/custodian role and cutoff. Retries and legacy Solution Points must remain independently writable. |
+| AC-03/11 · Hosted publication, restore and recovery | Origin/cache operator and independent recovery custodian | Name the authorized spend-neutral shadow origin and read roles, independently durable epoch and journal checkpoint store outside the backup, and the credential or role reissue procedure. Record expected ≥99% eligible successful reads, ≤300-second freshness, sustained native tails/WAL/retention, withdrawal, restore and cache invalidation windows. Authorize one exact backup restoration and a stale or forked control with route-scoped readback and no production writes. [Local writer and recovery guarantees](semantic-writer.md) |
+
+Keep the sealed historical pilot unopened until its maintainer, custody and reviewer records are separate and complete. Preservation remains useful without mathematical rechecking, historical eligibility decisions, or a decision to replace Solution Points.

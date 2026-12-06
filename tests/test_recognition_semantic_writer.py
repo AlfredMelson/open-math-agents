@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -63,6 +64,7 @@ class SemanticWriter(unittest.TestCase):
             }
             console.log(JSON.stringify({first: wire(0, ['github:100','github:200'], 'first'),
               second: wire(1, ['github:300'], 'second'), duplicate: wire(0, ['github:100','github:200'], 'duplicate'),
+              first_solo: wire(0, ['github:100'], 'first-solo'), second_solo: wire(1, ['github:100'], 'second-solo'),
               relabeled: wire(0, ['github:100','github:200'], 'relabeled',true),
               alternate_context: wire(0, ['github:100','github:200'], 'different-context'),
               correction: wire(0, ['github:200'], 'corrected'),
@@ -122,6 +124,156 @@ class SemanticWriter(unittest.TestCase):
         self.assertEqual(bound, {"status": "semantic_binding_recorded", "workId": expected_work(wire["source"]),
                                  "valuationDigest": self.value(name), "earned": False})
         self.assertEqual(self.authorize(name, event, predecessor)["status"], "authorization_recorded")
+
+    def strict_checkpoint(self):
+        return json.loads(self.db.call("lts_recognition_snapshot_reconciler", WRITER, "strict_restore_checkpoint", ()))
+
+    def snapshot_backup(self):
+        path = self.db.path / "checkpoint.dump"
+        self.db.invoke("pg_dump", "--format=custom", "--file", path, "--host", self.db.path,
+                       "--username", shadow.OWNER, shadow.DATABASE)
+        return path
+
+    def restore_backup(self, path):
+        # The cluster is an empty or test-seeded private Unix-socket cluster owned by this test.
+        args = ("--host", self.db.path, "--username", shadow.OWNER, shadow.DATABASE)
+        self.db.invoke("dropdb", *args)
+        self.db.invoke("createdb", *args)
+        self.db.invoke("pg_restore", "--exit-on-error", "--host", self.db.path, "--username", shadow.OWNER,
+                       "--dbname", shadow.DATABASE, path)
+
+    def quarantine(self, checkpoint):
+        shadow_mode = "lts_recognition_shadow_custodian"
+        wire = json.dumps(checkpoint) if checkpoint is not None else None
+        epoch = int(self.db.call(shadow_mode, WRITER, "quarantine_strict_restore", (wire, self.pub.authority)))
+        if checkpoint:
+            self.assertGreater(epoch, checkpoint["epoch"])
+        self.assertEqual(self.pub.read("leaderboard", (None, None, None, None, 10))["status"], "unavailable")
+        with self.assertRaises(subprocess.CalledProcessError) as denial:
+            self.pub.apply("fixture:restore-original")
+        self.assertIn("permission denied for function apply_shadow", denial.exception.stderr)
+        with self.assertRaises(subprocess.CalledProcessError) as publish_denial:
+            self.pub.control("advance_epoch", (self.pub.scope, epoch + 1, self.pub.authority))
+        self.assertIn("permission denied for function advance_epoch", publish_denial.exception.stderr)
+        return epoch
+
+    def resume(self):
+        return json.loads(self.db.call("lts_recognition_shadow_custodian", WRITER,
+                                       "resume_strict_restore", (self.pub.authority,)))
+
+    def open_for_restore(self, name="first_solo"):
+        self.stage(name, "fixture:restore-original")
+        return self.pub.apply("fixture:restore-original")
+
+    def compare_restore_case(self, fixture_prefix, outcomes):
+        location = os.environ.get("LTS_ACCOUNTING_ORACLE_DIR")
+        if not location:
+            return  # Local database regressions still execute. The oracle comparison is optional.
+        oracle = subprocess.run([sys.executable, "-B", "-c", """
+import json
+import sys
+sys.path.insert(0, sys.argv[1])
+from run_fixtures import SPEC, run
+case = next(row for row in SPEC['cases'] if row['id'].startswith(sys.argv[2] + '-'))
+print(json.dumps(run(case, capture=True)))
+""", location, fixture_prefix], env=shadow.TOOLS, text=True, capture_output=True, check=True, timeout=10)
+        reference = json.loads(oracle.stdout)
+        self.assertEqual(outcomes, [row["status"] for row in reference["outcomes"]])
+        journal = prior.fetch_journal(self.db)
+        self.assertEqual(len(journal), reference["event_count"])
+        balances = {}
+        for movement in journal:
+            for principal, change in movement["postings"].items():
+                balances[principal] = balances.get(principal, 0) + change
+        self.assertEqual(balances, reference["balances"])
+        accounting = ("amount", "allocation", "postings")
+        self.assertEqual([{key: row[key] for key in accounting} for row in journal],
+                         [{key: row[key] for key in accounting} for row in reference["journal"]])
+        print(f"Strict restore differential executed: {reference['id']}", file=sys.stderr)
+
+    def test_strict_restore_behind_independent_checkpoint_holds_write_and_read(self):
+        backup = self.snapshot_backup()
+        self.assertEqual(self.open_for_restore()["status"], "hypothetical_recorded")
+        newer = self.strict_checkpoint()
+        self.assertEqual(newer["movementCount"], 1)
+        self.restore_backup(backup)
+        self.quarantine(newer)
+        status = self.resume()["status"]
+        self.assertEqual(status, "withdraw_restored_behind_anchor")
+        self.compare_restore_case("R04", ["committed", "blocked_recovery", status, "blocked_recovery"])
+        self.assertEqual(prior.fetch_journal(self.db), [])
+        with self.assertRaises(subprocess.CalledProcessError) as denial:
+            self.db.call("lts_recognition_shadow_custodian", WRITER, "quarantine_strict_restore",
+                         (None, self.pub.authority))
+        self.assertIn("cannot substitute its independent checkpoint", denial.exception.stderr)
+        self.quarantine(newer)
+
+    def test_verified_strict_restore_replays_original_and_rebuilds_publication(self):
+        opening = self.open_for_restore()
+        self.assertEqual(prior.fetch_projection(self.pub), {"gh:100": 300})
+        checkpoint = self.strict_checkpoint()
+        original_journal = prior.fetch_journal(self.db)
+        self.restore_backup(self.snapshot_backup())
+        quarantined = self.quarantine(checkpoint)
+        resumed = self.resume()
+        self.assertEqual(resumed["status"], "resumed")
+        self.assertGreater(resumed["epoch"], quarantined)
+        self.assertEqual(self.pub.read("leaderboard", (None, None, None, None, 10))["status"], "unavailable")
+        self.assertEqual(self.pub.apply("fixture:restore-original"),
+                         {"status": "exact_replay", "movementDigest": opening["movementDigest"], "earned": False})
+        self.assertEqual(prior.fetch_journal(self.db), original_journal)
+        self.pub.epoch = resumed["epoch"]
+        self.pub.previous = None
+        self.pub.save_floor(resumed["epoch"])
+        self.assertEqual(prior.fetch_projection(self.pub), {"gh:100": 300})
+        self.compare_restore_case("R05", ["committed", "blocked_recovery", "match", "duplicate_delivery"])
+
+    def test_strict_restore_quarantines_missing_checkpoint_or_unanchored_tail(self):
+        old = self.strict_checkpoint()
+        backup = self.snapshot_backup()
+        for expected, disposition in ((None, "withdraw_missing_anchor"), (old, "withdraw_unanchored_tail")):
+            with self.subTest(disposition=disposition):
+                self.assertEqual(self.open_for_restore()["status"], "hypothetical_recorded")
+                self.quarantine(expected)
+                status = self.resume()["status"]
+                self.assertEqual(status, disposition)
+                self.assertEqual(len(prior.fetch_journal(self.db)), 1)
+                self.compare_restore_case("R06" if expected is None else "R07", ["committed", status])
+                self.restore_backup(backup)
+
+    def test_strict_restore_rejects_equally_valued_fork(self):
+        backup = self.snapshot_backup()
+        first = self.open_for_restore()
+        checkpoint = self.strict_checkpoint()
+        self.restore_backup(backup)
+        second = self.open_for_restore("second_solo")
+        self.assertNotEqual(first["movementDigest"], second["movementDigest"])
+        # Both legitimate journal branches would yield the same amount to the same person.
+        self.assertEqual(prior.fetch_projection(self.pub), {"gh:100": 300})
+        self.assertEqual(self.strict_checkpoint()["movementCount"], checkpoint["movementCount"])
+        self.quarantine(checkpoint)
+        status = self.resume()["status"]
+        self.assertEqual(status, "withdraw_fork")
+        self.compare_restore_case("R10", ["committed", status])
+
+    def test_strict_writer_and_local_legacy_route_cannot_both_open_exact_pair(self):
+        def legacy_pool(name, event):
+            work = Q(expected_work(self.wires[name]["source"]))
+            purpose = Q("e02:checking-efficiency")
+            return self.db.psql("-c",
+                "insert into contribution_points_v1.events(id,work_id,basis,kind,command,acknowledgment) "
+                f"values ({Q(event)},{work},{purpose},'prepare','{{}}','{{}}'); "
+                f"insert into contribution_points_v1.pools values ({work},{purpose},{Q(event)},500);")
+        self.stage("first", "fixture:strict-overlap")
+        legacy_pool("first", "fixture:legacy-opening")
+        self.assertEqual(self.pub.apply("fixture:strict-overlap")["status"], "legacy_overlap")
+        self.stage("second", "fixture:strict-opening")
+        self.assertEqual(self.pub.apply("fixture:strict-opening")["status"], "hypothetical_recorded")
+        with self.assertRaises(subprocess.CalledProcessError) as denial:
+            legacy_pool("second", "fixture:legacy-overlap")
+        self.assertIn("canonical pool is already reserved", denial.exception.stderr)
+        self.assertEqual(len(prior.fetch_journal(self.db)), 1)
+        self.assertEqual(self.db.psql("-c", "select count(*) from contribution_points_v1.pools"), "1")
 
     def test_strict_two_adjacent_effects_collaboration_duplicate_and_correction(self):
         self.adjacent_effects_and_correction()

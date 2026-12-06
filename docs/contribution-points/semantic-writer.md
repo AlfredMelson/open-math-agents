@@ -1,6 +1,6 @@
 # Strict E02 shadow writer
 
-The disposable recognition bridge now uses the existing PostgreSQL journal, projection, independent reconciliation and reader with additive migrations 038–040. Older local fixtures use their original unqualified 029–037 setup. The strict migrations require a fresh disposable journal and frontier.
+The disposable recognition bridge now uses the existing PostgreSQL journal, projection, independent reconciliation and reader with additive migrations 038–042. Older local fixtures use their original unqualified 029–037 setup. The strict migrations require a fresh disposable journal and frontier.
 
 ## Write boundary
 
@@ -14,7 +14,28 @@ The original entitlement uses the ordered released artifact transition as an add
 
 Migration 040 recognizes a repeat as a duplicate when the authorization is current, the active exact scope and canonical effect match, and the same beneficiary allocation and valuation remain in force. It returns the existing movement digest. Expired, revoked and retired-cut authorizations cannot report a duplicate. A correction or genuinely different entitlement retains the conflict. A recorded but unbound competing valuation can still hold the same-work opening under the existing conservative sibling rule. Other independently keyed effects remain available.
 
-The application verifies the signatures, source custody and authority to declare the scope. PostgreSQL independently checks the exact digest, ordered adjacency, scope membership and canonical beneficiary IDs. This is a private Unix-socket cluster controlled by the local launcher. Hosted role separation, production credentials, trusted clock and revocation distribution, and route-complete cross-writer exclusivity remain separate gates. The ordered artifact check does not establish semantic equivalence of rewritten proofs or across different pairs. The current native cut remains single-policy. Any mixed-policy cut or field change needs separate reconciliation. No operation authorizes earned points.
+The application verifies the signatures, source custody and authority to declare the scope. PostgreSQL independently checks the exact digest, ordered adjacency, scope membership and canonical beneficiary IDs. This is a private Unix-socket cluster controlled by the local launcher. Hosted role separation, production credentials, trusted clock and revocation distribution, and route-complete cross-writer exclusivity remain separate gates. The ordered artifact check does not establish semantic equivalence of rewritten proofs or across different pairs. The native fixture still uses its single sealed scoring policy. The strict disposable reader can reconcile a preauthorized set of policies as described below. All amounts are hypothetical.
+
+## Mixed-policy publication
+
+Migration 041 pins a bounded set of exact policy digests before the first cut of a publication epoch. The snapshot custodian alone can pin the set. The builder checks every incoming movement against the set, the independent reconciler recomputes its digest from the retained policy bytes, and later cuts must inherit the same set. A writer policy outside the approved set withholds the refresh while the prior published cut remains valid. Existing single-policy operation preserves its exact-policy check.
+
+The strict H03 differential exercised 300 historical hypothetical minor units and a separate 350-minor-unit movement from the oracle's explicitly fictional second schedule. The old movement remained byte-stable, a later alias of its effect remained a conflict, and the same incremental reader reconstructed 650 across both revisions. A real database backup restored into a separate private cluster withheld all reads through quarantine and rebuilt the same approved set and total in a fresh epoch. The fictional rate exists only inside this test. Strict A12 verified a same-policy correction of 300 to 50 with an append-only posting of −250. The fixture explicitly supplies which semantic frontier and binding use each revision. An effective-time selector still needs independently authenticated event time and approval of the applicable policy intervals. Current evidence packets carry no verified event-time field.
+
+```sh
+LTS_ACCOUNTING_ORACLE_DIR="$ORACLE_DIR" CPV1_PG_BINDIR="$POSTGRES16_BIN" \
+  python3 -B tests/test_recognition_strict_policy_publication.py -v
+```
+
+## Exact backup recovery
+
+Migration 042 exports an epoch, scope, movement count, tail and digest for external retention by the independent reconciler. The commitment covers the exact strict journal, valuation and authorization history, semantic custody and policy pins, revocations and outbox membership. It excludes rebuildable projection state. The local scan is bounded to 4,096 rows per covered source and holds recovery when that audited scope is exceeded. Retain the checkpoint independently of the PostgreSQL backup and retain the reader’s epoch floor outside the restored scope.
+
+Before exposing a restored cluster, the custodian quarantines it against the separately retained checkpoint. Quarantine clears publication and removes runner, scorer, binder, accounting and publication permissions. The same checkpoint must be used throughout quarantine. Missing anchors, older restores, unanchored tails, same-length forks and other exact checkpoint mismatches remain withheld. An exact match authorizes a fresh epoch, reinstates the same pinned policy set and leaves the public pointer empty until independent projection reconciliation. Exact replay returns the original movement.
+
+The strict PostgreSQL comparisons exercised R04–R07 and R10 using actual private backup/restore or verified state and the independently supplied oracle. They compare outcomes, journal count, allocations, posting deltas and balances. The tests cover recovery quarantine around this database. An externally durable authorized checkpoint service and hosted failover authority are still required. Evidence of equivalent compensation by a separate deployed writer cannot be derived from this snapshot.
+
+A separate strict test exercised the local 029 pool route in both write orders. An existing exact work/purpose pair blocks the subsequent strict movement. Once a strict movement books the pair, the local legacy insertion rejects it. This scope leaves distinct purposes and aliases, and every live SQL/KV/helper or maintenance route, dependent on the external exclusivity gate.
 
 ## Verification
 

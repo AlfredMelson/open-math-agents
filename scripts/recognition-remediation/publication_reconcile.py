@@ -26,6 +26,10 @@ def membership_commitment(base_digest, new_count, delta_digest):
     return digest(f"{base_digest}:{new_count}:{delta_digest}")
 
 
+def policy_set_digest(anchor, approved):
+    return digest("\n".join(("lts-publication-policy-set-v1", anchor, *sorted(approved))))
+
+
 def verify(cut, base, sources, activity, policies):
     base_count = base["member_count"] if base else 0
     base_digest = base["member_digest"] if base else None
@@ -33,9 +37,16 @@ def verify(cut, base, sources, activity, policies):
     require(cut["base_revision"] == (base["through_revision"] if base else 0), "wrong base revision")
     require(not base or (cut["epoch"], cut["scope_digest"], cut["policy_digest"]) ==
             (base["epoch"], base["scope_digest"], base["policy_digest"]), "wrong cut scope")
+    anchor = cut["policy_digest"]
+    approved = {policy[2] for policy in policies}
+    policy_set = cut.get("policy_set_digest")
+    require(anchor in approved and (policy_set is None and approved == {anchor}
+            or 2 <= len(approved) <= 16 and policy_set == policy_set_digest(anchor, approved)),
+            "unauthorized publication policy set")
+    require(not base or base.get("policy_set_digest") == policy_set, "wrong cut policy set")
     expected = trc1.independent.reconcile(sources, policies)
     require(all(row["expiry_passed_at_recording"] is False
-                and json.loads(row["payload"])["policyDigest"] == cut["policy_digest"] for row in sources),
+                and json.loads(row["payload"])["policyDigest"] in approved for row in sources),
             "unauthorized recording or policy")
     new = {row["sequence"]: row["movement_digest"] for row in sources if row["member_of_delta"]}
     new_digest = trc1.line_digest(f"{seq}:{digest}" for seq, digest in sorted(new.items()))

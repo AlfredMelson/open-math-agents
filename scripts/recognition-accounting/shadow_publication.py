@@ -71,6 +71,8 @@ class ShadowDatabase:
                 "038_recognition_semantic_writer_shadow.sql",
                 "039_recognition_semantic_frontier_edges_shadow.sql",
                 "040_recognition_semantic_duplicates_shadow.sql",
+                "041_recognition_mixed_policy_publication_shadow.sql",
+                "042_recognition_checkpoint_restore_shadow.sql",
             ) if self.strict_semantic else ()
             for name in MIGRATIONS + strict:
                 self.psql("-c", f"set {WRITER}.mode = 'shadow'",
@@ -91,7 +93,7 @@ class ShadowPublication:
     """Role-separated lab coordinator. Authenticate scorer provenance before calling the writer."""
 
     def __init__(self, db, manifest_digest, actor_ids, policy_path=POLICY_PATH, *, semantic_frontier_digest=None,
-                 semantic_frontier_wire=None):
+                 semantic_frontier_wire=None, additional_policy_paths=()):
         independent = reconciler.trc1.independent
         self.actors = frozenset(actor_ids)
         if not independent.SHA256.fullmatch(manifest_digest) or not self.actors or any(
@@ -103,9 +105,17 @@ class ShadowPublication:
         self.db = db
         self.manifest = manifest_digest
         self.policies = independent.local_policies(policy_path)
-        (policy_id, revision, self.policy_digest, rule), bands = next(iter(self.policies.items()))
+        self.policy_digest = next(iter(self.policies))[2]
         if self.policy_digest != hashlib.sha256(POLICY_PATH.read_bytes()).hexdigest():
             raise ValueError("Unexpected shadow policy bytes")
+        if additional_policy_paths and not db.strict_semantic:
+            raise ValueError("Mixed policy publication requires the strict disposable writer")
+        for path in additional_policy_paths:
+            self.policies.update(independent.local_policies(path))
+        known = {(policy_id, revision) for policy_id, revision, _, _ in self.policies}
+        self.policy_digests = {key[2] for key in self.policies}
+        if len(known) != len(self.policies) or len(self.policies) > 16:
+            raise ValueError("Publication requires bounded unambiguous policy revisions")
         members = json.dumps(sorted(self.actors), separators=(",", ":"))
         self.scope = reconciler.digest(f"local-shadow-publication:{self.manifest}:{self.policy_digest}:{members}")
         self.authority = reconciler.digest(f"disposable-local-custody:{self.scope}")
@@ -114,10 +124,17 @@ class ShadowPublication:
         self.withdrawn = False
         self.epoch = int(self.control("advance_epoch", (self.scope, 1, self.authority)))
         self.save_floor(self.epoch)
-        records = ",".join(f"({quote(policy_id)},{quote(revision)},{quote(self.policy_digest)},"
+        records = ",".join(f"({quote(policy_id)},{quote(revision)},{quote(digest)},"
                            f"{quote(rule)},{quote(band)},{minor})"
+                           for (policy_id, revision, digest, rule), bands in self.policies.items()
                            for band, minor in bands.items() if minor is not None)
         self.db.psql("-c", f"insert into {WRITER}.policies values {records}")
+        if len(self.policy_digests) > 1:
+            sealed = self.control("pin_publication_policies", (
+                self.epoch, self.scope, self.policy_digest, json.dumps(sorted(self.policy_digests)), self.authority,
+            ))
+            if sealed != reconciler.policy_set_digest(self.policy_digest, self.policy_digests):
+                raise ValueError("Published policy set differs from independently retained revisions")
         if semantic_frontier_digest is not None:
             self.activate_semantic_frontier(semantic_frontier_digest, semantic_frontier_wire)
         self.db.call("lts_recognition_shadow_custodian", "lts_recognition_shadow_control", "set_paused", (False,))
@@ -144,9 +161,12 @@ class ShadowPublication:
             raise ValueError("Valuation extends outside the authorized review audience")
         return self.write("scorer", "record_valuation", (payload, digest, predecessor))
 
-    def activate_semantic_frontier(self, frontier_digest, wire):
+    def activate_semantic_frontier(self, frontier_digest, wire, *, policy_digest=None):
+        selected = self.policy_digest if policy_digest is None else policy_digest
+        if selected not in self.policy_digests:
+            raise ValueError("Frontier policy is outside the publication scope")
         return int(self.db.call("lts_recognition_shadow_custodian", WRITER, "activate_verified_semantic_frontier",
-                                (frontier_digest, self.policy_digest, wire)))
+                                (frontier_digest, selected, wire)))
 
     def bind_effect(self, result_digest, source_body, *, source_digest, identity_digest, accounting_digest,
                     scope_digest, accounting_issuer, frontier_digest):

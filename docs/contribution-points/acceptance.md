@@ -60,6 +60,15 @@ The strict SQLite receipt store is schema 5. Preserve previous stores and rebuil
 
 The other acceptance requirements and their current limits are recorded above. The new complete-proof capture performs no additional mathematical verification and holds valuation pending an applicable rule. Existing Solution Points govern production credit.
 
+## Follow-up against `dd050465c`
+
+| Gate | Engineering result | Controlling limit |
+| --- | --- | --- |
+| AC-02 | Bounded shared Git ancestry reuse lowered median retained acquisition from 663 to 372 ms for unique inputs and from 659 to 367 ms for reused inputs. Twenty isolated trials and the exact custody differential passed. | Still failed. Representative foreground pairing, capacity and isolation authority remain unavailable. [Measurement and reproduction](receipt-native-acquisition.md) |
+| AC-04/05 | The executable mathematical evaluator covers complete proofs and disproofs, partial results, reusable lemmas and research transfers within a comparable verified domain. It binds a separate calibration approval and the before/after evidence and reports hypothetical amounts under fictional test contracts. | Activation, real valuation and Exceptional awards stay pending. Separately authorize the development/calibration, sealed holdout and adversarial manifests and calibrate a real rule before approval. [Rule and approval boundary](mathematical-valuation.md) |
+| AC-03/10/11 | The strict PostgreSQL path independently reconciles a pinned mixed-policy cut and append-only correction. Actual restores compare an external exact checkpoint, hold or reopen the writer as appropriate, and require a fresh published cut. H03, A12, R04–R07 and R10 are exercised in the strict path. | The candidate has no independently authenticated production eligibility event clock and adopted revision intervals. Hosted authority, durable external custody, availability and cache/restore qualification remain open. [Strict policy and recovery controls](semantic-writer.md) |
+| AC-06/08/09 | The strict and local 029 writers exclude the same exact pair in both write orders. Two metadata reads bounded an urgent preservation request to 66 listed archives across two fixed runs. | Production coverage must include effective SQL/KV/helper and maintenance routes. Retention authorization, historical intake, eligibility and settlement remain separate. [Operational decisions and exact preservation scope](operational-approvals.md) |
+
 ## Validation evidence
 
 - **Actual retained public evidence.** The offline processor test joins the original #19919 source and #25875 accepted proof for A282504 and independently recomputes #34263's lexical result. It rejects a wrongly paired origin, missing verdict and unsupported source assessment, deduplicates alternate routing, and replays the original decisions. A282504's priority and same-purpose entitlement are unresolved. #34263 has no independent incremental utility metric or settled credit finding. Both produce zero earned points and no hypothetical amount.
