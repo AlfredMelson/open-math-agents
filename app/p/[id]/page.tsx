@@ -20,6 +20,8 @@ import { pendingFor } from "@/lib/pending";
 import { idParam } from "@/lib/params";
 import ShareX from "@/components/ShareX";
 import ReductionList, { type Reduction } from "@/components/ReductionList";
+import { RecognitionOverlay } from "@/components/recognition/Overlays";
+import { recognitionEnabled } from "@/lib/recognition/read";
 
 export const revalidate = 180;
 export const dynamicParams = true;
@@ -257,6 +259,9 @@ export default async function ProblemPage({ params }: Props) {
               <ReductionList key={id} reductions={reductions} />
             </div>
           )}
+
+          {recognitionEnabled() && <RecognitionOverlay view="target" id={id}
+            heading={step ? "Contributions related to this hypothesis" : "Contributions"} />}
 
           {solution && <div id="result">
             <Credit c={solution} title={title} first={p?.kind === "open" || Boolean(p?.formalizedHere)} kind={p?.kind ?? null} />

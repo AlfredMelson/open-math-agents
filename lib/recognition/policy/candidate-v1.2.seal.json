@@ -1,0 +1,15 @@
+{
+  "artifact_sha256": "a1067deda4a2c9649c3d0428a917c098e78bc18d71d2c0daaf837961bbfe9eab",
+  "policy_binding_digest": "300f5faaf8a199ddce3de2cd85a34f1f2986b2c37e05ebb4c8f9b776e44797a6",
+  "predecessor": {
+    "revision": "1.1.0-proposed",
+    "artifact_sha256": "7faf2d4716978451f85d35dda304bb1cf39744bfc88fa3604b34a297c86e80d9",
+    "policy_binding_digest": "dfd0b83ab31e9dfcc00a87dfb357d09484420822ee08c6e517dabd4f595d4f6d"
+  },
+  "rc1": {
+    "rc1Commit": "784f2aa9bce649550c37332609676b17e003383e",
+    "policySha256": "91bc95e635af78971ee11d94890913f8d79aecb4f97870094e93cf1f478ed1f5",
+    "scorerSha256": "bc9e03def13b5fdf5b3683798cc3636116df67ee44a455154fe92366ca10de8b",
+    "matrixSha256": "665906de98a71b78924206a379b99963039a75dee500e6e977ab42045be42b4d"
+  }
+}

@@ -31,6 +31,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Recognition snapshot read contract
+        run: node --experimental-strip-types --test tests/recognition-native-read.test.mjs
       - name: Verify group merge commits
         run: python3 -I tests/test_group_commits.py && python3 -I tests/test_group_receipt.py && python3 -I tests/test_publication_guard.py
       - name: Submission gate (lint)

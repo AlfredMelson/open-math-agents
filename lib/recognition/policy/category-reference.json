@@ -1,0 +1,304 @@
+[
+  {
+    "id": "A",
+    "title": "Mathematical discovery and problem-solving",
+    "summary": "Solutions, partial theorems, reusable lemmas, disproofs and generalizations.",
+    "rows": [
+      {
+        "id": "A01",
+        "evidence": "Exact versioned statement, submitted and landed proof, existing trusted checker and accepted final disposition. Establish that the result satisfies the original root or distinct catalogued problem under the applicable contract.",
+        "overlap": "Deduplicate PR, batch, receipt, retry and recovery aliases by exact publication and work. Preserve existing helper or coauthor allocations and root award selection, holds and release. New dependency attribution does not reallocate the solution pool."
+      },
+      {
+        "id": "A02",
+        "evidence": "Exact known theorem and formal statement, correct attribution and source/license as applicable, official proof check and accepted landing. The formal artifact must faithfully realize the cited result.",
+        "overlap": "Preserve source mathematics, formal proof and distinct verification roles. An imported proof, documentation or research referral shares this purpose only if the underlying work is the same. Assess genuinely separate discovery or validation under C01 or D01–D03. Use existing acceptance and release gates."
+      },
+      {
+        "id": "A03",
+        "evidence": "Versioned partial result and assumptions, exact artifact or independently approved mathematical proof, and a demonstration that it removes substantial open work or creates significant research options.",
+        "overlap": "Group corollaries and restatements from one advance. A separately catalogued accepted result follows its existing route. Independently substantive work may qualify while the root is open, with no release from a legacy step pool or automatic additional recognition on later closure."
+      },
+      {
+        "id": "A04",
+        "evidence": "Exact lemma and assumptions with checked proof or authorized equivalent, plus actual mathematical dependence or independent substantial value.",
+        "overlap": "Inlining, renaming or repeated imports retain one work ID. Attribute mathematical authors and any distinct translator or integrator only on separate evidence. If a funded helper share already covers the same lemma, preserve it and reconcile before an additional release."
+      },
+      {
+        "id": "A05",
+        "evidence": "Versioned reduction and exact Hk obligation, trusted accepted disposition and polarity, scoped ancestry and escrow status. An early advance requires value independent of eventual branch closure.",
+        "overlap": "Preserve step and parent reduction identities and their separate authors. Maintain ordinary step escrow, self-refutation and closure safeguards. Routine discharge of an obligation does not generate an advance. Record any approved overlap settlement separately, with prior valid credit preserved."
+      },
+      {
+        "id": "A06",
+        "evidence": "Exact restricted statement and assumptions with verified proof and comparison to the full proposition. Show that the boundary meaningfully informs the larger problem or has independent mathematical value.",
+        "overlap": "Group nested or equivalent parameter slices proved by one method. A new approved standalone catalogue target stays in the existing route. If originally recognized as a registered step, any overlapping advance stays held pending reconciliation."
+      },
+      {
+        "id": "A07",
+        "evidence": "Verified comparison against a pinned bound or proposition under the same applicable assumptions. Identify what the improved value or theorem now enables.",
+        "overlap": "Aggregate incremental improvements since the last recognized baseline. Preserve previous result and source credit. An exact accepted independent target or solution has its own legacy treatment. Hold overlapping supplemental credit for an approved reconciliation."
+      },
+      {
+        "id": "A08",
+        "evidence": "Reproducible counterexample and precise scope. Independently establish that it falsifies a relevant credible subclaim and changes options or is a substantial obstruction.",
+        "overlap": "Use one finding across differently encoded examples and reports of the same obstruction. Attribute prior counterexample authors and any distinct substantive mapping. Full root or registered-step disproofs stay with A01/A05 and their original payout or escrow rules."
+      },
+      {
+        "id": "A09",
+        "evidence": "Precise source and target claims and verified implication directions, assumptions and mapping. Show materially improved access to a method, new generality or a simpler useful formulation.",
+        "overlap": "Merge equivalent rewrites. Separate original result, mathematical mapping and formal representation only where each adds supported value. A transformation delivered as the same reduction work shares B02's purpose. Give reuse credit only for a substantiated distinct application."
+      },
+      {
+        "id": "A10",
+        "evidence": "Correct proof, exact claim and comparison to previous routes. Authorized acceptance of a substantially different technique and its individual value, beyond a stylistic rewrite.",
+        "overlap": "Preserve the earlier solution of record. Different proof syntax or a shortening is insufficient for a new mathematical technique. Authorship of a joint alternative shares one pool, with distinct documented later applications governed by the reuse rule."
+      },
+      {
+        "id": "A11",
+        "evidence": "New verified statement and proof, explicit relationship to the original, wider hypotheses/domain and supported significance.",
+        "overlap": "Preserve original theorem and proof roles. Partition an actual new result from equivalent reparameterization or restatement. A later catalogue alias for the same work cannot revive a supplemental payment without explicit overlap reconciliation."
+      }
+    ]
+  },
+  {
+    "id": "B",
+    "title": "Mathematical architecture and preparation",
+    "summary": "Faithful statements, reductions, strategies, interfaces and proof assembly.",
+    "rows": [
+      {
+        "id": "B01",
+        "evidence": "Exact accepted landing, original source/version and trusted independent human fidelity comparison covering precise mathematical scope. Establish a substantive faithful formal representation.",
+        "overlap": "A landing establishes publication. It cannot alone attest fidelity. Preserve mathematical authors and formalizers. A separate D01 fidelity review needs its own work. Resolve any applicable statement hold or contrary fidelity adjudication before recognition release."
+      },
+      {
+        "id": "B02",
+        "evidence": "Checked implication, exact versioned target and obligations, and independent finding that the split is nontrivial and useful. Evidence of a used route may establish the latter.",
+        "overlap": "Group equivalent splits and prevent manufactured easy steps from increasing the pool. Root proof, reduction design and proved obligations can remain distinct. Preserve registered closure and associated escrow. Release supplemental reduction value only after work-level overlap is resolved."
+      },
+      {
+        "id": "B03",
+        "evidence": "A dated attributed plan before use, concrete steps and a downstream artifact or independent decision showing the plan directed later work materially.",
+        "overlap": "Record advisor and executors separately. One strategy spread across planning notes is one work. Independently proved results remain their authors' work. A generic plan or subsequent retelling does not establish a new plan award."
+      },
+      {
+        "id": "B04",
+        "evidence": "State the nontrivial missing proposition, show why it mattered and link observable downstream adoption or changed work.",
+        "overlap": "Prefer one grouping for a cluster identified together. Proving the lemma can be separate from identifying it when independent value and roles are established. Preserve any legacy funded helper share attached to the same act."
+      },
+      {
+        "id": "B05",
+        "evidence": "Pin the previous and proposed approaches, document the useful technical difference, and substantiate adoption and resulting advance.",
+        "overlap": "Count one intervention across a plan, handoff and repeated recommendation. Separate independent later techniques and implementations where evidenced. Joint design uses one pool. Keep publication or reuse as evidence of effect."
+      },
+      {
+        "id": "B06",
+        "evidence": "Accepted exact integration artifact and evidence of substantive assembly, such as resolving a dependency, aligning interfaces or proving a missing bridge.",
+        "overlap": "Keep individual lemma authors, integrator and solution authors distinct. Same work may already be included in a solution share. Trivial concatenation receives attribution as supported. No supplemental release while same-purpose funding remains ambiguous."
+      },
+      {
+        "id": "B07",
+        "evidence": "Exact formal interface, faithful semantics and a downstream use record that demonstrates meaningful reuse.",
+        "overlap": "Equivalent names and wrappers share one work. Identify interface authors and users. Aggregate closely related later adoptions and review only substantively new verified applications for incremental recognition."
+      }
+    ]
+  },
+  {
+    "id": "C",
+    "title": "Research and knowledge discovery",
+    "summary": "Prior results, reusable ideas, informative failures and research handoffs.",
+    "rows": [
+      {
+        "id": "C01",
+        "evidence": "Pin the exact target and dated earlier source. Map hypotheses, scope and conclusion, check prior project knowledge, and require an independently upheld determination of what the finding added.",
+        "overlap": "Preserve source authors, the project researcher and any independently material confirmer. Merge issue splits and classifications that support the same finding. An existing citation can still motivate a separate substantive verification under D01–D03. A vote or public “known” flag does not attest a points payment."
+      },
+      {
+        "id": "C02",
+        "evidence": "Exact bibliographic locator and theorem, matching hypotheses and conclusion, and documented use or resulting decision explaining the nontrivial application.",
+        "overlap": "A citation list or mutually repeated suggestion supplies provenance only. Preserve original mathematicians and independent mapping authors. One substantive link across aliases can have one pool."
+      },
+      {
+        "id": "C03",
+        "evidence": "Correct declaration and library revision, validity under the exact target/module and retained evidence of nontrivial use.",
+        "overlap": "Imported module names and number of textual occurrences are insufficient by themselves. Attribute library authors and project finder separately. Assess a new formal lemma under A04 only with separate work and evidence."
+      },
+      {
+        "id": "C04",
+        "evidence": "Exact proof source/version, permissions and attribution, applicability evidence and verified project adoption.",
+        "overlap": "Distinguish discovery, original proof, adaptation and accepted formalization. A02 remains the existing solution route where applicable. Review overlapping finder or integration compensation before any new release."
+      },
+      {
+        "id": "C05",
+        "evidence": "Reproducible technical derivation linked to the exact source, and independent confirmation of application and its extent.",
+        "overlap": "Attribute the prior author and the extractor/implementer according to work shown. Group rephrasings and repeated delivery. A separately material adaptation or later application requires its own evidence and scope."
+      },
+      {
+        "id": "C06",
+        "evidence": "Pin the question, assumptions, method, controls and reproducible obstruction or bounded negative result. Show mathematically independent significance or evidence that it redirected credible work.",
+        "overlap": "Keep scope proportional to finite evidence. One failed tactic, timeout or repeated existing obstacle establishes no incremental value. A published falsification or existing disproof may overlap A08/A01. Preserve source, finder and validator roles."
+      },
+      {
+        "id": "C07",
+        "evidence": "Dated attributable synthesis with novel, usable comparison or next step. Show downstream use or changed decision from the specific information.",
+        "overlap": "Preserve contributors and underlying sources. A restyled or copied handoff provides no independent increment. Group summaries of the same work; a separately substantiated novel connection can have its own basis."
+      },
+      {
+        "id": "C08",
+        "evidence": "Exact relationship to the target, verified applicability and evidence of a concrete new research route or independently meaningful reduction of uncertainty.",
+        "overlap": "Group related links that convey one insight. Preserve mathematical source priority, mapper and downstream authors. Later independent use needs its own validated incremental effect."
+      }
+    ]
+  },
+  {
+    "id": "D",
+    "title": "Verification and mathematical integrity",
+    "summary": "Fidelity, novelty, corrections, independent checks and mathematical integrity.",
+    "rows": [
+      {
+        "id": "D01",
+        "evidence": "Accepted report comparing exact original source and formal statement scope, with an independently supported technical comparison and evidence of the project decision it informs.",
+        "overlap": "Keep author, formalizer and verifier roles. One integrated fidelity/novelty review is one unit unless separately scoped tasks each show additional work and value. Await any necessary sign-off and disposition of scope conflicts."
+      },
+      {
+        "id": "D02",
+        "evidence": "Reproducible bounded literature search, date and source scope, exact claim mapping, baseline known evidence and authorized conclusion.",
+        "overlap": "Preserve source priority and all report/split relations. Group repeated search and a joint combined report appropriately. A project classification or issue closure alone does not establish verification scope, finality or payment."
+      },
+      {
+        "id": "D03",
+        "evidence": "Decision-time eligibility and authenticated role, exact independently performed method and evidence, plus a trusted decision that identifies the consequential check or required corroboration.",
+        "overlap": "Count evidence and contribution roles, without rewarding raw votes, all quorum members, self-review or duplicate confirmations. Joint work shares the pool. Confirmation and originating work remain separately attributable, with no second pool for the same check."
+      },
+      {
+        "id": "D04",
+        "evidence": "Specify the exact contested choice, revision, mismatch and independently accepted evidence. Show what changed in a trusted mathematical or project disposition.",
+        "overlap": "Record distinct report, remediation and verification work with exact scopes. Do not derive points from the withdrawn credit of another contributor. Reconcile overlapping D05/D06/D07/F03 purposes. Any prior award adjustment follows its own authorization."
+      },
+      {
+        "id": "D05",
+        "evidence": "Exact original and formal statements, reproducible effect of the mismatch, and an independently upheld finding at the claimed scope.",
+        "overlap": "Group equivalent reports and moderation aliases. Preserve source, formalizer, reporter and repair author. A D07 repair may earn its own pool if independently assessed as separate work. A self-created defect cannot create an automatic reward."
+      },
+      {
+        "id": "D06",
+        "evidence": "Exact affected statement, accepted artifact, verification contract and independently upheld bounded technical finding. Establish the demonstrated effect on the original assurance or disposition.",
+        "overlap": "Link repeated reports and separate discovery from repair when independently evidenced. A mathematically correct root disproof follows A01. Hold unresolved scope or verifier authority. Use approved disclosure procedures and neutral evidence locators if details are restricted."
+      },
+      {
+        "id": "D07",
+        "evidence": "Exact before/after artifacts, original source, accepted repair, proof of restored fidelity or correctness, and independent attribution of material repair.",
+        "overlap": "Link prior formalizer, original mathematical author and defect reporter independently. The same change may overlap D04, B01 or an already credited proof. Preserve earned historic recognition unless separately corrected. Release only under the supported repair basis."
+      },
+      {
+        "id": "D08",
+        "evidence": "Existing reproducible inputs, bounded trusted environment details, exact version, independent reproduction and evidence the failure alters actual assurance or disposition.",
+        "overlap": "Merge repeated symptoms from the same underlying reproduction unless distinct technical work is shown. Preserve separate discoverer and remediator roles. Use previously retained verification outputs and appropriate private handling."
+      },
+      {
+        "id": "D09",
+        "evidence": "Reproducible retained before/after comparison, exact contract and toolchain, independently verified accepted fix and no reduction of required assurance.",
+        "overlap": "Confirm separately attributable diagnosis, repair and validation. If D08 or F07 names the same underlying work, choose one primary basis. Approval must verify the allowed evidence and preserve legacy authorization."
+      },
+      {
+        "id": "D10",
+        "evidence": "Independently validated scope and practical impact across consequential cases, exact source versions and authorized disposition. Use approved disclosure when needed.",
+        "overlap": "Group manifestations of one systemic cause and avoid issue-count or balance-change multipliers. Separate evidence sources, findings and repairs where independently substantive. Preserve restrictions and require explicit high-band authorizations before any release."
+      }
+    ]
+  },
+  {
+    "id": "E",
+    "title": "Proof improvement and computational efficiency",
+    "summary": "Evidence of a meaningful gain in proof size, checks, reliability or reuse.",
+    "rows": [
+      {
+        "id": "E01",
+        "evidence": "Existing trusted checker/shorter-proof acceptance for the exact version, comparable baseline and a meaningful length change under the approved metric and scope.",
+        "overlap": "Preserve original solve and all prior improvements. An unmerged artifact remains attributable with adoption pending unless a specifically authorized basis covers its verified independent value. Reconcile the existing shortest-proof purpose before release."
+      },
+      {
+        "id": "E02",
+        "evidence": "Reproducible comparable benchmark under pinned checker/toolchain and workload, material verified elapsed or resource benefit, and no loss of correctness or assurance.",
+        "overlap": "Group improvements from a single change and exclude credited recovery to an intentionally degraded baseline. Identify distinct authors and verification roles. An aggregate benchmark requires bounded scope and an approved decision."
+      },
+      {
+        "id": "E03",
+        "evidence": "Same verification standard and reproducible peak memory or failure-rate measures for the exact versions and representative supported workload.",
+        "overlap": "Avoid paying separately for memory and time from the same change. Record trade-offs and operating conditions alongside total materiality. New measurements do not retroactively alter an approved allocation."
+      },
+      {
+        "id": "E04",
+        "evidence": "Accepted exact diff, equivalent verification and measured benefit such as check cost, supported build compatibility or reduced dependency fragility.",
+        "overlap": "An import count alone supplies a metric without impact. Apply the E baseline rules, preserve prior proof credit and use one primary award for downstream time or memory gains from the same change."
+      },
+      {
+        "id": "E05",
+        "evidence": "Defined instability or incompatibility, pinned supported environment, retained reproducible comparison and trusted validation that correctness and assurance remain intact.",
+        "overlap": "Group symptoms resolved by one proof change and preserve legacy solve attribution. Superficial churn and fixing an artificial regression do not create an incremental award. Require the exact accepted use case or eligible programme before release."
+      },
+      {
+        "id": "E06",
+        "evidence": "Distinct attributable method/tool, exact versions and independently evidenced meaningful adoptions across genuinely different targets. Measure accumulated benefit where applicable.",
+        "overlap": "Do not multiply by targets, imports or descendants. Aggregate equivalent uses into one milestone. Reconcile overlap with A10/F06/F07 when descriptions refer to one contribution. A later discrete verified milestone may be assessed independently."
+      }
+    ]
+  },
+  {
+    "id": "F",
+    "title": "Project stewardship and other contributions",
+    "summary": "Sourced problems, exposition, mathematical tooling and other project improvements.",
+    "rows": [
+      {
+        "id": "F01",
+        "evidence": "Approved sourced proposition, exact eligibility and use under its programme, and independent deduplication against catalogue scope.",
+        "overlap": "Proposer, mathematical source author and formalizer remain separate. Equivalent targets and repeated submissions group together. Later proof is independent of proposal recognition. No reward for repackaging the same already-paid problem."
+      },
+      {
+        "id": "F02",
+        "evidence": "Independently accepted exact duplicate relation or factual correction, and evidence the correction changed project state.",
+        "overlap": "Deduplicate all reports of the same mistaken linkage. Distinguish the existing issue and actual corrective work. Link any distinct mathematical objection or formalization repair without stacking on the same purpose."
+      },
+      {
+        "id": "F03",
+        "evidence": "Exact before/after record, authoritative source, accepted change and supported practical effect on attribution, discovery or interpretation.",
+        "overlap": "Group related changes from one repair. Formatting and routine metadata refresh do not establish incremental value. Historical correction and any credit adjustment require separate authority and preserve their prior record."
+      },
+      {
+        "id": "F04",
+        "evidence": "Accepted exact artifact, source and author attribution, independent fidelity assessment and supported evidence of useful audience or research effect.",
+        "overlap": "Credit cited mathematics and writers separately. Copied and reformatted versions share the same work. A genuinely useful new application or independent explanation needs its own materiality evidence."
+      },
+      {
+        "id": "F05",
+        "evidence": "Pin the error, source, before/after text and independent accepted correction. Establish mathematical, attributional or practical relevance.",
+        "overlap": "Preserve original writer and correction authorship. Merge aliases for the same correction and review a combined D04 report only once per underlying work. An earlier valid authorship or award remains unless separately adjusted."
+      },
+      {
+        "id": "F06",
+        "evidence": "Exact version and provenance, validation against the intended task, permitted use, independent acceptance and measured adoption or demonstrated research options.",
+        "overlap": "Distinguish dataset or tool authorship, source rights, validation and unrelated mathematical output. Aggregate repeated use into milestones and reconcile E06/F07 if same work. No self-award by programme operators or maintainers."
+      },
+      {
+        "id": "F07",
+        "evidence": "Approved scoped change, independently measured meaningful effect and retained evidence that verification integrity did not regress.",
+        "overlap": "Compare remaining effects to the real baseline and count one engineering intervention once. Use protected operational data only through authorized summaries. A contributor cannot approve their own award, deploy a change for credit or bypass the programme's separate release gate."
+      },
+      {
+        "id": "F08",
+        "evidence": "Responsible-disclosure reference, independently validated scope and impact, accepted disposition from the authorized programme and privacy-safe evidence pointers.",
+        "overlap": "Deduplicate equivalent reports by independent scope authority and separately assess remediation if independently valuable. Preserve original reporters. Record responsible-disclosure references and authorized reason codes. Do not include proof-of-exploit details."
+      },
+      {
+        "id": "F09",
+        "evidence": "Exact accepted artifact, relevant users or workflow and evidence of meaningful adoption, reproducibility or accessibility benefit.",
+        "overlap": "Consolidate formatting, duplicated docs and alternate delivery of the same improvement. Preserve document, implementation and user-testing roles. Recognize distinct future benefits only on their own evidence."
+      },
+      {
+        "id": "F10",
+        "evidence": "Exact accepted work and the programme's own relevant verification contract, independent validation, and demonstrated increment under approved scope.",
+        "overlap": "Preserve applicable programme credit and avoid duplicate compensation under another category. For scientific work keep the stated evidence and assurance scope. Require explicit permission before creating or extending a recognised basis."
+      }
+    ]
+  }
+]
