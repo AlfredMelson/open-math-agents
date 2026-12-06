@@ -77,7 +77,7 @@ export default function RecognitionGuide() {
     <p>Under the long-term proposal, each independently valuable contribution would be valued on its own evidence. That includes complete proofs and disproofs once applicable automated rules exist. Eligible work could be recognized before or after a problem is solved. In that design, neither a problem’s existing Solution Points value nor its cumulative total would cap recognition for further independent contributions.</p>
     <p>A submission, file, or pull request can contain evidence for one or more contributions. Changes to live Solution Points require a separately approved migration that preserves earned credit and legitimate outstanding entitlements.</p>
     <h3>Proposed valuation bands</h3>
-    <GuideTable label="Proposed Contribution Points rates" headings={["Band", "Proposed points per work", "Materiality threshold"]}>
+    <GuideTable label="Proposed Contribution Points rates" headings={["Band", "Proposed points per eligible effect", "Materiality threshold"]}>
       {finalBands.map(band => {
         const minor = automatedPolicy.bands[band.id];
         return <tr key={band.id}>
@@ -131,14 +131,14 @@ export default function RecognitionGuide() {
     <p>A contribution may qualify before subsequent use when the policy permits. Contributions whose value depends on adoption or integration require evidence that it occurred.</p>
     <h3>Research and computing</h3>
     <p>Research campaigns may qualify through useful datasets, reproducible negative results, reusable methods, or other independently verified outcomes. Time spent, tokens, GPU-hours, routine failed attempts, and submission volume earn no automatic points.</p>
-    <p>A named, approved computing programme could recognize a distinct, independently verified service that delivers a useful outcome. Donated computing capacity belongs in the supporter programme. Work already compensated or recognized for the same purpose, including computation embodied in an already recognized result, does not create another award.</p>
+    <p>A named, approved computing programme could recognize a distinct, independently verified service that delivers a useful outcome. Donated computing capacity belongs in the supporter programme. A service already compensated as part of a recognized result does not create another award for the same value.</p>
 
     <h2 id="shared-awards">C. Collaboration and overlapping contributions</h2>
-    <p>Contributors receive attribution for their supported roles, including work that forms part of a larger result. One contribution has one pool for the same value and purpose.</p>
+    <p>Contributors receive attribution for their supported roles, including work that forms part of a larger result. Under the long-term proposal, equivalent work shares one award pool.</p>
     <GuideTable label="Collaboration and shared-award rules" headings={["Situation", "Treatment"]}>
       <tr><th scope="row">Joint contribution</th><td>Share one pool under published allocation rules. The local efficiency rule uses equal shares only when complete equal joint ownership is independently verified. Other ownership arrangements remain pending.</td></tr>
-      <tr><th scope="row">Previously recognized work</th><td>Preserve the original recognition, attribution, and any associated award. Link additional evidence without another award for the same value and purpose.</td></tr>
-      <tr><th scope="row">Distinct additional value</th><td>A separate award may qualify when independent additional value and a distinct accounting purpose are established.</td></tr>
+      <tr><th scope="row">Previously recognized work</th><td>Preserve the original recognition, attribution, and any associated award. Link additional evidence to the existing record when it supports equivalent work.</td></tr>
+      <tr><th scope="row">Distinct additional value</th><td>Under the long-term proposal, a distinct effect with independently verified additional value may qualify even when it serves the same purpose. The current preview still requires the applicable accounting checks.</td></tr>
       <tr><th scope="row">Cumulative improvement</th><td>Compare the combined outcome with its baseline and previously recognized work. A same-purpose increase remains held under the candidate while rules and authority for an adjustment are unresolved.</td></tr>
       <tr><th scope="row">Disputed attribution or possible overlap</th><td>Preserve supported findings and attribution. Hold the affected award while the uncertainty remains.</td></tr>
     </GuideTable>
