@@ -1,0 +1,276 @@
+"""Qualify the strict E02 gate on the actual disposable PostgreSQL shadow writer."""
+
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("semantic_writer_prior_adapter", ROOT / "tests/test_recognition_oracle_alignment.py")
+prior = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(prior)
+shadow = prior.shadow
+WRITER = shadow.WRITER
+Q = shadow.quote
+UNTIL = "2099-01-01T00:00:00Z"
+ORIGINAL = prior.digest("strict fixture frontier one")
+ROTATED = prior.digest("strict fixture frontier two")
+ACTORS = ("github:100", "github:200", "github:300")
+FIELDS = ("baselineArtifactSha256", "candidateArtifactSha256", "workloadSha256", "toolchainSha256", "protocolSha256")
+
+
+def expected_work(body):
+    joined = "\n".join(["lts.e02-effect.v1", *(body[key] for key in FIELDS)])
+    return "e02:" + hashlib.sha256(joined.encode("utf-8")).hexdigest()
+
+
+class SemanticWriter(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        binary = os.environ.get("CPV1_PG_BINDIR")
+        node = shutil.which("node")
+        if not binary or not node:
+            raise unittest.SkipTest("Set CPV1_PG_BINDIR to PostgreSQL 16 binaries and provide Node")
+        cls.binary = Path(binary)
+        version = subprocess.run([cls.binary / "postgres", "--version"], capture_output=True, check=True, text=True).stdout
+        if not version.startswith("postgres (PostgreSQL) 16."):
+            raise unittest.SkipTest("Qualification requires PostgreSQL 16")
+        scored = subprocess.run([node, "--input-type=module", "-e", """
+            import {evaluateAutomated, factDigest, sha256} from './lib/recognition/automated/evaluate.mjs';
+            import {attestAccounting, benchmark, benchmarkPacket, signFixture, trust} from './scripts/recognition-automated/synthetic.mjs';
+            function wire(phase, actors, suffix, relabel=false) {
+              const facts = {...benchmark(phase ? 4800 : 6000, phase ? 3600 : 4800, actors), targetId:'fixture:one-target',
+                baselineArtifactSha256:sha256(`strict-artifact-${phase}`), candidateArtifactSha256:sha256(`strict-artifact-${phase+1}`)};
+              if (suffix === 'different-context') facts.workloadSha256 = sha256('alternate reproducible matched workload');
+              facts.measurements = facts.measurements.map((run, index) => ({...run, runId:`fixture:${suffix}-${index}`,
+                baselineWorkloadSha256:facts.workloadSha256, candidateWorkloadSha256:facts.workloadSha256}));
+              const {baselineArtifactSha256, candidateArtifactSha256, workloadSha256, toolchainSha256, protocolSha256} = facts;
+              facts.workId = relabel ? 'fixture:unsupported-alias' : 'e02:' + sha256(['lts.e02-effect.v1',
+                baselineArtifactSha256, candidateArtifactSha256, workloadSha256, toolchainSha256, protocolSha256].join('\\n'));
+              const packet = attestAccounting(benchmarkPacket(facts));
+              packet.accounting = signFixture('accounting', {...packet.accounting.body, scopeDigest:sha256(`scope-${suffix}`)});
+              const result = evaluateAutomated(packet, trust);
+              return {payload: JSON.stringify(result.valuation), result, source: facts, sourceDigest: factDigest(packet.source),
+                identityDigest: factDigest(packet.identity), accountingDigest: factDigest(packet.accounting),
+                scopeDigest: packet.accounting.body.scopeDigest, accountingIssuer: packet.accounting.issuer};
+            }
+            console.log(JSON.stringify({first: wire(0, ['github:100','github:200'], 'first'),
+              second: wire(1, ['github:300'], 'second'), duplicate: wire(0, ['github:100','github:200'], 'duplicate'),
+              relabeled: wire(0, ['github:100','github:200'], 'relabeled',true),
+              alternate_context: wire(0, ['github:100','github:200'], 'different-context'),
+              correction: wire(0, ['github:200'], 'corrected') }));
+        """], cwd=ROOT, env=shadow.TOOLS, capture_output=True, check=True, text=True, timeout=10)
+        cls.wires = json.loads(scored.stdout)
+
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory(prefix="lts-strict-pg-", dir="/tmp")
+        self.addCleanup(scratch.cleanup)
+        running = shadow.ShadowDatabase(self.binary, scratch.name, strict_semantic=True).running()
+        self.db = running.__enter__()
+        self.addCleanup(running.__exit__, None, None, None)
+        self.pub = shadow.ShadowPublication(self.db, prior.digest("strict test manifest"), ACTORS,
+                                            semantic_frontier_digest=ORIGINAL, semantic_frontier_context=self.context("first"))
+
+    def context(self, name):
+        return {field: self.wires[name]["source"][field] for field in FIELDS[2:]}
+
+    def value(self, name):
+        return self.wires[name]["result"]["resultDigest"]
+
+    def record(self, name, predecessor=None):
+        return self.pub.record_valuation(self.wires[name]["payload"], self.value(name), predecessor)
+
+    def binding(self, name, **overrides):
+        wire = self.wires[name]
+        pins = dict(source_body=wire["source"], source_digest=wire["sourceDigest"], identity_digest=wire["identityDigest"],
+                    accounting_digest=wire["accountingDigest"], scope_digest=wire["scopeDigest"],
+                    accounting_issuer=wire["accountingIssuer"], frontier_digest=ORIGINAL)
+        return self.pub.bind_effect(self.value(name), **(pins | overrides))
+
+    def authorize(self, name, event, predecessor=None, *, expiry=UNTIL, evidence_digest=None):
+        return self.pub.authorize(event, self.value(name), "complete", "clear", expiry, predecessor,
+                                  evidence_digest=evidence_digest or self.wires[name]["accountingDigest"])
+
+    def stage(self, name, event, predecessor=None):
+        wire = self.wires[name]
+        recorded = self.record(name, predecessor)
+        self.assertEqual(recorded["status"], "valuation_recorded")
+        bound = self.binding(name)
+        self.assertEqual(bound, {"status": "semantic_binding_recorded", "workId": expected_work(wire["source"]),
+                                 "valuationDigest": self.value(name), "earned": False})
+        self.assertEqual(self.authorize(name, event, predecessor)["status"], "authorization_recorded")
+
+    def test_strict_two_adjacent_effects_collaboration_duplicate_and_correction(self):
+        opening_body, next_body = [self.wires[key]["source"] for key in ("first", "second")]
+        self.assertEqual(opening_body["candidateArtifactSha256"], next_body["baselineArtifactSha256"])
+        self.assertNotEqual(expected_work(opening_body), expected_work(next_body))
+        self.stage("first", "fixture:opening")
+        opening = self.pub.apply("fixture:opening")
+        self.assertEqual(opening["status"], "hypothetical_recorded")
+        self.assertEqual(self.binding("first")["status"], "exact_replay")
+        self.assertEqual(self.pub.apply("fixture:opening")["status"], "exact_replay")
+        self.stage("second", "fixture:second-effect")
+        self.assertEqual(self.pub.apply("fixture:second-effect")["status"], "hypothetical_recorded")
+        self.stage("duplicate", "fixture:restated-effect")
+        self.assertEqual(self.pub.apply("fixture:restated-effect")["status"], "movement_conflict")
+        self.assertEqual(prior.fetch_projection(self.pub), {"gh:100": 150, "gh:200": 150, "gh:300": 300})
+        self.assertEqual(self.pub.previous["member_count"], 2)
+        initial = prior.fetch_journal(self.db)
+        self.assertEqual({row["work"] for row in initial}, {expected_work(opening_body), expected_work(next_body)})
+        self.stage("correction", "fixture:correct-joint-entitlement", opening["movementDigest"])
+        self.assertEqual(self.pub.apply("fixture:correct-joint-entitlement")["status"], "hypothetical_recorded")
+        self.assertEqual(prior.fetch_projection(self.pub), {"gh:200": 300, "gh:300": 300})
+        closing = prior.fetch_journal(self.db)
+        self.assertEqual(closing[:2], initial)
+        self.assertEqual(closing[2]["postings"], {"gh:100": -150, "gh:200": 150})
+        self.assertEqual(self.pub.previous["member_count"], 3)
+        location = os.environ.get("LTS_ACCOUNTING_ORACLE_DIR")
+        if location:
+            self.compare_independent_accounting(location, closing)
+
+    def compare_independent_accounting(self, location, actual):
+        root = Path(location)
+        spec = importlib.util.spec_from_file_location("strict_e02_independent_oracle", root / "accounting_oracle.py")
+        independent = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(independent)
+        supplied = json.loads((root / "fixtures.json").read_bytes())["environment"]
+        model = independent.Oracle(supplied)
+        facts = model.env["facts"]
+        first = {**facts["ordinary"], "scope": "target:source-certified-transition-A-B", "owners": ["owner-100", "owner-200"]}
+        facts.update({"opening": first, "second": {**first, "scope": "target:source-certified-transition-B-C", "owners": ["owner-300"]},
+                      "restatement": {**first, "route": "batch"},
+                      "correction": {**first, "owners": ["owner-200"], "action": "correct", "corrects": 1}})
+        oracle_disposition = []
+        for fact, event in (("opening", "fixture:opening"), ("second", "fixture:second-effect"),
+                            ("restatement", "fixture:restated-effect")):
+            oracle_disposition.append(model.apply({"op": "award", "fact": fact, "actor": "worker", "event": event})["status"])
+        oracle_disposition.append(model.apply({"op": "correct", "fact": "correction", "actor": "corrector",
+                                               "event": "fixture:correct-joint-entitlement", "expected_revision": 1})["status"])
+        self.assertEqual(oracle_disposition, ["committed", "committed", "duplicate_effect", "committed"])
+        expected = [{"event": row["event"], "amount": row["decision"]["amount"], "allocation": row["decision"]["allocation"],
+                     "postings": row["postings"]} for row in model.log]
+        self.assertEqual([{key: row[key] for key in ("event", "amount", "allocation", "postings")} for row in actual], expected)
+        self.assertEqual(prior.fetch_projection(self.pub), model.projection()["balances"])
+
+    def test_installation_refuses_implicit_adoption_of_unqualified_shadow_history(self):
+        with tempfile.TemporaryDirectory(prefix="lts-old-shadow-", dir="/tmp") as scratch:
+            with shadow.ShadowDatabase(self.binary, scratch).running() as older:
+                publication = shadow.ShadowPublication(older, prior.digest("older fixture journal"), ACTORS)
+                prior.stage(publication, self.wires["first"], "fixture:unqualified-history")
+                self.assertEqual(publication.apply("fixture:unqualified-history")["status"], "hypothetical_recorded")
+                before = prior.fetch_journal(older)
+                with self.assertRaises(subprocess.CalledProcessError) as migration:
+                    older.psql("-c", f"set {WRITER}.mode='shadow'", "-f",
+                               ROOT / "supabase/pending-review/038_recognition_semantic_writer_shadow.sql")
+                self.assertIn("requires a fresh disposable journal", migration.exception.stderr)
+                self.assertEqual(prior.fetch_journal(older), before)
+                self.assertEqual(older.psql("-c", f"select to_regclass('{WRITER}.semantic_origins')"), "")
+
+    def test_role_ownership_unbound_and_mismatched_custody_stay_closed(self):
+        self.record("first")
+        with self.assertRaises(subprocess.CalledProcessError) as no_binding:
+            self.authorize("first", "fixture:unbound")
+        self.assertIn("exact semantic binding for the active frontier is required", no_binding.exception.stderr)
+        self.assertEqual(self.pub.apply("fixture:unbound")["status"], "authorization_missing")
+        for overrides, reason in (
+            ({"source_body": self.wires["second"]["source"]}, "canonical E02 effect"),
+            ({"source_digest": prior.digest("another source")}, "source and identity digests"),
+            ({"scope_digest": prior.digest("wrong accounting scope")}, "exact effect, result and scope"),
+            ({"accounting_issuer": "fixture:wrong-issuer"}, "exact effect, result and scope"),
+            ({"frontier_digest": ROTATED}, "active custody frontier"),
+        ):
+            with self.subTest(reason=reason), self.assertRaises(subprocess.CalledProcessError) as malformed:
+                self.binding("first", **overrides)
+            self.assertIn(reason, malformed.exception.stderr)
+        with self.assertRaises(subprocess.CalledProcessError) as delegate:
+            self.db.call(f"{WRITER}_accounting", WRITER, "bind_semantic_effect", tuple("x" for _ in range(12)))
+        self.assertIn("permission denied", delegate.exception.stderr)
+        with self.assertRaises(subprocess.CalledProcessError) as binder_issuer:
+            self.db.call(f"{WRITER}_semantic", WRITER, "activate_semantic_frontier",
+                         (ROTATED, self.pub.policy_digest, *self.context("first").values()))
+        self.assertIn("permission denied", binder_issuer.exception.stderr)
+        self.record("relabeled")
+        with self.assertRaises(subprocess.CalledProcessError) as relabeled:
+            self.binding("relabeled")
+        self.assertIn("canonical E02 effect", relabeled.exception.stderr)
+        self.binding("first")
+        with self.assertRaises(subprocess.CalledProcessError) as wrong_accounting:
+            self.authorize("first", "fixture:wrong-accounting", evidence_digest=prior.digest("nonmatching accounting bytes"))
+        self.assertIn("exact semantic binding", wrong_accounting.exception.stderr)
+        self.assertEqual(prior.fetch_journal(self.db), [])
+
+    def test_fixed_frontier_context_and_retained_transition_prevent_cross_context_second_origin(self):
+        first = self.wires["first"]["source"]
+        another = self.wires["alternate_context"]["source"]
+        self.assertNotEqual(expected_work(first), expected_work(another))
+        self.assertEqual(tuple(first[key] for key in FIELDS[:2]), tuple(another[key] for key in FIELDS[:2]))
+        self.record("alternate_context")
+        with self.assertRaises(subprocess.CalledProcessError) as wrong_context:
+            self.binding("alternate_context")
+        self.assertIn("active frontier comparison context", wrong_context.exception.stderr)
+        with self.assertRaises(subprocess.CalledProcessError) as changed:
+            self.pub.activate_semantic_frontier(ORIGINAL, self.context("alternate_context"))
+        self.assertIn("active semantic frontier cannot change", changed.exception.stderr)
+        self.stage("first", "fixture:artifact-first-context")
+        self.assertEqual(self.pub.apply("fixture:artifact-first-context")["status"], "hypothetical_recorded")
+        self.assertEqual(self.pub.activate_semantic_frontier(ROTATED, self.context("alternate_context")), 2)
+        self.assertEqual(self.binding("alternate_context", frontier_digest=ROTATED)["status"], "semantic_binding_recorded")
+        self.assertEqual(self.authorize("alternate_context", "fixture:artifact-second-context")["status"], "authorization_recorded")
+        with self.assertRaises(subprocess.CalledProcessError) as duplicate:
+            self.pub.apply("fixture:artifact-second-context")
+        self.assertIn("artifact transition already has an original movement", duplicate.exception.stderr)
+        self.assertEqual(len(prior.fetch_journal(self.db)), 1)
+        self.assertEqual(self.db.psql("-c", "select count(*) from lts_recognition_projection.outbox"), "1")
+        self.assertEqual(self.db.psql("-c", f"select count(*) from {WRITER}.semantic_origins"), "1")
+        self.assertEqual(prior.fetch_projection(self.pub), {"gh:100": 150, "gh:200": 150})
+
+    def test_final_write_rechecks_active_frontier_after_competing_custodian_commit(self):
+        self.stage("first", "fixture:old-frontier-at-final-write")
+        locker = subprocess.Popen([self.db.binary / "psql", "-XqAt", "-h", self.db.path, "-U", shadow.OWNER,
+            "-d", shadow.DATABASE, "-v", "ON_ERROR_STOP=1"], env=shadow.TOOLS, stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            arguments = ",".join(map(Q, (ROTATED, self.pub.policy_digest, *self.context("first").values())))
+            locker.stdin.write(f"begin; set local role lts_recognition_shadow_custodian; set local {WRITER}.mode='shadow'; "
+                               f"select {WRITER}.activate_semantic_frontier({arguments});\n")
+            locker.stdin.flush()
+            self.assertEqual(locker.stdout.readline().strip(), "2")
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                result = pool.submit(self.pub.apply, "fixture:old-frontier-at-final-write")
+                try:
+                    deadline = time.monotonic() + 2
+                    while time.monotonic() < deadline:
+                        if self.db.psql("-c", "select exists(select from pg_stat_activity where wait_event='advisory' "
+                                        "and query like '%apply_shadow%fixture:old-frontier-at-final-write%')") == "t":
+                            break
+                        time.sleep(.025)
+                    else:
+                        self.fail("Runner never reached the final frontier gate")
+                finally:
+                    locker.stdin.write("commit;\n")
+                    locker.stdin.flush()
+                with self.assertRaises(subprocess.CalledProcessError) as stale:
+                    result.result(timeout=3)
+                self.assertIn("exact semantic binding for the active frontier is required", stale.exception.stderr)
+        finally:
+            locker.communicate("\\q\n", timeout=3)
+        with self.assertRaises(subprocess.CalledProcessError) as rebound:
+            self.binding("first", frontier_digest=ROTATED)
+        self.assertIn("different immutable inputs", rebound.exception.stderr)
+        with self.assertRaises(subprocess.CalledProcessError) as retired:
+            self.pub.activate_semantic_frontier(ORIGINAL, self.context("first"))
+        self.assertIn("retired semantic frontier cannot become active again", retired.exception.stderr)
+        self.assertEqual(prior.fetch_journal(self.db), [])
+        self.assertEqual(self.db.psql("-c", "select count(*) from lts_recognition_projection.outbox"), "0")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -42,7 +42,8 @@ def quote(value):
 
 
 class ShadowDatabase:
-    def __init__(self, binary, path):
+    def __init__(self, binary, path, *, strict_semantic=False):
+        self.strict_semantic = strict_semantic
         self.binary = Path(binary).resolve(strict=True)
         self.path = Path(path).resolve(strict=True)
         if self.path.stat().st_uid != os.getuid() or self.path.stat().st_mode & 0o077:
@@ -66,7 +67,8 @@ class ShadowDatabase:
                     "-o", f"-h '' -k {shell_quote(str(self.path))}", "-w", "start")
         try:
             self.invoke("createdb", "-h", self.path, "-U", OWNER, DATABASE)
-            for name in MIGRATIONS:
+            strict = ("038_recognition_semantic_writer_shadow.sql",) if self.strict_semantic else ()
+            for name in MIGRATIONS + strict:
                 self.psql("-c", f"set {WRITER}.mode = 'shadow'",
                           "-f", ROOT / "supabase/pending-review" / name)
             self.psql("-c", f"create role {READER} login; grant lts_recognition_snapshot_reader to {READER}")
@@ -84,13 +86,16 @@ class ShadowDatabase:
 class ShadowPublication:
     """Role-separated lab coordinator. Authenticate scorer provenance before calling the writer."""
 
-    def __init__(self, db, manifest_digest, actor_ids, policy_path=POLICY_PATH):
+    def __init__(self, db, manifest_digest, actor_ids, policy_path=POLICY_PATH, *, semantic_frontier_digest=None,
+                 semantic_frontier_context=None):
         independent = reconciler.trc1.independent
         self.actors = frozenset(actor_ids)
         if not independent.SHA256.fullmatch(manifest_digest) or not self.actors or any(
             not isinstance(actor, str) or not independent.IDENTITY.fullmatch(actor) for actor in self.actors
         ):
             raise ValueError("Invalid shadow manifest or audience")
+        if db.strict_semantic != (semantic_frontier_digest is not None) or db.strict_semantic != (semantic_frontier_context is not None):
+            raise ValueError("An approved semantic frontier and comparison context are required only for the strict disposable writer")
         self.db = db
         self.manifest = manifest_digest
         self.policies = independent.local_policies(policy_path)
@@ -109,6 +114,8 @@ class ShadowPublication:
                            f"{quote(rule)},{quote(band)},{minor})"
                            for band, minor in bands.items() if minor is not None)
         self.db.psql("-c", f"insert into {WRITER}.policies values {records}")
+        if semantic_frontier_digest is not None:
+            self.activate_semantic_frontier(semantic_frontier_digest, semantic_frontier_context)
         self.db.call("lts_recognition_shadow_custodian", "lts_recognition_shadow_control", "set_paused", (False,))
 
     def save_floor(self, value):
@@ -132,6 +139,20 @@ class ShadowPublication:
         if any(row["beneficiaryId"] not in self.actors for row in value["allocations"]):
             raise ValueError("Valuation extends outside the authorized review audience")
         return self.write("scorer", "record_valuation", (payload, digest, predecessor))
+
+    def activate_semantic_frontier(self, frontier_digest, context):
+        pinned = tuple(context[key] for key in ("workloadSha256", "toolchainSha256", "protocolSha256"))
+        return int(self.db.call("lts_recognition_shadow_custodian", WRITER, "activate_semantic_frontier",
+                                (frontier_digest, self.policy_digest, *pinned)))
+
+    def bind_effect(self, result_digest, source_body, *, source_digest, identity_digest, accounting_digest,
+                    scope_digest, accounting_issuer, frontier_digest):
+        pinned = tuple(source_body[key] for key in ("baselineArtifactSha256", "candidateArtifactSha256", "workloadSha256",
+                                                   "toolchainSha256", "protocolSha256"))
+        return self.write("semantic", "bind_semantic_effect", (
+            result_digest, *pinned, source_digest, identity_digest, accounting_digest, scope_digest, accounting_issuer,
+            frontier_digest,
+        ))
 
     def authorize(self, event, digest, coverage, overlap, expires_at, predecessor=None, *, evidence_digest):
         return self.write("accounting", "authorize_shadow",
