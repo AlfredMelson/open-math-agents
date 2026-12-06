@@ -16,7 +16,8 @@ export async function GET(request: Request) {
       (!checkCut && ((selector.view !== "target" && selector.view !== "contributor") || selector.cursor || selector.limit > 4))) {
     return Response.json({ error: "Invalid recognition query" }, { status: 400, headers });
   }
-  const result = await readRecognition(selector);
+  // The cut identifies the whole publication. Replaying a search or cursor is unnecessary.
+  const result = await readRecognition(checkCut ? { view: selector.view, id: selector.id, limit: 1 } : selector);
   if (result.status === "available") return Response.json(checkCut ? { cut: result.snapshot.cut } : result.snapshot, { headers });
   const status = result.status === "stale-cursor" ? 409 : result.status === "missing" ? 404 : 503;
   return Response.json({ error: "Unavailable" }, { status, headers });
