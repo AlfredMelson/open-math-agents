@@ -35,10 +35,11 @@ class MathematicalLifecycle(unittest.TestCase):
         if not version.startswith("postgres (PostgreSQL) 16."):
             raise unittest.SkipTest("Qualification requires PostgreSQL 16")
 
-    def fresh(self):
+    def fresh(self, fixture_mode=None):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="lts-mathematical-", dir="/tmp")))
         evaluated = json.loads(subprocess.run(
-            [self.node, ROOT / "tests/fixtures/recognition-mathematical-lifecycle.mjs", directory / "receipt.sqlite"],
+            [self.node, ROOT / "tests/fixtures/recognition-mathematical-lifecycle.mjs", directory / "receipt.sqlite",
+             *([fixture_mode] if fixture_mode else [])],
             cwd=ROOT, env=shadow.TOOLS, check=True, capture_output=True, text=True, timeout=20,
         ).stdout)
         path = directory / "postgres"
@@ -56,6 +57,46 @@ class MathematicalLifecycle(unittest.TestCase):
         pub.authorize(event, write["digest"], "complete", "clear", EXPIRY, predecessor,
                       evidence_digest=binding["accountingDigest"])
         return pub.apply(event)
+
+    def test_late_general_achievement_cannot_open_another_award_scope(self):
+        pub, evaluated = self.fresh("--open")
+        receipt = json.loads(evaluated["achievementsWire"])
+        proof = next(row for row in evaluated["writes"] if row["name"] == "proof")
+
+        # A substituted signed-scope witness must fail before it can activate the cut.
+        entry = receipt["entries"][0]
+        entry[1] = prior.digest("independent test substituted achievement")
+        mismatched = compact(receipt)
+        with self.assertRaises(subprocess.CalledProcessError) as invalid:
+            pub.activate_general_mathematical_cut(evaluated["cutWire"], evaluated["cutDigest"],
+                                                  mismatched, prior.digest(mismatched))
+        self.assertIn("exact normalized mathematical comparison", invalid.exception.stderr)
+        generation = pub.activate_general_mathematical_cut(evaluated["cutWire"], evaluated["cutDigest"],
+                         evaluated["achievementsWire"], evaluated["achievementsDigest"])
+        self.assertGreater(generation, 0)
+        self.assertEqual(pub.activate_general_mathematical_cut(evaluated["cutWire"], evaluated["cutDigest"],
+                         evaluated["achievementsWire"], evaluated["achievementsDigest"]), generation)
+        opening = self.stage(pub, proof, "fixture:general-original", evaluated["cutDigest"])
+        self.assertEqual(opening["status"], "hypothetical_recorded")
+        self.assertEqual(prior.fetch_projection(pub), {"gh:100": 1000, "gh:200": 1000})
+
+        late = json.loads(subprocess.run(
+            [self.node, ROOT / "tests/fixtures/recognition-mathematical-lifecycle.mjs",
+             pub.db.path.parent / "late-receipt.sqlite", "--late-overlap"],
+            cwd=ROOT, env=shadow.TOOLS, check=True, capture_output=True, text=True, timeout=20,
+        ).stdout)
+        [overlap] = late["writes"]
+        self.assertEqual(late["policies"], evaluated["policies"])
+        self.assertNotEqual(proof["workId"], overlap["workId"])
+        self.assertEqual(proof["binding"]["achievementDigest"], overlap["binding"]["achievementDigest"])
+        self.assertGreater(pub.activate_general_mathematical_cut(late["cutWire"], late["cutDigest"],
+                         late["achievementsWire"], late["achievementsDigest"]), generation)
+        with self.assertRaises(subprocess.CalledProcessError) as duplicate:
+            self.stage(pub, overlap, "fixture:general-overlap", late["cutDigest"])
+        self.assertIn("verified mathematical achievement already has an original movement", duplicate.exception.stderr)
+        self.assertEqual(len(prior.fetch_journal(pub.db)), 1)
+        self.assertEqual(pub.db.psql("-c", "select count(*) from lts_recognition_projection.outbox"), "1")
+        self.assertEqual(prior.fetch_projection(pub), {"gh:100": 1000, "gh:200": 1000})
 
     def test_all_routes_publish_and_only_once_then_append_a_correction(self):
         pub, evaluated = self.fresh()
