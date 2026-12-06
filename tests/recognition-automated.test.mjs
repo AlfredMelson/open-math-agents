@@ -70,6 +70,38 @@ test("remeasures conservatively across the whole pinned cohort", () => {
   assert.equal(target(qualified(180000, 80000), "no_automated_exceptional_rule").valuation, null);
 });
 
+test("exact efficiency boundaries keep their integer thresholds and exceptional remains unvalued", () => {
+  for (const [baseline, candidate, at, oneSecondShort] of [
+    [1200, 1140, 50, null],
+    [6000, 5400, 300, 50],
+    [18000, 14400, 1000, 300],
+    [48000, 33600, 2000, 1000],
+    [144000, 72000, null, 2000],
+  ]) {
+    const result = assess(qualified(baseline, candidate));
+    const below = assess(qualified(baseline, candidate + 1));
+    assert.equal(result.valuation?.amountMinor ?? null, at);
+    assert.equal(below.valuation?.amountMinor ?? null, oneSecondShort);
+    assert.equal(result.earned, false);
+    assert.equal(below.earned, false);
+    if (at === null) assert.deepEqual(result.reasons, ["no_automated_exceptional_rule"]);
+  }
+});
+
+test("matched benchmark imports need three separately identified repeat records", () => {
+  const body = benchmark(6000, 4800);
+  body.measurements[1].runId = body.measurements[0].runId;
+  assert.equal(target(benchmarkPacket(body), "invalid_matched_repeats").valuation, null);
+});
+
+test("nonlinear denominations alone do not make split and bundled benchmark observations equivalent", () => {
+  const amount = (baseline, candidate) => assess(qualified(baseline, candidate)).valuation?.amountMinor ?? 0;
+  assert.equal(amount(6000, 4800), 300);
+  assert.equal(amount(6000, 5400) + amount(5400, 4800), 600);
+  assert.equal(amount(1000, 920), 50);
+  assert.equal(amount(1000, 960) + amount(960, 920), 0);
+});
+
 test("manual amounts and bands, fake AI assessment, and changed or aliased identities cannot confer an award", () => {
   const packet = qualified(6000, 4800);
   assert.equal(target({ ...packet, amountMinor: 2000 }, "unexpected_input_or_manual_override").status, "denied");

@@ -13,6 +13,7 @@ const disabled = local("LTS_NATIVE_DISABLED_URL");
 const unavailable = local("LTS_NATIVE_UNAVAILABLE_URL");
 const workId = process.env.LTS_NATIVE_RECOGNITION_WORK;
 const pendingId = process.env.LTS_NATIVE_PENDING_WORK;
+const heldId = process.env.LTS_NATIVE_HELD_WORK;
 const profile = process.env.LTS_NATIVE_PROFILE_HANDLE ?? "fixture-verifier";
 const target = process.env.LTS_NATIVE_TARGET_ID ?? "fixture-interval-cover";
 const hypothesis = process.env.LTS_NATIVE_HYPOTHESIS_ID;
@@ -70,6 +71,12 @@ test("server-rendered recognition uses the reconciled service and the guide pres
         await page.goto(enabled + pathFor(pendingId));
         await page.getByText("No current valuation.", { exact: true }).waitFor();
         assert.match(await page.locator("main").innerText(), /Pending review.*No current valuation/su);
+      }
+      if (heldId) {
+        await page.goto(enabled + pathFor(heldId));
+        const held = await page.locator("main").innerText();
+        assert.match(held, /Accounting held.*Hypothetical valuation.*3\.00 Contribution Points/su);
+        assert.match(held, /Earned Contribution Points.*No award was issued/su);
       }
       const placements = [[`/a/${encodeURIComponent(profile)}`, "view=contributor"], [`/p/${encodeURIComponent(target)}`, "view=target"]];
       if (hypothesis) placements.push([`/p/${encodeURIComponent(hypothesis)}`, "view=target"]);

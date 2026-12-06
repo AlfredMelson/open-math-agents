@@ -1,6 +1,6 @@
 # Points guide
 
-Existing Solution Points reward eligible proofs under the project's current rounding, sharing and release rules. Contribution Points are a proposed separate score for independently valuable work on mathematics, mathematical verification and supporting work. Eligible work could include useful partial results and work on problems that remain unsolved.
+Existing Solution Points reward eligible proofs under the project's current rounding, sharing and release rules. Contribution Points are a separate preview for independently valuable work on mathematics, mathematical verification and supporting work. The long-term proposal is one contribution-based recognition system. Eligible work could include useful partial results, work after a problem is solved, and complete proofs and disproofs once applicable automated rules exist. In that design, neither the existing Solution Points value nor the cumulative points of a problem would cap recognition for additional independently valuable contributions. Any change to live Solution Points requires a separately approved migration that preserves earned credit and legitimate outstanding entitlements.
 
 | Proposed band | Contribution Points per independent work |
 | --- | ---: |
@@ -8,7 +8,7 @@ Existing Solution Points reward eligible proofs under the project's current roun
 | Substantive | 3.00 |
 | Material | 10.00 |
 | Major | 20.00 |
-| Exceptional | No fixed ceiling. A published automated rule is required before a calculation. |
+| Exceptional | No fixed policy ceiling. A published automated rule must produce a finite, exactly representable amount. |
 
 The approved general policy would determine eligibility, valuation and shares from verified facts. Individual operators supply no discretionary amount or allocation. Joint beneficiaries share one pool when their entitlement is verified. Reporting the same work in another pull request or category does not create another pool. Genuinely distinct value requires its own evidence basis. [All 52 proposed work types and evidence requirements](../../lib/recognition/automated/category-matrix.json)
 

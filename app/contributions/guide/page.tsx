@@ -52,7 +52,7 @@ export default function RecognitionGuide() {
     <h1>Points guide</h1>
     <p>Left to Solve recognizes mathematical solutions and the valuable work that makes them possible.</p>
     <p><strong>Solution Points</strong> reward eligible proofs under the existing scoring system.</p>
-    <p><strong>Contribution Points</strong> are a proposed extension for independently valuable work in mathematical discovery, verification, knowledge, and project development, even when a problem remains unsolved.</p>
+    <p><strong>Contribution Points</strong> are a separate preview for independently valuable work in mathematical discovery, verification, knowledge, and project development, even when a problem remains unsolved. The long-term proposal is one contribution-based recognition system.</p>
     <p>Contribution Points are not yet being awarded. Recognition scores alone do not establish monetary compensation or prize entitlement.</p>
     <p><a href="/contributions">Browse contribution records</a></p>
 
@@ -74,9 +74,10 @@ export default function RecognitionGuide() {
     <p>Published, versioned rules must determine eligibility, the amount, and shares from verified evidence. Reviewers may verify contribution facts, identities, and overlaps. Accounting may authorize or hold the exact computed result. Neither role selects an individual award.</p>
     <p>The proposal covers 52 work types. The local E02 rule can calculate a hypothetical valuation from verified matched checking-efficiency benchmarks. Published recognition records distinguish those calculations from earned points. No Contribution Points rule is active for live awards.</p>
     <p>A separate local experiment calculates the Limited band for synthetic strategy-transfer evidence that meets the registered-blocker rule (C07). The broader strategy-transfer test (C02/C07) and the proof-shortening test (E01) establish evidence and leave valuation pending. The other proposed Contribution Points routes also await executable valuation rules.</p>
-    <p>Points would apply to an independently valuable contribution. A submission, file, or pull request can contain evidence for one or more contributions.</p>
+    <p>Under the long-term proposal, each independently valuable contribution would be valued on its own evidence. That includes complete proofs and disproofs once applicable automated rules exist. Eligible work could be recognized before or after a problem is solved. In that design, neither a problem’s existing Solution Points value nor its cumulative total would cap recognition for further independent contributions.</p>
+    <p>A submission, file, or pull request can contain evidence for one or more contributions. Changes to live Solution Points require a separately approved migration that preserves earned credit and legitimate outstanding entitlements.</p>
     <h3>Proposed valuation bands</h3>
-    <GuideTable label="Proposed Contribution Points rates" headings={["Band", "Proposed points per work", "Materiality threshold"]}>
+    <GuideTable label="Proposed Contribution Points rates" headings={["Band", "Proposed points per eligible effect", "Materiality threshold"]}>
       {finalBands.map(band => {
         const minor = automatedPolicy.bands[band.id];
         return <tr key={band.id}>
@@ -84,7 +85,7 @@ export default function RecognitionGuide() {
         </tr>;
       })}
     </GuideTable>
-    <p>Categories and examples do not set rates, minimums, or maximums. Exceptional evidence stays pending until a published, reproducible rule can determine the amount. The proposal retains no fixed Exceptional ceiling.</p>
+    <p>Categories and examples do not set rates, minimums, or maximums. Exceptional evidence stays pending until a published, reproducible rule can determine a finite, exactly representable amount. The proposal retains no fixed Exceptional policy ceiling.</p>
     <p className={styles.meta}>Local automated candidate <code>{automatedPolicy.policyRevision}</code>.</p>
     <details className={styles.disclosure}>
       <summary>Policy binding and approval requirements</summary>
@@ -104,6 +105,7 @@ export default function RecognitionGuide() {
     </GuideTable>
     <details className={styles.disclosure}>
       <summary>Full 52-type reference</summary>
+      <p>The reference uses the archived draft route labels. Existing Solution Points coverage is transitional in the long-term proposal, which covers all 52 types subject to applicable automated rules.</p>
       {finalCategories.map(group => <details className={styles.disclosure} key={group.id}>
         <summary>{group.title} · {group.rows.length} types</summary>
         <GuideTable label={`${group.title} reference`} headings={["Work type", "Current recognition", "Proposed eligibility and examples"]} wide>
@@ -129,14 +131,14 @@ export default function RecognitionGuide() {
     <p>A contribution may qualify before subsequent use when the policy permits. Contributions whose value depends on adoption or integration require evidence that it occurred.</p>
     <h3>Research and computing</h3>
     <p>Research campaigns may qualify through useful datasets, reproducible negative results, reusable methods, or other independently verified outcomes. Time spent, tokens, GPU-hours, routine failed attempts, and submission volume earn no automatic points.</p>
-    <p>A named, approved computing programme could recognize a distinct, independently verified service that delivers a useful outcome. Donated computing capacity belongs in the supporter programme. Work already compensated or recognized for the same purpose, including computation embodied in an already recognized result, does not create another award.</p>
+    <p>A named, approved computing programme could recognize a distinct, independently verified service that delivers a useful outcome. Donated computing capacity belongs in the supporter programme. A service already compensated as part of a recognized result does not create another award for the same value.</p>
 
     <h2 id="shared-awards">C. Collaboration and overlapping contributions</h2>
-    <p>Contributors receive attribution for their supported roles, including work that forms part of a larger result. One contribution has one pool for the same value and purpose.</p>
+    <p>Contributors receive attribution for their supported roles, including work that forms part of a larger result. Under the long-term proposal, equivalent work shares one award pool.</p>
     <GuideTable label="Collaboration and shared-award rules" headings={["Situation", "Treatment"]}>
       <tr><th scope="row">Joint contribution</th><td>Share one pool under published allocation rules. The local efficiency rule uses equal shares only when complete equal joint ownership is independently verified. Other ownership arrangements remain pending.</td></tr>
-      <tr><th scope="row">Previously recognized work</th><td>Preserve the original recognition, attribution, and any associated award. Link additional evidence without another award for the same value and purpose.</td></tr>
-      <tr><th scope="row">Distinct additional value</th><td>A separate award may qualify when independent additional value and a distinct accounting purpose are established.</td></tr>
+      <tr><th scope="row">Previously recognized work</th><td>Preserve the original recognition, attribution, and any associated award. Link additional evidence to the existing record when it supports equivalent work.</td></tr>
+      <tr><th scope="row">Distinct additional value</th><td>Under the long-term proposal, a distinct effect with independently verified additional value may qualify even when it serves the same purpose. The current preview still requires the applicable accounting checks.</td></tr>
       <tr><th scope="row">Cumulative improvement</th><td>Compare the combined outcome with its baseline and previously recognized work. A same-purpose increase remains held under the candidate while rules and authority for an adjustment are unresolved.</td></tr>
       <tr><th scope="row">Disputed attribution or possible overlap</th><td>Preserve supported findings and attribution. Hold the affected award while the uncertainty remains.</td></tr>
     </GuideTable>
@@ -148,7 +150,7 @@ export default function RecognitionGuide() {
       <tr><th scope="row">Evidence recorded</th><td>The project preserved an observation and its provenance. Eligibility remains open.</td></tr>
       <tr><th scope="row">Pending review</th><td>Evidence, identity, scope, or eligibility still needs independent review.</td></tr>
       <tr><th scope="row">Recognized</th><td>An independent decision accepts the work’s additional value. An amount may still be undecided.</td></tr>
-      <tr><th scope="row">Approved valuation</th><td>A specific decision and policy revision approve an amount for the work. Accounting can still be held.</td></tr>
+      <tr><th scope="row">Approved valuation</th><td>A future release could record an amount computed from verified evidence under a published policy revision. Accounting can still be held.</td></tr>
       <tr><th scope="row">Hypothetical valuation</th><td>The local evaluator calculated an amount under the automated candidate. The preview cannot issue it.</td></tr>
       <tr><th scope="row">Accounting held or incomplete</th><td>Attribution, overlap, authorization, or accounting checks remain unresolved. This record cannot establish earned points.</td></tr>
       <tr><th scope="row">Equivalent prior recognition</th><td>The same work and purpose already received equivalent recognition. Preserve the earlier record and any award.</td></tr>
