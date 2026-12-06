@@ -2,6 +2,8 @@
 
 This register updates the engineering evidence against the existing AC-01–AC-12 requirements. The frozen candidate at `c5c1fc280` retains the acceptance margins and original evidence. No Contribution Points award or historical intake is authorized by this branch.
 
+The isolated [receipt-native qualification](receipt-native.md) adds evidence for AC-01, AC-05, AC-07, AC-08 and AC-11 within the configured fixture cut. Hosted AC-02 is still failed. The historical and live release gates retain their existing prerequisites.
+
 | Gate | Disposition | Newly verified evidence | Remaining requirement and minimum dependency |
 | --- | --- | --- | --- |
 | AC-01 · Mathematical pipeline independence | Locally qualified | Deferred capacity checks precede source loading. Recognition routes touch the recognition reader only. Existing producer, checker, merger and credit code and workflows are outside the diff. | Confirm effective runner and source permissions, legacy production ingress isolation, and live disablement in an authorized deployment scope. |

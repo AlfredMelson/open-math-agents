@@ -5,27 +5,46 @@ import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { sha256 } from "../../lib/recognition/automated/evaluate.mjs";
-import { RecognitionProcessor, processingPageDigest, signProcessingPermit } from "../../lib/recognition/processing/processor.mjs";
 import { benchmark, benchmarkPacket, trust } from "../recognition-automated/synthetic.mjs";
 
-const volume = 1250;
-const pageSize = 16;
+const reference = process.env.LTS_PIPELINE_BASELINE_ROOT;
+const modulePath = reference ? pathToFileURL(join(reference, "lib/recognition/processing/processor.mjs"))
+  : new URL("../../lib/recognition/processing/processor.mjs", import.meta.url);
+const boot = performance.now();
+const { RecognitionProcessor, prepareProcessingPage, processingPageDigest, signProcessingPermit } = await import(modulePath);
+const moduleMs = performance.now() - boot;
+const reuse = process.argv.includes("--reuse");
+const single = process.argv.includes("--single");
+const volume = single ? 1 : 1250;
+const pageSize = single ? 1 : 16;
+const prepared = prepareProcessingPage && !process.argv.includes("--raw");
 const directory = mkdtempSync(join(tmpdir(), "lts-deferred-"));
 const database = join(directory, "checkpoints.sqlite");
+const fixtureStart = performance.now();
+const shared = benchmarkPacket(benchmark(6000, 4800, ["github:1000"]));
 const rows = Array.from({ length: volume }, (_, index) => {
   const locator = "fixture:deferred-" + index;
   const artifact = sha256(locator + ":candidate");
   return index % 8 === 0
-    ? { locator, revision: "v1", kind: "automated", evidence: benchmarkPacket({ ...benchmark(6000, 4800, ["github:1000"]),
+    ? { locator, revision: "v1", kind: "automated", evidence: reuse ? shared : benchmarkPacket({ ...benchmark(6000, 4800, ["github:1000"]),
       workId: locator, targetId: locator, candidateArtifactSha256: artifact, baselineArtifactSha256: sha256(locator + ":baseline") }) }
     : { locator, revision: "v1", kind: "unsupported", evidence: { category: "F02", artifactSha256: artifact, targetId: locator } };
 });
+const fixtureMs = performance.now() - fixtureStart;
+const custodyStart = performance.now();
+const custodyCpu = process.cpuUsage();
 const pages = [];
+const handles = new Map();
 for (let offset = 0; offset < volume; offset += pageSize) {
   const members = rows.slice(offset, offset + pageSize);
-  pages.push([offset + 1, members.length, processingPageDigest(members)]);
+  const handle = prepared ? prepareProcessingPage(members) : null;
+  if (handle) handles.set(offset + 1, handle);
+  pages.push([offset + 1, members.length, handle?.digest ?? processingPageDigest(members)]);
 }
+const custodyMs = performance.now() - custodyStart;
+const custodyUsed = process.cpuUsage(custodyCpu);
 const manifest = { stream: "fixture:deferred", generation: "fixture:local", lane: "prospective", first: 1, last: volume, pages };
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const issuer = "fixture:capacity";
@@ -41,47 +60,60 @@ function run(first, load) {
 }
 const read = async ({ first, count }) => {
   reads++;
-  return rows.slice(first - 1, first + count - 1);
+  return handles.get(first) ?? rows.slice(first - 1, first + count - 1);
 };
 try {
+  const firstStart = performance.now();
   const first = await run(1, read);
+  const firstPageMs = performance.now() - firstStart;
   assert.equal(first.captured, pageSize);
-  let withdrawalAt;
-  const overlap = await run(first.next, async address => {
-    const records = await read(address);
-    withdrawalAt = performance.now();
-    capacity = false;
-    return records;
-  });
-  const withdrawalMs = performance.now() - withdrawalAt;
-  assert.equal(overlap.state, "capacity-held");
-  assert.equal(overlap.captured, 0);
-  assert.equal((await run(first.next, read)).state, "capacity-held");
-  assert.equal(reads, 2);
+  let withdrawalMs = null;
+  if (!single) {
+    let withdrawalAt;
+    const overlap = await run(first.next, async address => {
+      const records = await read(address);
+      withdrawalAt = performance.now();
+      capacity = false;
+      return records;
+    });
+    withdrawalMs = performance.now() - withdrawalAt;
+    assert.equal(overlap.state, "capacity-held");
+    assert.equal(overlap.captured, 0);
+    assert.equal((await run(first.next, read)).state, "capacity-held");
+    assert.equal(reads, 2);
+  }
 
   capacity = true;
   const start = performance.now();
   const cpu = process.cpuUsage();
   let captured = first.captured;
   let next = first.next;
-  let valuedHeld = first.decisions.filter(decision => decision.status === "held" && decision.valuation).length;
+  const awaitingReview = decision => decision.reasons.includes("complete_effect_review_required")
+    || (decision.status === "held" && decision.valuation);
+  let valuedHeld = first.decisions.filter(awaitingReview).length;
   for (const [position] of pages.slice(1)) {
     const result = await run(position, read);
     assert.ok(["captured", "complete"].includes(result.state));
     captured += result.captured;
     next = result.next;
-    valuedHeld += result.decisions.filter(decision => decision.status === "held" && decision.valuation).length;
+    assert.ok(result.decisions.every(row => row.earned === false));
+    valuedHeld += result.decisions.filter(awaitingReview).length;
   }
   const elapsedMs = performance.now() - start;
   const used = process.cpuUsage(cpu);
   assert.equal(captured, volume);
-  assert.equal(valuedHeld, Math.ceil(volume / 8));
+  if (!reference || !reuse) assert.equal(valuedHeld, Math.ceil(volume / 8));
   assert.equal(next, volume + 1);
+  const replayStart = performance.now();
   assert.deepEqual((await run(1, read)).decisions, first.decisions);
+  const replayMs = performance.now() - replayStart;
   const walBytes = statSync(database + "-wal").size;
   processor.close();
-  console.log(JSON.stringify({ captured, valuedHeld, pageSize, elapsedMs, withdrawalMs,
-    drainedPerSecond: (captured - first.captured) / (elapsedMs / 1000), cpuMs: (used.user + used.system) / 1000,
+  console.log(JSON.stringify({ mode: reference ? "pinned-original" : prepared ? "prepared" : "raw", reuse,
+    captured, distinctFacts: reuse ? volume - Math.ceil(volume / 8) + 1 : volume, valuedHeld, pageSize,
+    moduleMs, fixtureMs, custodyMs, custodyCpuMs: (custodyUsed.user + custodyUsed.system) / 1000,
+    firstPageMs, elapsedMs, replayMs, withdrawalMs, commits: pages.length,
+    drainedPerSecond: single ? null : (captured - first.captured) / (elapsedMs / 1000), cpuMs: (used.user + used.system) / 1000,
     peakRssKiB: process.resourceUsage().maxRSS, walBytes, finalDatabaseBytes: statSync(database).size }));
 } finally {
   processor.close();

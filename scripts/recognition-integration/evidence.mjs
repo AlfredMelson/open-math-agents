@@ -1,7 +1,8 @@
 import { generateKeyPairSync } from "node:crypto";
 import { benchmark, benchmarkPacket, attestAccounting, trust } from "../recognition-automated/synthetic.mjs";
-import { RecognitionProcessor, processingPageDigest, signProcessingPermit } from "../../lib/recognition/processing/processor.mjs";
-import { factDigest, sha256 } from "../../lib/recognition/automated/evaluate.mjs";
+import { RecognitionProcessor, prepareProcessingPage, signEffectMapping, signProcessingPermit,
+  signReviewPermit } from "../../lib/recognition/processing/processor.mjs";
+import { evaluateAutomated, factDigest, sha256 } from "../../lib/recognition/automated/evaluate.mjs";
 import policy from "../../lib/recognition/automated/policy.json" with { type: "json" };
 
 const [database] = process.argv.slice(2);
@@ -29,17 +30,32 @@ const events = cases.map((item, index) => {
   const packet = benchmarkPacket(fact);
   return { locator: item.id, revision: "v1", kind: "automated", evidence: index === 0 ? attestAccounting(packet) : packet };
 });
+const prepared = prepareProcessingPage(events);
 const manifest = { stream: "fixture:review", generation: "fixture:1", lane: "prospective",
-  first: 1, last: events.length, pages: [[1, events.length, processingPageDigest(events)]] };
+  first: 1, last: events.length, pages: [[1, events.length, prepared.digest]] };
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+const effects = generateKeyPairSync("ed25519");
+const effectIssuer = "fixture:effect-authority";
 const processor = new RecognitionProcessor(database, { manifests: [manifest], evaluationTrust: trust,
+  effectAuthority: { issuer: effectIssuer, publicKey: effects.publicKey },
   capacity: { issuer: "fixture:capacity", publicKey, observe: () => true } });
 const request = { stream: manifest.stream, generation: manifest.generation, first: 1 };
-const permit = signProcessingPermit("fixture:capacity", processor.permitBinding(request,
-  { reservation: "fixture:isolated-local", expiresAtMs: Date.now() + 10_000 }), privateKey);
-const result = await processor.processDeferredPage({ ...request, permit }, async () => events);
-const decisions = result.decisions;
-if (!Array.isArray(decisions) || decisions.length !== 3 ||
+const expiry = () => ({ reservation: "fixture:isolated-local", expiresAtMs: Date.now() + 10_000 });
+const permit = signProcessingPermit("fixture:capacity", processor.permitBinding(request, expiry()), privateKey);
+const result = await processor.processDeferredPage({ ...request, permit }, async () => prepared);
+const { workId, targetId, purposeId } = events[0].evidence.source.body;
+const address = { targetId, purposeId };
+const binding = processor.reviewBinding(address, expiry());
+const candidate = evaluateAutomated(events[0].evidence, trust);
+const mapping = signEffectMapping(effectIssuer, { cutDigest: binding.cutDigest, ...address, members: [{
+  workId, canonicalWorkId: workId, effectId: "fixture:interval-cpu-reduction", resultDigest: candidate.resultDigest,
+  scopeDigest: events[0].evidence.accounting.body.scopeDigest,
+}] }, effects.privateKey);
+const reviewed = processor.reviewTarget({ ...address, effects: mapping,
+  permit: signReviewPermit("fixture:capacity", binding, privateKey) });
+// The held example displays synthetic arithmetic directly. It supplies no accounting authorization.
+const decisions = [reviewed.decisions[0], evaluateAutomated(events[1].evidence, trust), result.decisions[2]];
+if (result.state !== "complete" || reviewed.state !== "complete" || result.decisions.some(row => row.valuation) ||
     decisions[0].status !== "hypothetical" || decisions[1].status !== "held" || decisions[2].status !== "pending" || decisions[2].valuation !== null ||
     decisions.some(row => row.earned !== false || row.issuanceEnabled !== false)) {
   throw new Error("The actual processor did not return the expected independent accounting outcomes");

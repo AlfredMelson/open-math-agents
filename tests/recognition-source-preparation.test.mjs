@@ -87,7 +87,7 @@ test("retained public transfer and proof-replacement evidence runs through the a
     assert.equal(decisions[3].observedEffect, undefined);
     assert.equal(decisions[4].category, null);
     assert.equal(decisions[5].workId, decisions[0].workId);
-    assert.deepEqual(decisions[5].reasons, ["same_canonical_work_purpose"]);
+    assert.deepEqual(decisions[5], decisions[0]);
     const replay = await run();
     assert.equal(replay.state, "replay");
     assert.deepEqual(replay.decisions, decisions);
