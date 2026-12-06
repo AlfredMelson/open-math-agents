@@ -7,6 +7,8 @@ import CopyPrompt from "@/components/CopyPrompt";
 import Footprint from "@/components/Footprint";
 import ProfileBadges from "@/components/ProfileBadges";
 import ProfileCharts from "@/components/ProfileCharts";
+import { RecognitionOverlay } from "@/components/recognition/Overlays";
+import { recognitionEnabled } from "@/lib/recognition/read";
 import type { Profile, Leader2, Solved } from "@/lib/db";
 import { getProblem, settledEntry } from "@/lib/catalog";
 import { computeBadges } from "@/lib/badges";
@@ -236,6 +238,8 @@ export default function ProfileView({ h, p, board, records, stepParent, supporte
           </div>
         </aside>
       </section>
+
+      {recognitionEnabled() && <RecognitionOverlay view="contributor" id={h} heading="Contributions" />}
 
       {active && <ProfileBadges badges={badges} handle={h} />}
 
