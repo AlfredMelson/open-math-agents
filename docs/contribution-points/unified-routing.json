@@ -1,0 +1,1648 @@
+{
+  "schemaVersion": 1,
+  "designStatus": "review_only",
+  "inputRevision": "face7ece17000121f4352d94b0d7360dd91f8b35",
+  "sources": {
+    "sealedProposal": {
+      "path": "lib/recognition/policy/candidate-v1.2.json",
+      "sha256": "a1067deda4a2c9649c3d0428a917c098e78bc18d71d2c0daaf837961bbfe9eab",
+      "revision": "1.2.0-proposed"
+    },
+    "sealedAutomatedMatrix": {
+      "path": "lib/recognition/automated/category-matrix.json",
+      "sha256": "7ebcd38d256bfc10ca9e4edadbd73393b470484cd9cc6e329bc5f9dfdafd33eb"
+    }
+  },
+  "unifiedRoute": {
+    "intendedForAllListedTypes": true,
+    "valuationRuleState": "pending",
+    "activationAllowed": false,
+    "originalPoolKey": [
+      "accountingNamespace",
+      "canonicalEffectId"
+    ],
+    "excludedPoolKeyFields": [
+      "targetId",
+      "contributionCategory",
+      "purposeLabel",
+      "policyRevision",
+      "beneficiaryId",
+      "submissionId",
+      "receiptId"
+    ],
+    "bandMinorUnits": {
+      "limited": 50,
+      "substantive": 300,
+      "material": 1000,
+      "major": 2000,
+      "exceptional": null
+    },
+    "exceptionalFixedPolicyMaximumMinorUnits": null,
+    "exceptionalValuationRuleState": "pending",
+    "commonRequiredFactIds": [
+      "independent_custody_and_claim_binding",
+      "verified_role_and_canonical_beneficiary_ownership",
+      "canonical_effect_identity_and_compensation_overlap",
+      "authoritative_effective_cut_and_governing_regime",
+      "published_executable_automated_valuation_and_allocation",
+      "applicable_exclusivity_and_final_write_authority"
+    ]
+  },
+  "legacyRouteInterpretation": "transitional_compatibility",
+  "definitions": {
+    "sealedProposal": "Exact parsed archival object from the frozen proposal. Scopes, evidence roles and activation gates describe that proposal only.",
+    "sealedAutomatedStatus": "Exact readiness label from the earlier sealed automated matrix. This is historical route data.",
+    "observedSupport": "Earlier documented implementation boundary for evidence and local experiments. These observations confer no authority.",
+    "future": "A proposed contract for review. Fact identifiers describe required evidence. Text describes missing valuation design. No entry is executable."
+  },
+  "categories": [
+    {
+      "id": "A01",
+      "sealedProposal": {
+        "proposal_work_type": "Complete proof or disproof",
+        "route": "legacy_only",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "trusted_exact_verdict",
+          "accepted_landing",
+          "applicable_review"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "legacy_only",
+      "observedSupport": "Legacy proof scoring. Future Contribution Points contract pending.",
+      "future": {
+        "evidenceFamily": "mathematical_effect",
+        "requiredFactIds": [
+          "exact_claim_and_polarity",
+          "authenticated_exact_verification",
+          "admissibility_record",
+          "proof_or_disproof_validity",
+          "frontier_before_complete_result",
+          "earlier_effect_and_entitlement_map",
+          "independently_verified_new_complete_result_scope"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Define a published mathematical-domain rule for an independently verified complete solution or disproof of the exact claim. Compare with verified prior solution and partial-effect boundaries and exclude the same achievement through another route. Determine the remaining completion effect or independently valuable new method from evidence. Completion can qualify as standalone work without adoption or prerequisite milestones. First acceptance, problem score, prestige, open status and the number of earlier awards cannot determine the amount."
+      }
+    },
+    {
+      "id": "A02",
+      "sealedProposal": {
+        "proposal_work_type": "Formalization of known mathematical theorem",
+        "route": "legacy_only",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "trusted_exact_verdict",
+          "accepted_landing",
+          "literature_mapping",
+          "original_authorship",
+          "applicable_license_disposition"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "legacy_only",
+      "observedSupport": "Legacy route for eligible proof credit. Future unified contract pending.",
+      "future": {
+        "evidenceFamily": "knowledge_and_assurance",
+        "requiredFactIds": [
+          "pinned_literature_and_rights",
+          "original_mathematical_authorship",
+          "exact_source_to_formal_claim_mapping",
+          "authenticated_exact_verification",
+          "current_formalization_frontier",
+          "formalizer_ownership",
+          "first_or_additional_usable_formal_capability"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Evaluate the new formal capability contributed by the formalizer and preserve the original mathematical author separately. Compare the exact verified formalization to previous public and project formal coverage, assumptions, available importable APIs and meaningful new tasks it enables. Distinguish an independently useful new formal capability from equivalent imports, porting without established gain, duplicate proof submissions and already credited helper work. Adopt an objective domain rule before mapping any band; neither the fame of the theorem nor later use on its own justifies an amount."
+      }
+    },
+    {
+      "id": "A03",
+      "sealedProposal": {
+        "proposal_work_type": "Important partial theorem or breakthrough",
+        "route": "legacy_or_distinct_supplement",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "validity_assessment",
+          "incremental_result"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "mathematical_effect",
+        "requiredFactIds": [
+          "exact_partial_theorem",
+          "scoped_verification",
+          "prior_open_frontier",
+          "independently_verified_progress",
+          "earlier_effect_and_entitlement_map"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Register the independently verified change to a mathematical frontier. Compare to exact earlier partial, reduction-step, complete-proof and reusable-lemma effects. A proved result can qualify while the root remains unsolved or if its proof is later subsumed, provided its standalone contribution met an approved scope and significance rule."
+      }
+    },
+    {
+      "id": "A04",
+      "sealedProposal": {
+        "proposal_work_type": "Nontrivial intermediate lemma",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "validity_assessment",
+          "material_dependency_or_standalone_value"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "mathematical_effect",
+        "requiredFactIds": [
+          "exact_lemma_and_assumptions",
+          "scoped_verification",
+          "independently_verified_removed_obligation_or_standalone_capability",
+          "baseline_dependency_scope"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Verify exact assumptions and proof, and a dependency witness or independently demonstrated standalone capability. Compare genuinely removed obligations against an independently pinned baseline. Define significance and avoid duplicate legacy helper and transfer credit for one effect."
+      }
+    },
+    {
+      "id": "A05",
+      "sealedProposal": {
+        "proposal_work_type": "Proof of registered reduction step",
+        "route": "legacy_or_distinct_supplement",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "trusted_exact_verdict",
+          "registered_obligation",
+          "lineage",
+          "legacy_overlap_resolution"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Legacy step, escrow and closure routes exist. Distinct or future unified amount pending.",
+      "future": {
+        "evidenceFamily": "mathematical_effect",
+        "requiredFactIds": [
+          "exact_registered_reduction_and_hypothesis",
+          "versioned_lineage",
+          "scoped_verification",
+          "constructive_or_refutation_effect",
+          "first_credit_and_hold_state",
+          "helper_and_closure_entitlements",
+          "independently_verified_discharged_obligation"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Value a distinct independently verified discharged obligation or reusable result under a published reduction-domain contract. Record exact nested lineage, step polarity and equivalent prior proof, refutation, helper, reserved or closure entitlements. A reduction plan, proof of its hypothesis and closure can represent different effects only when independently evidenced. Preserve all former obligations through migration, including an outstanding closure hold."
+      }
+    },
+    {
+      "id": "A06",
+      "sealedProposal": {
+        "proposal_work_type": "Verified useful special case",
+        "route": "legacy_or_distinct_supplement",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "validity_assessment",
+          "exact_case_scope",
+          "relevance"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "mathematical_effect",
+        "requiredFactIds": [
+          "exact_case_parameter_domain",
+          "scoped_verification",
+          "prior_case_frontier",
+          "verified_new_scope_or_distinct_standalone_capability",
+          "earlier_effect_and_entitlement_map"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Verify exact case parameters and a strict newly supported scope or a separately useful method. Compare to the authenticated case frontier and registered step/proof entitlements so subdividing a single case does not create multiple awards. Require calibrated new-domain predicates without making root closure or adoption a universal condition."
+      }
+    },
+    {
+      "id": "A07",
+      "sealedProposal": {
+        "proposal_work_type": "Improved bound or strengthened result",
+        "route": "legacy_or_distinct_supplement",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "validity_assessment",
+          "baseline_result",
+          "comparative_delta"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending. Strict numeric or logical comparison evidence is available in principle.",
+      "future": {
+        "evidenceFamily": "mathematical_effect",
+        "requiredFactIds": [
+          "exact_old_and_new_results",
+          "common_assumptions_and_domain",
+          "verified_strict_improvement_or_distinct_domain",
+          "independently_verified_previous_frontier",
+          "earlier_effect_and_entitlement_map"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Compare exact old and new results on shared assumptions and units against the independently certified prior frontier. Require a reproducible strictly stronger scope or separately established new value. Publish domain thresholds and reconcile prior improvement and ordinary proof/step entitlements before classifying a remaining increment."
+      }
+    },
+    {
+      "id": "A08",
+      "sealedProposal": {
+        "proposal_work_type": "Counterexample to intermediate claim",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "reproducible_counterexample",
+          "affected_subclaim",
+          "independent_relevance"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "invalidity_and_negative_results",
+        "requiredFactIds": [
+          "exact_intermediate_claim_and_assumptions",
+          "verified_counterexample",
+          "identified_affected_obligation",
+          "independently_verified_consequence"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Verify the witness violates the exact pinned intermediate claim under its assumptions. Establish which prior proof, dependency or admissible route it invalidates. Calibrate scope and consequence independently of witness count or subsequent repair."
+      }
+    },
+    {
+      "id": "A09",
+      "sealedProposal": {
+        "proposal_work_type": "Useful equivalence or transformation",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "validity_assessment",
+          "implication_directions",
+          "practical_effect"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "mathematical_effect",
+        "requiredFactIds": [
+          "exact_implications_and_assumptions",
+          "scoped_verification",
+          "prior_formulation_scope",
+          "verified_obligation_or_tractability_change"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Verify exact implication directions and assumptions. Compare demonstrable consequences against prior formulations using published classes of obligation change or tractability. Equivalence alone cannot select a band."
+      }
+    },
+    {
+      "id": "A10",
+      "sealedProposal": {
+        "proposal_work_type": "Independent proof via a new technique",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "validity_assessment",
+          "predecessor_method",
+          "independent_method",
+          "distinct_value"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "mathematical_effect",
+        "requiredFactIds": [
+          "checked_alternative_proof",
+          "exact_target",
+          "prior_method_corpus",
+          "independently_verified_novel_capability_or_assurance"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Compare a checked proof with a pinned prior-method corpus and verify a separately useful new method, assurance result or capability. Require equivalence comparison and a novelty-to-effect contract so a repeated proof of the same claim cannot multiply the original award."
+      }
+    },
+    {
+      "id": "A11",
+      "sealedProposal": {
+        "proposal_work_type": "Generalization",
+        "route": "legacy_or_distinct_supplement",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "validity_assessment",
+          "claim_scope",
+          "original_work_comparison",
+          "catalogue_disposition"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending. Strict-inclusion witness can be checked within known domains.",
+      "future": {
+        "evidenceFamily": "mathematical_effect",
+        "requiredFactIds": [
+          "exact_old_and_new_theorems",
+          "common_comparison_domain",
+          "verified_nonvacuous_strict_extension",
+          "independently_verified_new_usable_scope",
+          "earlier_effect_and_entitlement_map"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Prove a nonvacuous strict extension in an exact comparison domain and a useful new scope. Establish the incremental effect after earlier earned and outstanding proof or step credit and preserve the original policy and award. A different target identifier or formatting of the same general result cannot produce a second award."
+      }
+    },
+    {
+      "id": "B01",
+      "sealedProposal": {
+        "proposal_work_type": "Faithful new formal statement",
+        "route": "supplemental",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "accepted_landing",
+          "original_source",
+          "human_fidelity_comparison"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending. Legacy statement attribution exists without automatic Solution Points.",
+      "future": {
+        "evidenceFamily": "knowledge_and_assurance",
+        "requiredFactIds": [
+          "authoritative_mathematical_source",
+          "exact_formal_statement",
+          "independently_verified_fidelity",
+          "new_checked_task_or_usable_access"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Bind authoritative source and accepted specification. Compare exact domain and quantifiers for fidelity and measure newly verifiable or usable access. Define a repeatable comparison and separate independent formal-statement work from overlapping proof/correction work."
+      }
+    },
+    {
+      "id": "B02",
+      "sealedProposal": {
+        "proposal_work_type": "Sound reduction",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "validity_assessment",
+          "implication_directions",
+          "versioned_obligations",
+          "useful_path"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "mathematical_effect",
+        "requiredFactIds": [
+          "exact_source_target_implication",
+          "scoped_verification",
+          "feasible_alternative_obligations",
+          "verified_new_path_benefit",
+          "legacy_step_and_closure_overlap"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Verify exact implication and assumptions, repeatably compare remaining obligations with the pinned feasible alternatives, and distinguish material decomposition from rearrangement. Domain-specific path metrics must reconcile legacy step and closure scopes. Standalone value may be demonstrated."
+      }
+    },
+    {
+      "id": "B03",
+      "sealedProposal": {
+        "proposal_work_type": "Adopted research plan",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "dated_plan",
+          "downstream_use",
+          "material_decision_change"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "transfer_and_reuse",
+        "requiredFactIds": [
+          "pinned_plan",
+          "dated_independent_adoption_change",
+          "alternative_path_baseline",
+          "independently_verified_changed_path_or_outcome"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Bind dated immutable plan and independent decision evidence linking exact elements to a changed project path. Publish objective constraints and outcomes to compare alternative paths and group repeat evidence of the same plan effect."
+      }
+    },
+    {
+      "id": "B04",
+      "sealedProposal": {
+        "proposal_work_type": "Identification of critical missing lemmas",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "attributed_subgoal",
+          "material_path_assessment",
+          "scoped_relevance"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "transfer_and_reuse",
+        "requiredFactIds": [
+          "exact_missing_obligation",
+          "independently_bound_research_path",
+          "verified_effect_of_identification",
+          "prior_frontier"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Bind exact obstacle/subgoal and independently evidenced relation to a specific proof path or reusable capability. Establish the benefit of discovering the gap, distinguish stating it from proving it, and calibrate from comparable before/after proof obligations."
+      }
+    },
+    {
+      "id": "B05",
+      "sealedProposal": {
+        "proposal_work_type": "Better mathematical strategy",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "prior_strategy",
+          "validated_strategy_value",
+          "comparative_delta"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "transfer_and_reuse",
+        "requiredFactIds": [
+          "exact_strategy_and_assumptions",
+          "comparable_prior_methods",
+          "checked_or_reproducibly_demonstrated_advance",
+          "independently_verified_path_or_scope_gain"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Compare verified baseline and candidate strategies on the same target and assumptions. Demonstrate a factorized proof path, obligations avoided or previously infeasible task enabled under a fixed representative domain. Verify allowable standalone results without making adoption a universal gate."
+      }
+    },
+    {
+      "id": "B06",
+      "sealedProposal": {
+        "proposal_work_type": "Integration or proof-assembly work",
+        "route": "legacy_or_distinct_supplement",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "accepted_integration",
+          "dependency_provenance",
+          "legacy_overlap_resolution"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "transfer_and_reuse",
+        "requiredFactIds": [
+          "checked_assembled_output",
+          "component_attribution_and_dependency_graph",
+          "verified_integration_effect_beyond_component_capability",
+          "proof_and_helper_entitlements"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin the assembly and attributed input graph and establish a new verified capability attributable to integration, beyond its routine assembly or component effects. Reconcile helper, proof and previously recognized input effects. A later integrator has a route to recognition for new value; adoption of credited components does not replace the earlier contributor’s credit."
+      }
+    },
+    {
+      "id": "B07",
+      "sealedProposal": {
+        "proposal_work_type": "Reusable definitions and formal interfaces",
+        "route": "supplemental",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "interface_fidelity",
+          "verified_use_or_reuse_validation",
+          "material_useful_delta"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "transfer_and_reuse",
+        "requiredFactIds": [
+          "exact_interface_and_fidelity",
+          "comparable_consumer_baseline",
+          "independently_verified_new_consumer_scope_or_capability"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Bind interface and fidelity facts; test representative independent consumer tasks or show exact reuse. Measure reduction of obligations or new supported operations versus an interface baseline. Calibrate genuine semantic reuse versus wrappers and moves."
+      }
+    },
+    {
+      "id": "C01",
+      "sealedProposal": {
+        "proposal_work_type": "Discovery that a problem was already solved",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "exact_antecedent",
+          "scope_mapping",
+          "authoritative_project_disposition"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "transfer_and_reuse",
+        "requiredFactIds": [
+          "pinned_published_antecedent",
+          "prior_publication_chronology",
+          "exact_claim_equivalence",
+          "independently_verified_change_to_prior_art_knowledge"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Identify authoritative antecedent, earlier date and precise claim equivalence. Establish a distinct prior-art finding closed real search uncertainty. Need reproducible equivalence and scope thresholds. Preserve the earlier authorship and group overlapping C02/D02 evidence."
+      }
+    },
+    {
+      "id": "C02",
+      "sealedProposal": {
+        "proposal_work_type": "Identification of applicable published theorem",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "exact_antecedent",
+          "scope_mapping",
+          "validated_applicability_or_material_use"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Exact implemented transfer facts for the shared C02/C07 route. General applicability and valuation pending.",
+      "future": {
+        "evidenceFamily": "transfer_and_reuse",
+        "requiredFactIds": [
+          "pinned_published_theorem",
+          "exact_assumption_substitution",
+          "independently_verified_instantiation_or_transfer",
+          "previously_available_capability"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin theorem, assumption substitution, checked instantiation or exact acknowledged use. Measure the independently supplied proof capability in the target scope. Require identity, effect equivalence and outcome thresholds. Equivalent C07 research must use the same effect pool."
+      }
+    },
+    {
+      "id": "C03",
+      "sealedProposal": {
+        "proposal_work_type": "Identification of applicable Mathlib lemma",
+        "route": "supplemental",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "pinned_formal_declaration",
+          "applicability",
+          "validated_applicability_or_material_use"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "transfer_and_reuse",
+        "requiredFactIds": [
+          "pinned_mathlib_declaration_and_version",
+          "independently_checked_applicable_instance",
+          "exact_removed_obligation",
+          "prior_available_library_capability"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin library declaration/version and independently checked representative instantiation. Compare reduced obligations and relation to existing applicable lemmas. Define applicability, marginal benefit and same-effect overlap with C02/C04/C07."
+      }
+    },
+    {
+      "id": "C04",
+      "sealedProposal": {
+        "proposal_work_type": "Discovery of reusable existing formal proof",
+        "route": "supplemental",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "exact_preexisting_artifact",
+          "applicable_license",
+          "original_authorship",
+          "validated_applicability_or_material_use"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "transfer_and_reuse",
+        "requiredFactIds": [
+          "pinned_existing_proof_and_rights",
+          "original_attribution",
+          "independently_verified_transplant_or_applicability",
+          "prior_available_formal_capability"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin existing proof, responsible licensing/original attribution and checked transplant or reproducible applicability. Define useful capability newly transferred in a specific target and reconcile equivalent formal proof/reuse recognition."
+      }
+    },
+    {
+      "id": "C05",
+      "sealedProposal": {
+        "proposal_work_type": "Extraction of technique from research paper",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "exact_antecedent",
+          "reproducible_derivation",
+          "verified_application_or_reusable_derivation"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "transfer_and_reuse",
+        "requiredFactIds": [
+          "pinned_paper_and_assumptions",
+          "independently_reproduced_derivation_or_instantiation",
+          "newly_transferable_technique"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin source, assumptions and independently reproduced mathematical derivation or checked instantiation. Compare with prior available reusable techniques. Calibrate substantive extraction, translation and novel application separately from transcription."
+      }
+    },
+    {
+      "id": "C06",
+      "sealedProposal": {
+        "proposal_work_type": "Useful negative result or dead end",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "reproducible_evidence",
+          "limits_and_controls",
+          "material_effect_or_standalone_value"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "invalidity_and_negative_results",
+        "requiredFactIds": [
+          "exact_excluded_domain",
+          "independently_verified_impossibility_or_complete_bounded_search",
+          "completeness_constraints_and_controls",
+          "verified_outcome_relevance"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Bind exact excluded scope, checkable counterexample/impossibility certificate or complete bounded search with coverage, limits and controls. Calibrate independently useful excluded branches and group repeated attempts. No project adoption or solved target requirement."
+      }
+    },
+    {
+      "id": "C07",
+      "sealedProposal": {
+        "proposal_work_type": "Research synthesis or handoff",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "dated_handoff",
+          "incremental_synthesis",
+          "validated_transfer_or_material_use"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "deterministic_classification_local",
+      "observedSupport": "Verified transfer facts locally. Separate registered-blocker experiment computes a local amount for its synthetic narrow route.",
+      "future": {
+        "evidenceFamily": "transfer_and_reuse",
+        "requiredFactIds": [
+          "dated_exact_research_and_authorship",
+          "independently_verified_transfer_or_standalone_synthesis_scope",
+          "exact_origin_priority_and_overlap",
+          "independently_verified_new_research_capability"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Exact dated origin, accepted independently derived use and scope establish observed transfer. A prior registered local blocker plus exact independently verified discharge qualifies only under the separate experimental contract. Validate effect, competing origins, beneficiary ownership and applicability before expansion. A282504 has no supported amount."
+      }
+    },
+    {
+      "id": "C08",
+      "sealedProposal": {
+        "proposal_work_type": "Related results that advance the work",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "related_result",
+          "precise_relationship",
+          "validated_applicability_or_verified_application"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "transfer_and_reuse",
+        "requiredFactIds": [
+          "pinned_related_result",
+          "independently_verified_target_relation",
+          "prior_available_capability",
+          "verified_new_path_or_result"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin prior result and show an explicit checked relation or independently validated standalone application. Define measurable capability or work enabled, ruling out citation overlap with the same underlying C02/C07 effect."
+      }
+    },
+    {
+      "id": "D01",
+      "sealedProposal": {
+        "proposal_work_type": "Statement fidelity check",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "original_source",
+          "human_fidelity_comparison",
+          "authoritative_project_disposition"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "knowledge_and_assurance",
+        "requiredFactIds": [
+          "pinned_source_and_formal_version",
+          "independently_verified_scope_comparison",
+          "changed_assurance_or_exact_mismatch"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Verify exact source and formal statement scope comparison and independently established changed assurance or concrete discrepancy. Require repeatable equivalence and consequence predicates. Keep same-scope diagnosis/repair in one pool unless separately justified."
+      }
+    },
+    {
+      "id": "D02",
+      "sealedProposal": {
+        "proposal_work_type": "Novelty check",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "reproducible_literature_search",
+          "baseline_prior_art",
+          "authoritative_project_disposition"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "knowledge_and_assurance",
+        "requiredFactIds": [
+          "reproducible_corpus_search_and_cutoff",
+          "ordered_authoritative_sources",
+          "independently_verified_novelty_delta",
+          "bounded_unsearched_scope"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin reproducible search corpus, cutoff, queries and source admissibility. Establish precisely changed bounded prior-art evidence or research assurance. Define material scope and account for unsearched areas and repeated C01 investigations."
+      }
+    },
+    {
+      "id": "D03",
+      "sealedProposal": {
+        "proposal_work_type": "Independent confirmation",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "technical_corroboration",
+          "independent_method",
+          "consequential_assurance",
+          "decision_time_eligibility"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "knowledge_and_assurance",
+        "requiredFactIds": [
+          "exact_claim_or_artifact",
+          "previously_available_verification",
+          "independent_methods_data_and_control",
+          "independently_verified_incremental_assurance"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Bind checked claim version, methods, controls, data and chronology. Define material incremental assurance over retained checks using a fixed independence model and confidence threshold. Mere different actor, signature or repeated calculation does not establish independence."
+      }
+    },
+    {
+      "id": "D04",
+      "sealedProposal": {
+        "proposal_work_type": "Upheld objection or correction",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "material_objection",
+          "accepted_scope_change"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "invalidity_and_negative_results",
+        "requiredFactIds": [
+          "exact_objection_or_correction",
+          "authoritative_before_after_scope",
+          "independently_verified_invalid_premise_or_repair",
+          "independently_verified_consequence"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Bind objection and authoritative before/after scope; verify the exact invalid premise or substantive correction and its consequence under an approved rule. Upheld disposition is factual evidence, and related D01/D05/D07 outcomes may share an effect."
+      }
+    },
+    {
+      "id": "D05",
+      "sealedProposal": {
+        "proposal_work_type": "Identification of misstated problem",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "original_source",
+          "exact_mismatch",
+          "authoritative_project_disposition"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "invalidity_and_negative_results",
+        "requiredFactIds": [
+          "pinned_problem_source_and_statement",
+          "verifiable_scope_mismatch",
+          "independently_verified_material_consequence"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin source and target, independently verify mismatch in scope or assumptions, and measure practical consequences for the exact accepted claim. Define material mismatch and independent split between diagnosis and repair."
+      }
+    },
+    {
+      "id": "D06",
+      "sealedProposal": {
+        "proposal_work_type": "Identification of proof loophole or invalid claim",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "precise_invalid_claim",
+          "independent_technical_review",
+          "responsible_scope",
+          "verification_contract"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "invalidity_and_negative_results",
+        "requiredFactIds": [
+          "scoped_access_controlled_evidence",
+          "exact_proof_and_claim",
+          "independently_verified_invalidity",
+          "independently_verified_affected_mathematical_scope"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Require safe restricted pointers, authoritative scope and independent invalidity evidence already available. Categorize mathematical consequence with published facts rules. Restrict disclosure and avoid duplicate proof-correction awards."
+      }
+    },
+    {
+      "id": "D07",
+      "sealedProposal": {
+        "proposal_work_type": "Corrected formalization",
+        "route": "supplemental",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "original_source",
+          "prior_formalization",
+          "accepted_repair",
+          "correction_delta"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "knowledge_and_assurance",
+        "requiredFactIds": [
+          "pinned_source_prior_artifact_and_correction",
+          "exact_checked_fidelity",
+          "independently_verified_regained_scope",
+          "prior_diagnosis_or_repair_entitlement"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Bind original source, prior artifact and checked faithful correction. Measure exact regained sound coverage against normalized versions and reconcile already compensated diagnosis. Define faithful-equivalence and consequence thresholds."
+      }
+    },
+    {
+      "id": "D08",
+      "sealedProposal": {
+        "proposal_work_type": "Reproduction of material verification failure",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact",
+          "operational"
+        ],
+        "minimum_evidence_roles": [
+          "pinned_environment",
+          "reproducible_failure",
+          "material_impact"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "invalidity_and_negative_results",
+        "requiredFactIds": [
+          "pinned_checker_environment_and_workload",
+          "retained_independent_reproduction",
+          "compared_expected_behavior",
+          "independently_verified_assurance_or_availability_loss"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin checker/toolchain and workload, then validate existing independently reproducible failure evidence and baseline effect. Define decision-relevant assurance lost, distinguish merely repeated failure and separate genuinely distinct recovery if evidenced."
+      }
+    },
+    {
+      "id": "D09",
+      "sealedProposal": {
+        "proposal_work_type": "Resolution of checker discrepancy",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact",
+          "operational"
+        ],
+        "minimum_evidence_roles": [
+          "pinned_environment",
+          "validated_fix",
+          "assurance_preserved"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "knowledge_and_assurance",
+        "requiredFactIds": [
+          "matching_controlled_checker_environments",
+          "exact_before_and_after_outputs",
+          "checked_equivalent_assurance",
+          "independently_verified_scope_of_restored_reliability"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Compare controlled, matching toolchains and exact before/after outcomes with preserved mathematical assurance. Define the scope of reliable behavior restored and approved thresholds within a fixed cohort."
+      }
+    },
+    {
+      "id": "D10",
+      "sealedProposal": {
+        "proposal_work_type": "Systemic integrity issue",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact",
+          "operational"
+        ],
+        "minimum_evidence_roles": [
+          "restricted_disclosure_reference",
+          "independent_scope_impact"
+        ],
+        "activation_gates": [
+          "responsible_handling"
+        ]
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "invalidity_and_negative_results",
+        "requiredFactIds": [
+          "scoped_access_controlled_evidence",
+          "independent_controlled_verification",
+          "independently_verified_systemic_impact"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Use authorized restricted evidence pointers, independent controlled verification and bounded systemic consequence. Require custody, separately established reach and approved impact predicates without exposing restricted contents to scoring or publication."
+      }
+    },
+    {
+      "id": "E01",
+      "sealedProposal": {
+        "proposal_work_type": "Meaningfully shorter proof",
+        "route": "supplemental",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "pinned_comparable_baseline",
+          "trusted_exact_verdict",
+          "accepted_shorter_comparison",
+          "measured_benefit"
+        ],
+        "activation_gates": [
+          "optimization_scope"
+        ]
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Facts only. Exact accepted comparable length and bounded historical low-water assessment.",
+      "future": {
+        "evidenceFamily": "measured_efficiency_and_reliability",
+        "requiredFactIds": [
+          "exact_published_baseline_and_replacement",
+          "unchanged_statement",
+          "retained_acceptance_and_comparable_lineage",
+          "verified_normalized_length",
+          "independently_verified_practical_clean_delta"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Verify accepted first-parent release, unchanged statement, normalized metrics and actual benefit over an independently complete earlier comparable frontier. Define valuation beyond lexical savings and reconcile shortest-proof, E02 and infrastructure effects."
+      }
+    },
+    {
+      "id": "E02",
+      "sealedProposal": {
+        "proposal_work_type": "Faster checking/elaboration",
+        "route": "supplemental",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "pinned_comparable_baseline",
+          "reproducible_benchmark",
+          "assurance_preserved"
+        ],
+        "activation_gates": [
+          "optimization_scope"
+        ]
+      },
+      "sealedAutomatedStatus": "deterministic_local",
+      "observedSupport": "Local amount under sealed matched-CPU experiment only.",
+      "future": {
+        "evidenceFamily": "measured_efficiency_and_reliability",
+        "requiredFactIds": [
+          "independent_benchmark_custody",
+          "released_comparable_baseline",
+          "exact_candidate_workload_toolchain_and_protocol",
+          "equivalent_assurance",
+          "independently_retained_repeated_measurements",
+          "comparable_frontier"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Bind representative workload, comparable released baseline and candidate, three valid repeated measurements, assurance and resource guards. Qualify against inflated baselines and prior frontier, exact ownership and outcome authority. Ordinary thresholds lack production validation; Exceptional boundary supplies no amount."
+      }
+    },
+    {
+      "id": "E03",
+      "sealedProposal": {
+        "proposal_work_type": "Reduced memory usage",
+        "route": "supplemental",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "pinned_comparable_baseline",
+          "reproducible_benchmark",
+          "assurance_preserved"
+        ],
+        "activation_gates": [
+          "optimization_scope"
+        ]
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "measured_efficiency_and_reliability",
+        "requiredFactIds": [
+          "repeated_peak_memory_measurements",
+          "comparable_released_baseline",
+          "workload_and_toolchain",
+          "verified_assurance_and_resource_guardrails"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Compare repeated peak-memory measurements on matched representative memory-bound workloads and unchanged assurance. Specify instrumentation, uncertainty, absolute and relative thresholds, and CPU/throughput guardrails."
+      }
+    },
+    {
+      "id": "E04",
+      "sealedProposal": {
+        "proposal_work_type": "Removal of unnecessary imports/dependencies",
+        "route": "supplemental",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "pinned_comparable_baseline",
+          "accepted_change",
+          "measured_benefit"
+        ],
+        "activation_gates": [
+          "optimization_scope"
+        ]
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "measured_efficiency_and_reliability",
+        "requiredFactIds": [
+          "before_after_dependency_graph",
+          "supported_functionality",
+          "verified_assurance",
+          "representative_usage_and_operation_delta"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin dependency graphs, supported functionality and representative build/usage scope. Measure verified reduction with retained assurance and beneficial operations. Avoid duplicate E01/E02/F07 effect and distinguish superficial import edits."
+      }
+    },
+    {
+      "id": "E05",
+      "sealedProposal": {
+        "proposal_work_type": "More robust proof under supported toolchain",
+        "route": "supplemental",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "pinned_comparable_baseline",
+          "reproducible_stability_contract",
+          "assurance_preserved"
+        ],
+        "activation_gates": [
+          "optimization_scope"
+        ]
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "measured_efficiency_and_reliability",
+        "requiredFactIds": [
+          "supported_toolchain_and_claim",
+          "reproducible_before_after_failures",
+          "representative_comparable_environments",
+          "verified_preserved_assurance"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin officially supported toolchain cohort, preserved claim and repeated matched runs. Measure reproducible failures prevented within comparable supported conditions. Define representative environments and failure/instability thresholds."
+      }
+    },
+    {
+      "id": "E06",
+      "sealedProposal": {
+        "proposal_work_type": "Reusable technique or tooling adopted across targets",
+        "route": "supplemental",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "exact_reusable_artifact",
+          "distinct_adoption_evidence",
+          "measured_aggregate_benefit"
+        ],
+        "activation_gates": [
+          "optimization_scope"
+        ]
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "measured_efficiency_and_reliability",
+        "requiredFactIds": [
+          "exact_reusable_artifact",
+          "independent_target_use_records",
+          "independently_verified_new_outcomes",
+          "comparable_unique_usage_cohort"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Verify exact reusable artifact and independently evidenced outcomes across unique comparable adopters. Group repeated use of one capability; when considering a later distinct outcome, reconcile already compensated improvement and validate aggregation boundaries."
+      }
+    },
+    {
+      "id": "F01",
+      "sealedProposal": {
+        "proposal_work_type": "Valuable new problem proposal",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "sourced_problem",
+          "approved_programme",
+          "catalogue_deduplication"
+        ],
+        "activation_gates": [
+          "programme_authority"
+        ]
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "programme_and_project_outcomes",
+        "requiredFactIds": [
+          "exact_problem_source_and_rights",
+          "pinned_catalogue_frontier",
+          "verified_novelty",
+          "approved_problem_programme_scope",
+          "verified_research_capability"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Require sourced catalogue novelty within a frozen corpus and verifiable criteria of a published programme. Measure outcome delivered to a defined cohort, with neither fame nor acceptance as amount inputs."
+      }
+    },
+    {
+      "id": "F02",
+      "sealedProposal": {
+        "proposal_work_type": "Duplicate or incorrect catalogue entry",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "versioned_catalogue_difference",
+          "accepted_correction"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "invalidity_and_negative_results",
+        "requiredFactIds": [
+          "exact_catalogue_records",
+          "verified_authoritative_identifier_or_claim_equivalence",
+          "accepted_repair",
+          "independently_verified_removed_harm"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin exact affected records, accepted changes and verified identifier/claim equivalence. Measure the concrete harm corrected under published severity and affected-scope predicates. Group redundant aliases and same-effect D05/F03 items."
+      }
+    },
+    {
+      "id": "F03",
+      "sealedProposal": {
+        "proposal_work_type": "Catalogue references/metadata repair",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "reference_evidence",
+          "accepted_correction",
+          "material_delta"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "invalidity_and_negative_results",
+        "requiredFactIds": [
+          "exact_before_after_records",
+          "authoritative_metadata",
+          "independently_verified_removal_of_real_impediment"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Verify exact old/new metadata against an authoritative version and substantiate impediment removed or factual error prevented. Define consequence thresholds and group repeated field edits affecting the same outcome."
+      }
+    },
+    {
+      "id": "F04",
+      "sealedProposal": {
+        "proposal_work_type": "Mathematical exposition or write-up",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "accepted_exposition",
+          "fidelity_and_credit",
+          "practical_audience_value"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "knowledge_and_assurance",
+        "requiredFactIds": [
+          "exact_exposition_and_faithful_source_mapping",
+          "independent_task_outcome",
+          "representative_audience_and_comparison"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Verify faithful exact source mapping and compare a representative audience's independently measured mathematical task outcome. Define cohort metrics and meaningful gains, excluding popularity and routine restatement."
+      }
+    },
+    {
+      "id": "F05",
+      "sealedProposal": {
+        "proposal_work_type": "Substantive correction of write-up",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "baseline_writeup",
+          "accepted_correction",
+          "material_delta"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "invalidity_and_negative_results",
+        "requiredFactIds": [
+          "pinned_before_after_write_up",
+          "independently_verified_error_and_repair",
+          "comparable_verified_mathematical_or_comprehension_outcome"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin original and corrected exposition, verify exact consequential error and measure repaired comprehension or mathematical correctness against fixed conditions. Require approved delta predicates and reconcile D04/F04 overlap."
+      }
+    },
+    {
+      "id": "F06",
+      "sealedProposal": {
+        "proposal_work_type": "Mathematical tooling or reusable datasets",
+        "route": "supplemental",
+        "scopes": [
+          "artifact"
+        ],
+        "minimum_evidence_roles": [
+          "exact_tool_or_dataset",
+          "verified_reusability_or_measured_use",
+          "trusted_acceptance",
+          "attribution_and_license"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "programme_and_project_outcomes",
+        "requiredFactIds": [
+          "exact_runnable_tool_or_data",
+          "applicable_rights",
+          "pinned_scientific_workload_and_baseline",
+          "independently_verified_new_capability"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin runnable tool/data, valid rights and evaluated scientific tasks. Demonstrate reproducible distinct capability or difference in supported use on an independently chosen baseline. Define representative measurements and overlaps with efficiency/stewardship outcomes."
+      }
+    },
+    {
+      "id": "F07",
+      "sealedProposal": {
+        "proposal_work_type": "Checker, queue and infrastructure improvements",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact",
+          "operational"
+        ],
+        "minimum_evidence_roles": [
+          "baseline_infrastructure",
+          "reproducible_benchmark",
+          "assurance_preserved",
+          "trusted_acceptance"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "programme_and_project_outcomes",
+        "requiredFactIds": [
+          "held_matching_operational_baseline",
+          "authorized_outcome_measurement",
+          "independently_verified_resource_and_reliability_delta",
+          "equivalent_verification_assurance"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Demonstrate a comparable defined operational objective with retained matching baseline and data, authenticated acceptance and preserved verification assurance. Qualify latency, throughput, reliability and interference under published workload/guardrail contracts, before mapping gains to a band."
+      }
+    },
+    {
+      "id": "F08",
+      "sealedProposal": {
+        "proposal_work_type": "Important bug, security or integrity finding",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact",
+          "operational"
+        ],
+        "minimum_evidence_roles": [
+          "restricted_disclosure_reference",
+          "independent_scope_impact",
+          "approved_disposition"
+        ],
+        "activation_gates": [
+          "responsible_handling"
+        ]
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "invalidity_and_negative_results",
+        "requiredFactIds": [
+          "scoped_access_controlled_evidence",
+          "independently_verified_consequence",
+          "authorized_repair_disposition",
+          "prior_integrity_entitlement_check"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Use authorized restricted evidence and independently verify scoped consequence and disposition. Require a safe bounded impact contract and reconcile same-effect D06/D10 or remediation without public disclosure."
+      }
+    },
+    {
+      "id": "F09",
+      "sealedProposal": {
+        "proposal_work_type": "Documentation, reproducibility or accessibility improvement",
+        "route": "supplemental",
+        "scopes": [
+          "artifact",
+          "operational"
+        ],
+        "minimum_evidence_roles": [
+          "baseline_artifact",
+          "independently_reviewed_change",
+          "validated_usability_or_reproducibility"
+        ],
+        "activation_gates": []
+      },
+      "sealedAutomatedStatus": "assessment_validation_required",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "programme_and_project_outcomes",
+        "requiredFactIds": [
+          "pinned_before_after_material",
+          "representative_cohort_and_comparable_task",
+          "independently_verified_access_or_reproduction_outcome"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Pin before/after material and demonstrate measurable independently tested task access, successful reproductions or accessibility improvements in a representative cohort. Require validated thresholds and reconcile same-purpose F04/F07 work."
+      }
+    },
+    {
+      "id": "F10",
+      "sealedProposal": {
+        "proposal_work_type": "Other valuable work, including applicable non-Lean programmes",
+        "route": "supplemental",
+        "scopes": [
+          "claim",
+          "artifact",
+          "operational"
+        ],
+        "minimum_evidence_roles": [
+          "named_programme_contract",
+          "scoped_independent_verification",
+          "practical_effect",
+          "purpose_and_support_disposition"
+        ],
+        "activation_gates": [
+          "programme_authority"
+        ]
+      },
+      "sealedAutomatedStatus": "blocked",
+      "observedSupport": "Pending.",
+      "future": {
+        "evidenceFamily": "programme_and_project_outcomes",
+        "requiredFactIds": [
+          "published_programme_and_scope",
+          "compensation_and_donation_disposition",
+          "authorized_independent_outcome",
+          "reproducible_cohort_and_baseline"
+        ],
+        "valuationRuleState": "pending",
+        "valuationRequirement": "Define programme-specific rules, authorized delivery and independent outcomes for research services, mentoring, coordination, stewardship or computing. Measure a distinct durable capability or deliverable under an independently chosen cohort and workflow baseline, excluding effort, donation/compensation and already awarded outcomes."
+      }
+    }
+  ]
+}

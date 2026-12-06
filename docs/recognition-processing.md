@@ -1,6 +1,6 @@
 # Contribution processing and historical recognition
 
-The off-path processor consumes custody-approved source pages. It invokes the existing repository evidence adapter, C02/C07 transfer assessment, E01 release classifier and sealed E02 evaluator. It commits observation receipts, work-purpose matching and the source checkpoint together. Exact replay returns the original recorded decisions. The processor has its own disposable SQLite WAL store for decision and checkpoint evidence. Award accounting and publication use their separate interfaces.
+The off-path processor consumes custody-approved source pages and uses the existing repository adapter and evaluators. It commits observation receipts, content-addressed facts and the source checkpoint together. Exact replay returns the original capture receipts. A separate read of a complete configured cut determines the current local hypothetical disposition. Award accounting and publication use their separate interfaces.
 
 ## Local review
 
@@ -26,17 +26,23 @@ const outcome = processor.processBatch({ ...request, permit });
 
 The permit-signing call belongs to the separate capacity controller. The processor only accepts its public key. An isolated synthetic E02 test can supply ephemeral capacity and evidence authorities and an active local fixture observation. A real caller needs an independently reserved resource, an authority that signs its permit and a current observation that confirms the reservation. Evidence approval and a quiet host cannot supply this signal. The review branch establishes neither hosted capacity nor a production issuer.
 
-The permit binds the worker session, source scope, lane, exact page, reservation and a duration of at most 12 seconds. Each custody page is bounded to 256 records, with a 32 KiB canonical bound per normalized event. The worker checks capacity before source normalization, across rows and before commit. Revocation rolls back the uncommitted page and parks the asynchronous consumer. Fresh authority is required after restart. A source may resume from its durable checkpoint using a fresh permit. Unsupported work, unverifiable stable GitHub source identity, open eligibility and missing valuation stay pending. Repository publication and verification are preserved as scoped evidence. The processor derives work and purpose from trusted evidence and fixed rules and accepts no individual amount or band input.
+The permit binds the worker session, source scope, lane, exact page, reservation and a duration of at most 12 seconds. Each custody page is bounded to 256 records with a 32 KiB canonical bound per normalized event. The worker checks capacity before local normalization, across rows and before commit. Revocation rolls back the uncommitted page and parks the asynchronous consumer. A source may resume from its durable checkpoint using a fresh permit. Unsupported work and unresolved source identity remain pending. Repository publication and verification are preserved as scoped evidence.
 
 ## Replay and release boundary
 
-The exact source-position, locator, revision and digest are preserved. A conflicting membership page leaves the frontier unchanged. A conflicting immutable artifact revision becomes a held observation without replacing the original. Source aliases share a global canonical work/purpose index across prospective and historical captures. An alternate work ID for the same artifact/purpose is held. When a different artifact claims another valued work for the same target and purpose, hold it until independent overlap clearance can distinguish the effects. Evidence can resolve an earlier pending observation, and new records preserve the previous decision.
+The exact source-position, locator, revision and digest are preserved. A conflicting membership page leaves its frontier unchanged. Multiple contents at an immutable coordinate remain available for review as a conflict. Capture does not select a winner for a target, work, effect or purpose.
+
+`reviewTarget({ targetId, purposeId, permit, effects })` uses a separate capacity permit from `reviewBinding` and `signReviewPermit`. It reads one consistent SQLite snapshot with every configured manifest complete. Current assessments use only the relevant policy and source, identity and accounting signing dependencies. The fixtures can supply a `signEffectMapping` receipt from an independently configured authority. Its exact cut and scope bind work aliases, canonical effect IDs, evaluator result digests and accounting scope. Missing or inconsistent mapping, compared evidence or accounting remains held. A local hypothetical outcome carries no writer clearance. The configured cut is not proof of global source continuity or production authority.
+
+The receipt format uses a fresh SQLite store. Preserve stores from earlier prototypes and replay the retained approved manifests into a new one. There is no in-place upgrade of prior receipts.
 
 Historical capture starts closed. An explicitly enabled local historical fixture can run only under its own signed permission and pause state after all approved prospective frontiers are complete. Historical capture is rate-free and its scope is restricted to synthetic fixture namespaces. The sealed pilot stays closed. No accounting release follows historical capture.
 
 ## Deferred source preparation and reads
 
 `processDeferredPage(addressWithPermit, loadRecords, signal)` verifies the signed capacity permit and observes foreground permission before calling the loader. It allows one in-flight load per processor, relays cancellation or permit expiry, and observes current authority again before it hashes or writes a page. A contended SQLite sink yields without a synchronous lock wait. Reload the same source address with a fresh permit after a hold. The committed page and checkpoint still share one transaction.
+
+The same isolated process can reuse an opaque `prepareProcessingPage(records)` result after custody preparation. The worker still compares its digest and row count with the independently approved manifest. Cloned, deserialized and caller-manufactured handles are rejected. Budget custody preparation and every retained handle separately from worker activity inside a permit.
 
 Repository acquisition prepares C02/C07 and E01 evidence with immutable local Git objects and retained verification receipts. It supplies neither an award nor an accounting disposition.
 
@@ -45,6 +51,6 @@ Repository acquisition prepares C02/C07 and E01 evidence with immutable local Gi
 
 The worker's main path does not start Git or run Lean. Local acquisition can run the existing `tools/prooflen.py` metric. Only the exact prepared normalized event may match the independently supplied custody manifest. Evidence fitting a new scope or protocol remains pending until that protocol and its evidence source are validated.
 
-Pass the exact `outcome.decisions[0].valuation` and `.resultDigest` to the separately governed accounting review interface when a supported case derives them. Missing accounting evidence can leave E02 held with a hypothetical amount. Beneficiary mapping follows the signed evaluator contract. Subsequent accounting must independently bind the computation, verify scope and cross-writer exclusivity, and reconcile before publication. This branch supplies no issuance authority.
+The disposable integration harness separately exercises the shadow writer on the reviewed synthetic value. Operational accounting still requires its own effective authority, immutable decisions, an independent cross-writer fence and reconciliation before publication. [Receipt-native results and qualification decision](contribution-points/receipt-native.md)
 
 The prior 66-pair resource-contention failure and deferred qualification hold remain in force. The 5% throughput and 10% p95/p99 thresholds and 12-second recovery limit are unchanged. The bounded transaction and pause behavior is local correctness evidence. Production qualification still requires authorized capacity and representative operating conditions.
