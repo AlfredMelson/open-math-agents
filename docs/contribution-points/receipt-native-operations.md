@@ -40,6 +40,43 @@ The raw archived inputs below are independently hash-checked from the frozen Git
 | `docs/recognition-remediation/processing-corrected-measurements.json` | `2149a5b293ad1346c23bc7a89492a1a2af52fb271b297244fd5af934cdd46e91` |
 | `docs/recognition-final/deferred-measurements.json` | `f5f68f106cb4554a501510f58c04a06056d6ed97c53340d1061098101b7d0f22` |
 
+## Mixed retained-evidence diagnostic
+
+The bounded candidate was exercised against the exact runtime at `19dbd7e086e124c5b2361d6180eb40866cf73aeb`, using the extended diagnostic beside that runtime. Five repetitions of each input mix alternated which ran first. Every invocation used a fresh Node 22.23.5 process and disposable SQLite store on a macOS arm64 host under operating-system network denial. The OS filesystem cache was left intact.
+
+Each trial timed source acquisition from three retained public PRs (#19919, #25875 and #34263), including 640,005 bytes of pinned projection reads, exact Git witnesses, and existing lexical measurement. Git and Python child work is included in acquisition wall time. Reported RSS is for the main Node process. The 1,250-observation workload combines those three real observations with synthetic inputs. Real records preserve their pending values and original dispositions. Unique inputs contain 1,250 distinct facts. The reuse mix delivers the same synthetic E02 observation 157 times and stores 1,094 distinct facts. Two separate synthetic overlap scopes assert a stable one-pool duplicate disposition and a symmetric hold for competing benchmark contexts.
+
+| Stage | Unique median (range), ms | Reused median (range), ms |
+| --- | ---: | ---: |
+| Real retained source acquisition | 673.81 (654.34–769.03) | 659.10 (654.61–699.99) |
+| Custody preparation | 8.98 (8.77–9.39) | 9.38 (9.29–10.07) |
+| First durable page | 4.47 (4.46–5.64) | 4.70 (4.33–4.77) |
+| Fault injection withdrawal after page load | 0.053 (0.050–0.056) | 0.053 (0.051–0.054) |
+| SQLite writer lock yields | 0.197 (0.186–0.201) | 0.199 (0.193–0.207) |
+| Child exit before commit and checkpoint check | 29.64 (29.33–29.93) | 28.81 (28.65–30.48) |
+| Child exit immediately after commit and checkpoint check | 30.64 (29.34–31.74) | 28.72 (28.04–30.40) |
+| Reopen and replay committed but unacknowledged page | 0.728 (0.656–0.934) | 0.726 (0.694–0.848) |
+| Resume through backlog completion, including reopen and replay | 74.77 (74.18–89.13) | 46.55 (46.04–49.77) |
+| All strict reviews | 27.60 (27.33–28.47), 159 reviews | 1.24 (1.23–1.32), 3 reviews |
+| Sum of timed stages, counting reopen and fault recovery once | **851.77 (833.05–944.72)** | **781.19 (774.97–826.28)** |
+
+All ten trials reached the exact 1,250-observation checkpoint. The interrupted second page left position 17 before commit and position 33 after commit. Replay returned the 16 committed observations and appended none. The two overlap lookups each took at most 0.39 ms. Peak main-process RSS was at most 81.8 and 73.8 MiB respectively. The largest measured WAL immediately before close was 4,379,592 and 4,367,232 bytes. The final stores were at most 3,948,544 and 3,035,136 bytes. Git decompression of existing packed objects and process launches are included. Upstream transfers, external archive expansion, SQL journal/publication work, fixture construction, process startup and independent foreground processing are outside the timed sum. Acquisition accounted for most of this workload’s measured wall time. Reuse improved downstream work, but the two mixes use the same three retained real observations. These timings do not estimate project-wide throughput.
+
+The [ten mixed samples](receipt-native-pipeline-measurements.jsonl#L46) have SHA-256 `0b24648f30abba427cc61ac4ceb7718a60c0cbc5fbccdc2d89db505046d11906`. A separate five-run diagnostic on the opt-in A282504 complete-proof acquisition before the final fast-reject reorder took 303 ms median end to end, including 75 ms for the complete-proof-specific step. That path is outside the mixed diagnostic above.
+
+To reproduce, use the existing retained checkout and repository-first projection directory, then run each mode through the same sandbox:
+
+```sh
+export LTS_RETAINED_GIT=/path/to/retained/open-math-agents
+export LTS_RETAINED_REPOSITORY_EVIDENCE=/path/to/docs/recognition-repository-first
+sandbox-exec -p '(version 1) (allow default) (deny network*)' \
+  node scripts/recognition-integration/measure-deferred.mjs --strict-review --retained
+sandbox-exec -p '(version 1) (allow default) (deny network*)' \
+  node scripts/recognition-integration/measure-deferred.mjs --strict-review --retained --reuse
+```
+
+The measured host exposed the same filesystem device for scratch source and sink. No independent foreground overlap observer, authorized CPU/RSS/I/O and connection isolation, or existing capacity grant covers the qualifying workload. The exact local replay and sub-second timed runs establish useful recovery progress under fixture conditions. AC-02 still requires all six frozen profiles, 11 valid pairs per profile, the original throughput and tail margins, and the independent surprise-overlap screen. Running a third contested shared-host comparison would not address its missing controls.
+
 ## Historical backlog and custody
 
 The sealed cohort has 20 publications and ten selected observations across nine dossiers, with 12 manifest pins including supporting context. It remains rate-free and closed for intake. The current isolated historical fixture permission supplies no authority to read other material, advance an effective historical watermark, adjudicate or settle actual work. [Sealed scope and preflight](../recognition-historical-preflight.md)
@@ -69,7 +106,7 @@ Finite invocations are plausible against already-retained, read-only inputs and 
 
 Earlier readback found GitHub-hosted workflow execution and an optional durable publisher inside the merger job. Upstream repo and org self-hosted inventory reads were denied. The accessible fork showed no registered self-hosted runner, and provider dashboards required sign-in. These are historical observations from `c5c1fc280:docs/recognition-repository-first/infrastructure.md`. No authority establishes spare existing quota, no-cost execution, isolated test roles, bounded external egress, storage headroom, durable backups/restore, or an owner-operated capacity controller. Existing merger reserve, Cloudflare and database allocations remain incumbent resources. No current hosted resources were requested or probed.
 
-**Decision.** Keep hosted processing on hold. Reconsider an isolated qualification only after the local comparison demonstrates material total work elimination with correct cut/replay semantics and bounds outside and inside the permit, and after owners document an existing spend-neutral reservation, custody and withdrawal authority, all resource ceilings, and a separately gated history budget that can beat retention deadlines. Run the exact frozen foreground protocol only within that approved scope. Historical intake, publication and cross-writer issuance clearance remain separate gates. [Release dependencies](integrated-review.md#updated-acceptance-readback)
+**Decision.** Keep hosted processing on hold. Reconsider an isolated qualification only after the local comparison demonstrates material total work elimination with correct cut/replay semantics and bounds outside and inside the permit, and after owners document an existing spend-neutral reservation, custody and withdrawal authority, all resource ceilings, and a separately gated history budget that can beat retention deadlines. Run the exact frozen foreground protocol only within that approved scope. Historical intake, publication and cross-writer issuance clearance remain separate gates. [Release dependencies](acceptance.md)
 
 ## Independent cut and replay review
 
