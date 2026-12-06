@@ -160,6 +160,85 @@ class ShadowAccounting(unittest.TestCase):
         self.assertEqual(self.pub.apply("fixture:competing")["status"], "competing_valuations")
         self.assertEqual(self.db.psql("-c", f"select count(*) from {shadow.WRITER}.movements"), "0")
 
+    def test_expired_unsettled_authorization_allows_fresh_opening(self):
+        self.record("conflict")
+        self.authorize("conflict", "fixture:expired-slot", deadline="2001-01-01T00:00:00Z")
+        self.assertEqual(self.pub.apply("fixture:expired-slot")["status"], "authorization_stale")
+        movement = self.move("initial", "fixture:fresh-opening")
+        self.projection(1)
+        self.assertEqual(self.leaderboard()["items"], [{"beneficiary_id": "fixture:a", "amount_minor": 300}])
+        self.assertEqual(self.db.psql("-c", f"select count(*) from {shadow.WRITER}.authorizations"), "2")
+        self.authorize("conflict", "fixture:old-slot-new-authority")
+        self.assertEqual(self.pub.apply("fixture:old-slot-new-authority")["status"], "movement_conflict")
+        self.assertEqual(self.pub.apply("fixture:fresh-opening")["movementDigest"], movement)
+
+    def test_revoked_unsettled_authorization_allows_fresh_correction(self):
+        opening = self.move("initial", "fixture:opening")
+        self.projection(1)
+        self.record("conflict", opening)
+        self.authorize("conflict", "fixture:revoked-slot", predecessor=opening)
+        self.record("correction", opening)
+        self.authorize("correction", "fixture:fresh-correction", predecessor=opening)
+        self.assertEqual(self.pub.apply("fixture:fresh-correction")["status"], "competing_valuations")
+        self.db.call("lts_recognition_shadow_custodian", "lts_recognition_shadow_control", "revoke_authorization",
+                     ("fixture:revoked-slot", digest("withdrawn accounting evidence")))
+        self.assertEqual(self.pub.apply("fixture:fresh-correction")["status"], "hypothetical_recorded")
+        self.projection(1)
+        shares = {row["beneficiary_id"]: row["amount_minor"] for row in self.leaderboard()["items"]}
+        self.assertEqual(shares, {"fixture:a": 334, "fixture:b": 333, "fixture:c": 333})
+        self.assertEqual(self.pub.previous["member_count"], 2)
+        historical = self.db.psql("-c", f"select payload from {shadow.WRITER}.valuations "
+                                  f"where digest={Q(self.cases['conflict']['resultDigest'])}")
+        self.assertEqual(historical, self.cases["conflict"]["payload"])
+        self.assertEqual(self.pub.apply("fixture:opening")["movementDigest"], opening)
+
+    def test_expired_overlap_or_unresolved_authorization_still_holds(self):
+        self.record("conflict")
+        self.record("initial")
+        self.authorize("initial", "fixture:evaluated")
+        for idx, (coverage, overlap) in enumerate((("complete", "equivalent"), ("incomplete", "unknown"))):
+            with self.subTest(coverage=coverage, overlap=overlap):
+                self.authorize("conflict", f"fixture:older-{idx}", coverage, overlap,
+                               deadline="2001-01-01T00:00:00Z")
+                self.assertEqual(self.pub.apply("fixture:evaluated")["status"], "competing_valuations")
+        self.assertEqual(self.db.psql("-c", f"select count(*) from {shadow.WRITER}.movements"), "0")
+
+    def test_fresh_competing_authorization_is_serialized_with_apply(self):
+        self.record("conflict")
+        self.authorize("conflict", "fixture:expired-slot", deadline="2001-01-01T00:00:00Z")
+        self.record("initial")
+        self.authorize("initial", "fixture:serialized-apply")
+        challenger = self.cases["conflict"]
+        locker = subprocess.Popen([self.db.binary / "psql", "-XqAt", "-h", self.db.path, "-U", shadow.OWNER,
+            "-d", shadow.DATABASE, "-v", "ON_ERROR_STOP=1"], env=shadow.TOOLS, stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            locker.stdin.write(f"begin; set local {shadow.WRITER}.mode='shadow'; "
+                               f"set local role {shadow.WRITER}_accounting; "
+                               f"select {shadow.WRITER}.authorize_shadow('fixture:competing-now',"
+                               f"{Q(challenger['resultDigest'])},{Q(challenger['accountingDigest'])},"
+                               f"'complete','clear',null,{Q(AUTHORIZE_UNTIL)});\n")
+            locker.stdin.flush()
+            self.assertEqual(json.loads(locker.stdout.readline())["status"], "authorization_recorded")
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                applying = pool.submit(self.pub.apply, "fixture:serialized-apply")
+                try:
+                    deadline = time.monotonic() + 2
+                    while time.monotonic() < deadline:
+                        if self.db.psql("-c", "select exists(select from pg_stat_activity where wait_event='advisory' "
+                                        "and query like '%apply_shadow%fixture:serialized-apply%')") == "t":
+                            break
+                        time.sleep(.025)
+                    else:
+                        self.fail("Runner did not wait for the concurrent canonical authorization")
+                finally:
+                    locker.stdin.write("commit;\n")
+                    locker.stdin.flush()
+                self.assertEqual(applying.result(timeout=3)["status"], "competing_valuations")
+        finally:
+            locker.communicate("\\q\n", timeout=3)
+        self.assertEqual(self.db.psql("-c", f"select count(*) from {shadow.WRITER}.movements"), "0")
+
     def test_existing_legacy_pool_and_concurrent_exact_replay(self):
         self.db.psql("-c", """
             insert into contribution_points_v1.events(id, work_id, basis, kind, command, acknowledgment)

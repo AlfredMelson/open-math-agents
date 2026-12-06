@@ -31,6 +31,7 @@ MIGRATIONS = (
     "033_recognition_publication_snapshots_trc1.sql",
     "034_recognition_incremental_publication_shadow.sql",
     "035_recognition_shadow_release_recheck.sql",
+    "037_recognition_unsettled_authorization_recovery.sql",
 )
 
 
