@@ -1,0 +1,29 @@
+{
+  "base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "earned": false,
+  "files": {
+    "README.md": "c156869505915fec8c016b2b779b03088820aa1ce92f2d246a5bf0df3a828fee",
+    "additions/lib/recognition/expansion/marginal-public-read.ts": "ae4ba205b9a5113dfd80d2b4eea5cdcaf95ae7c379d4487d4be8c3821f0c2067",
+    "additions/lib/recognition/expansion/overlap-priority.mjs": "540e4beab7aeca31bfccf34b502852befa5a311483fd7573d1508fe40f2bfc24",
+    "additions/scripts/recognition-expansion/overlap_reconcile.py": "f06ba031e38cd22266d3a6df4a3e733bf0b20956e4c73916ea5f22c7ce2662f7",
+    "additions/supabase/pending-review/051_recognition_overlapping_cuts_shadow.sql": "9ca421383d87b3a45cd966849ea6e5c8bbae828eb7ee8eae6d17e81fe9194af6",
+    "additions/supabase/pending-review/052_recognition_marginal_native_shadow.sql": "ee92d46ab59189a4de523480c45b9c6e8662055b579d1e15f90b3e4d28f154ba",
+    "additions/tests/fixtures/recognition-overlap-expansion.mjs": "348973fe938ee1df17dcdc546bd1f7eb5a4761d3e8f9981184afb178f95a75f4",
+    "additions/tests/fixtures/recognition-overlap-priority-fixture.mjs": "b9a641740497e978d5b4572980f9457ce6e950e036b5d9fab74b450fa09c91ad",
+    "additions/tests/recognition-marginal-public-read.test.mjs": "0226d929bd9bd589f4d802646eb1c3e423d6fd10b79ba2eb769955bd5690e033",
+    "additions/tests/recognition-overlap-priority.test.mjs": "11f49132a0e06b9d4aecef9e7547484322ffdd3e62b02e0cc1c2d4b385fa13a1",
+    "additions/tests/test_recognition_overlap_postgres.py": "eba3b582e717aac88142a94b2bb8036e2376b2c557a091bb080c0a7f3c2c0d15",
+    "additions/tests/test_recognition_overlap_reference.py": "446d728ae6b8fb389fadb4176d44b8edf35aed8211c9c89790f3b6f1260cbfa8",
+    "continuous-v3.zip": "1901ead2ff7982b51d23c358f48088092e0da0a6bae5d73d1b9269dc79b5b96f",
+    "evidence/baseline-node.log": "ca4fdf97f1f170a71573808b22c186ffc91065e0dcb705c656347f62f462cd30",
+    "evidence/baseline-reference.log": "d6049bfb7b3dcd982294f4904360a50353443abcc9198edf5eaa6abc09715a3f",
+    "evidence/baseline-rotation-reference.log": "6e8abbafea3375b386c56229d6acbd001baa1a397a161cd50262058319d19c9d",
+    "evidence/mixed-budget-after.log": "ba47facf22c8cfbc1ee2f7c71cac1faa469567b7d9a58376acb285b4bc6a03c7",
+    "evidence/mixed-budget-before.log": "8fba773b26d6a1ccddb50238a25702c7d93a1218116191c4f66a724f031277f8",
+    "evidence/overlap-node.log": "d06e61a2a82d933bf18b7a5cd6874a882637689b3e85e4c0dea39564d4f39e22",
+    "evidence/overlap-reference.log": "40a6769b7337aa9a8aaa145d2b4aa455aedb1788ab1f24684e03f81168fb6ba9",
+    "prepare_overlap_native.py": "f88fc935b530b8d1de60e9151ff86cac34e048640522be85577cf3deb95e92a7",
+    "run_uninterrupted.py": "c356bedae006647b804f3fc1c9a722c486745d28037855792e27791d1fed3e83"
+  },
+  "mode": "synthetic-shadow-only"
+}

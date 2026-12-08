@@ -1,0 +1,17 @@
+{
+  "base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "files": {
+    "README.md": "2fcbba6cb1858461ef3fd3ed00f927a9b28b0c6d8ee71b8b69931e777c2776f1",
+    "additions/scripts/recognition-expansion/e01_atomic_reconcile.py": "75b472beaa84dabfc0ab21c94077e745e991d8e21a143b1fd7f74701ecb54c51",
+    "additions/supabase/pending-review/061_recognition_e01_atomic_replay_shadow.sql": "037d38c042ae34051e204cc4b483881d6c2ad7a7036315689e24133d8d729b15",
+    "additions/tests/test_recognition_e01_atomic_postgres.py": "634fdc6b62d811d322c35dc710074063f38a7347e08bb2d03bd3f7431c4ce18e",
+    "additions/tests/test_recognition_e01_atomic_reference.py": "9bb9eea82d7de8ae216d4664642df6987758476d4bf942b77a218e898fe02b66",
+    "admission-baseline.zip": "6f3409de2c4ffbeb5d1cea16a4f6d90c78f1f6b193ad77dee69a959f936cf49a",
+    "evidence/aliased-verify.log": "0eb5f73e8e52799e7e516138fc585041f17e25924cb7646c78d141abb05fd2a6",
+    "evidence/atomic-reference.log": "08fcccb98abf8fe8c03916e11275c5e3b75805d54c8ff3a42c2cbf546b1eea14",
+    "evidence/nested-verify.log": "0eb5f73e8e52799e7e516138fc585041f17e25924cb7646c78d141abb05fd2a6",
+    "evidence/runner-regression.log": "056040d2f129dfd0926daebba4b524781286ce600c83bbd34d76dbe0db36288c",
+    "evidence/tamper.log": "00034b87f56e77cb9767036b882e46b4cb83b4d186d69e14b2ab599bd030f05d",
+    "run_e01_atomic_replay.py": "e326b2d57f5843a4e6d14d9bc6833fdc60781b68b1bfb84a8f78ce4ce7184c22"
+  }
+}

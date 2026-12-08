@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';import test from 'node:test';
+import { marginalFixture } from './fixtures/recognition-marginal-journal-fixture.mjs';
+import { prepareMarginalJournal } from '../lib/recognition/expansion/marginal-shortening-journal.mjs';
+const plan=(ls,opt)=>{const r=marginalFixture(ls,opt).result;assert.equal(r.status,'prepared-marginal-shadow-cut',r.reason);return JSON.parse(r.wire);};
+const held=r=>assert.equal(r.status,'held');
+test('successive genuine improvements receive 3 then 7 points, not two fixed bands',()=>{const p=plan([800,600]);assert.deepEqual(p.rows.map(r=>r.marginalMinor),[300,700]);assert.equal(p.totalMarginalMinor,1000);assert.ok(p.rows.every(r=>r.valuation.allocations.reduce((s,a)=>s+a.minor,0)===r.marginalMinor));assert.equal(p.rows[0].selection.actorId,'github:101');});
+test('single 40 percent reduction earns exactly same total as split improvements',()=>{assert.equal(plan([600]).totalMarginalMinor,plan([800,600]).totalMarginalMinor);});
+test('lengthening then re-shortening does not reset low-water mark',()=>{const p=plan([800,900,800,600]);assert.deepEqual(p.rows.map(r=>r.marginalMinor),[300,0,0,700]);assert.equal(p.rows[1].valuation,null);});
+test('prior unawarded low-water mark is not retroactively re-awarded',()=>{assert.equal(plan([600],{prior:800}).totalMarginalMinor,700);});
+test('small improvements cross cumulative milestones only once',()=>{assert.deepEqual(plan([980,960,940,850]).rows.map(r=>r.marginalMinor),[0,0,50,250]);});
+test('uncalibrated Exceptional stays held; calibrated fixture permits no fixed policy ceiling',()=>{held(marginalFixture([100]).result);const p=plan([100],{rate:10});assert.equal(p.totalMarginalMinor,3010);});
+test('missing or forged ownership evidence is held',()=>{held(marginalFixture([800],{mutate:p=>p.ownership=[]}).result);held(marginalFixture([800],{mutate:p=>p.ownership[0].body.beneficiaries=['github:999']}).result);});
+test('ownership receipt cannot be swapped between two effects',()=>{held(marginalFixture([800,600],{mutate:(p,{owner})=>{p.ownership[0]=owner({...p.ownership[0].body,selectionDigest:p.ownership[1].body.selectionDigest});}}).result);});
+test('duplicate owners or zero positive allocations are not accepted',()=>{held(marginalFixture([800],{beneficiaries:['github:101','github:101']}).result);});
+test('same signed inputs replay exactly; altered comparison is held',()=>{const w=marginalFixture();assert.deepEqual(prepareMarginalJournal(w.packet,w.config),w.result);w.packet.measurements[0].body.normalizedChars=1;held(prepareMarginalJournal(w.packet,w.config));});
+test('unified cut accepts exact marginal awards and retains zero-increment dispositions without pools',async()=>{const {marginalUnifiedFixture}=await import('./fixtures/recognition-marginal-journal-fixture.mjs');const w=await marginalUnifiedFixture([800,900,800,600],'a'.repeat(64));assert.equal(w.unified.status,'prepared-unified-shadow-cut',w.unified.reason);assert.equal(w.unified.entryCount,2);assert.equal(JSON.parse(w.unified.wire).marginalCutDigest,w.marginal.digest);});

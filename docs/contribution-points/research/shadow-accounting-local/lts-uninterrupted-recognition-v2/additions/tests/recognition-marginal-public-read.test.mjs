@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {isMarginalRecord,validMarginalRecord} from '../lib/recognition/expansion/marginal-public-read.ts';
+const pd='a'.repeat(64), ids=new Set(['github:101','github:202']),policies=new Map([[pd,'fixture-e01-marginal-v1']]);
+const record={id:'e01m:'+'b'.repeat(64),provenance:'synthetic',earned:false,status:'recognized',accounting:'disabled'};
+const value={ruleId:'e01-marginal-cumulative-v1',band:'marginal',policyRevision:'fixture-e01-marginal-v1',policyDigest:pd,amountMinor:700,allocations:[{contributorId:'github:101',amountMinor:350},{contributorId:'github:202',amountMinor:350}]};
+const valid=(r=record,v=value,category='E01',actors=ids,p=policies)=>validMarginalRecord(r,category,v,actors,p);
+test('seven point marginal record uses exact equal allocation',()=>{assert.equal(valid(),true);assert.ok(isMarginalRecord(record,null));});
+test('does not impose a fixed ordinary denomination',()=>{assert.equal(valid(record,{...value,amountMinor:701,allocations:[{contributorId:'github:101',amountMinor:351},{contributorId:'github:202',amountMinor:350}]}),true);});
+test('rejects earned or real or pending record',()=>{for(const r of [{...record,earned:true},{...record,provenance:'retained'},{...record,status:'pending'},{...record,accounting:'held'}])assert.equal(valid(r),false);});
+test('rejects another policy or category or ordinary band',()=>{assert.equal(valid(record,{...value,policyDigest:'c'.repeat(64)}),false);assert.equal(valid(record,value,'E02'),false);assert.equal(valid(record,{...value,band:'major'}),false);assert.equal(valid(record,null),false);});
+test('rejects reallocation, duplicate or omitted recipients',()=>{for(const a of [[{contributorId:'github:101',amountMinor:700}],value.allocations.toReversed(),[{contributorId:'github:101',amountMinor:349},{contributorId:'github:202',amountMinor:351}]])assert.equal(valid(record,{...value,allocations:a}),false);});
+test('rejects malformed or out of range amounts',()=>{for(const x of [0,-1,2.1,Number.MAX_SAFE_INTEGER+1,NaN])assert.equal(valid(record,{...value,amountMinor:x}),false);});

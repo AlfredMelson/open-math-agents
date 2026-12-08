@@ -1,0 +1,13 @@
+{
+  "base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "files": {
+    "README.md": "9f50e39c59aa41fde2a6a92fcf610f6c187ffe090d77d738a575353f4b44ad84",
+    "additions/scripts/recognition-expansion/ownership_native_staging.py": "83037784c2a8bd9981d82a8e6401b27ba72ee83dcd057aab092121db98b85788",
+    "additions/supabase/pending-review/058_recognition_ownership_native_staging.sql": "bbfddb3b0710ff4c43db743b641e81ae89567358c0d66e7b7677049324c6405a",
+    "additions/tests/test_recognition_ownership_native_staging_postgres.py": "d9ec25b2888598cf67e4919c231ee090d8e97aef1521c1ca1937db3c0d354e7a",
+    "additions/tests/test_recognition_ownership_native_staging_reference.py": "98d9e4b92016f3cc13228d88efee85f8bce4d5e713c322e2eeffdab11abcffe5",
+    "evidence/ownership-native-stage-reference.log": "c64ee7bde08527134dfe5748052d59eb058d87d3866686bb3814fd617a4e6027",
+    "private-read-v3-baseline.zip": "bd851f7d1c37336a4a77612e30abe2d6979b7436da9412a46c8c2f5dd3fac3c8",
+    "run_native_staging.py": "b00f69777edc334f3c01328577e6055b74e8f0f1d899b98c85a899a3edfbd12e"
+  }
+}

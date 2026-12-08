@@ -1,0 +1,12 @@
+{
+  "base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "files": {
+    "README.md": "c10432767284867482e0c3004dfb07a38b620c9e170b2dd992db180c63ad6eb8",
+    "additions/scripts/recognition-expansion/settlement_continuity.py": "cc17aa58c602e32f5e394f6d3b5b1d285864ed3853b053d9e2178dc0939241f9",
+    "additions/tests/test_recognition_all_family_settlement_postgres.py": "9f7aaa01afebcc1ac6b1f6565f3ffbb0d8ab45d8e693627188d5b9fc74caee64",
+    "additions/tests/test_recognition_settlement_continuity_reference.py": "3b18a56771c4fd4d08fd1a7c3aa4371ddd143ddd9fcfe427a1f0c7d3ab013817",
+    "browser-v2-baseline.zip": "085c52fb2e38160fbb21121cdd4f7ba535b0e9bf6bd8cd0ffdd18efc2228372a",
+    "evidence/settlement-reference.log": "e83ebf8d851d722879a6208e121aad7888b44ea9b8c63a9dff2f26d52643108e",
+    "run_settlement.py": "ed5473f74382e8b8ff3e5ca5c536972266195936e62c071e9fa52fbb9caa5cd4"
+  }
+}

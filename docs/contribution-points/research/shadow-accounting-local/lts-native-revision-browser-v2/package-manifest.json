@@ -1,0 +1,21 @@
+{
+  "base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "files": {
+    "README.md": "c59222976af0e2fc5c47c6b1e0d59faf6572ae979dd716440a0d71fb8d5de85d",
+    "additions/scripts/recognition-integration/revision_browser_control.py": "6173e2c2db00e1d36c8b06164b373a82ab9debfbafe7acd7f330e5f3b4d1ea50",
+    "additions/scripts/recognition-integration/revision_browser_service.py": "d13de25f0eb6addc210a403188039cd9dd678710a731ba66889c0fde84922a92",
+    "additions/tests/fixtures/recognition-revision-browser-checks.mjs": "65d87bbfa26f95cf0e280834404e1f19d97bcc2b7396fdb5448a5e0193287f99",
+    "additions/tests/recognition-revision-native.browser.test.mjs": "1e7f7fafeddf05bd721279b67af51385b31588763e43086b6d0353b738b05e4e",
+    "evidence/revision-browser-contract.log": "9705c96a84337b8c6f99066657e557021c07dc44f304a6b2ba7680ba8d52d7f0",
+    "evidence/revision-browser-control.log": "552dfb9016651589177395738c257ff16f7b1ea157a657a4a9df0ded6d29c72d",
+    "native-revision-baseline.zip": "039cdea7cebe183ab94aae3d2f8344224d6cbbc89ee2e992c12ccc03ae929f78",
+    "revision_browser_stage.py": "5aa3282b51642a4e5dd22fb59eca91a9cae899f37bbb835ee00daf9149a83553",
+    "run_revision_browser.py": "998277b9c69f03ca865678f22cbebdd57d570c048ac06b2c986bd1aa52f79d82",
+    "test_native_route_contract.mjs": "6fc4a55e2f27e0eaa03a9aa6fcebdef605efa8bb50e861f022033eb62bfaa987",
+    "test_revision_browser_contract.mjs": "6908e786a805a8fe82654cfc8c4c5b21c843c9b43814bd23f9c5ad180ad6f7fa",
+    "test_revision_browser_control.py": "54911808ce3796464799d30d9dfc12d928aaafec9aad20da89531378397fbcc1",
+    "testdata/frozen/route.ts": "2563a740d586e3ec9c23d3a076867e81585d2751c6e66e7718e2d2c73f3145da",
+    "testdata/frozen/selector.ts": "8098d05edfd03d8e5749fa40ad1eb6bb1a586971ff5afefa205c992a303fec3b",
+    "testdata/stages.json": "624f35714abcca1fbd24acbe9e174f1f724d5ecddd51a0371049afdf3ca51df0"
+  }
+}

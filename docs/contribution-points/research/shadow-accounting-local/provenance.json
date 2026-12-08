@@ -1,0 +1,1732 @@
+{
+  "manifest_entries_verified": 294,
+  "migrations": {
+    "045": {
+      "origin": "inherited from frozen Git base 7b89561ebeec8b0fd1d224c8a0363128371f9de8; Git blob d3e74c61367f2d9ccb5fb4dfb684c8e5a5c8efd9",
+      "review_path": "frozen-base/supabase/pending-review/045_recognition_general_mathematical_policy_shadow.sql",
+      "sha256": "c7e47bb8345eaaca426b57e12f7671c74c98bf1005a690d5391e4deab7423d7c"
+    },
+    "046": {
+      "origin": "lts-native-integration-v3/lts-recognition-journal-qualification.patch (new-file diff; SHA-256 verified against base manifest)",
+      "review_path": "lts-native-integration-v3/materialized-from-patch/supabase/pending-review/046_recognition_expansion_journal_shadow.sql",
+      "sha256": "ee737d9ef5fd47e3d26713f20eb8ed52f954fbf5de63ed081520bbf9d818ff6f"
+    },
+    "047": {
+      "origin": "lts-native-integration-v3/additions/supabase/pending-review/047_recognition_expansion_publication_shadow.sql",
+      "review_path": "lts-native-integration-v3/additions/supabase/pending-review/047_recognition_expansion_publication_shadow.sql",
+      "sha256": "371cc739b4c8b44510ffe0d369b463c096550a51d9c17b77ab669a780cbddc19"
+    },
+    "048": {
+      "origin": "lts-native-integration-v3/additions/supabase/pending-review/048_recognition_expansion_native_read_shadow.sql",
+      "review_path": "lts-native-integration-v3/additions/supabase/pending-review/048_recognition_expansion_native_read_shadow.sql",
+      "sha256": "7ca6a7c2894ea61725aa5b796db3aaa5aaa4e44afcaaa9eec38eb122a63d72b8"
+    },
+    "049": {
+      "origin": "lts-continuous-recognition-v3/additions/supabase/pending-review/049_recognition_unified_cut_shadow.sql",
+      "review_path": "lts-continuous-recognition-v3/additions/supabase/pending-review/049_recognition_unified_cut_shadow.sql",
+      "sha256": "162eb1e45e9d3297528d7681a2084477e16ab8d3493f17197b20b11d12428844"
+    },
+    "050": {
+      "origin": "lts-continuous-recognition-v3/additions/supabase/pending-review/050_recognition_rotating_cut_shadow.sql",
+      "review_path": "lts-continuous-recognition-v3/additions/supabase/pending-review/050_recognition_rotating_cut_shadow.sql",
+      "sha256": "8107b77ccf74ce249f90378e2e8e2362bbcf1e549d95502790c2f661b8c7d80b"
+    },
+    "051": {
+      "origin": "lts-uninterrupted-recognition-v2/additions/supabase/pending-review/051_recognition_overlapping_cuts_shadow.sql",
+      "review_path": "lts-uninterrupted-recognition-v2/additions/supabase/pending-review/051_recognition_overlapping_cuts_shadow.sql",
+      "sha256": "9ca421383d87b3a45cd966849ea6e5c8bbae828eb7ee8eae6d17e81fe9194af6"
+    },
+    "052": {
+      "origin": "lts-uninterrupted-recognition-v2/additions/supabase/pending-review/052_recognition_marginal_native_shadow.sql",
+      "review_path": "lts-uninterrupted-recognition-v2/additions/supabase/pending-review/052_recognition_marginal_native_shadow.sql",
+      "sha256": "ee92d46ab59189a4de523480c45b9c6e8662055b579d1e15f90b3e4d28f154ba"
+    },
+    "053": {
+      "origin": "lts-functional-integration-v2/additions/supabase/pending-review/053_recognition_protected_legacy_shadow.sql",
+      "review_path": "lts-functional-integration-v2/additions/supabase/pending-review/053_recognition_protected_legacy_shadow.sql",
+      "sha256": "7c627b0311c39bc770b14377ece73c75bed60b542303449fc69a583cc82e094c"
+    },
+    "054": {
+      "origin": "lts-complete-accounting/additions/supabase/pending-review/054_recognition_expansion_revisions_shadow.sql",
+      "review_path": "lts-complete-accounting/additions/supabase/pending-review/054_recognition_expansion_revisions_shadow.sql",
+      "sha256": "5a618fc92f78423a159554fd6afb0e78815d2e257ccfe5d38a9ec245801a4190"
+    },
+    "055": {
+      "origin": "lts-native-revision-publication-v2/additions/supabase/pending-review/055_recognition_revision_publication_shadow.sql",
+      "review_path": "lts-native-revision-publication-v2/additions/supabase/pending-review/055_recognition_revision_publication_shadow.sql",
+      "sha256": "5f116faf28b0b41fb83dd32d4839131a2470bb8e08e2ea0f7f1b488c4b155b8f"
+    },
+    "056": {
+      "origin": "lts-all-family-ownership-writer-v2/additions/supabase/pending-review/056_recognition_ownership_revisions_shadow.sql",
+      "review_path": "lts-all-family-ownership-writer-v2/additions/supabase/pending-review/056_recognition_ownership_revisions_shadow.sql",
+      "sha256": "680a186aa913d36ca3de3f073b93a460954b61073fee266e7f47c8cfffacfd9f"
+    },
+    "057": {
+      "origin": "lts-all-family-correction-read-v3/additions/supabase/pending-review/057_recognition_ownership_read_rehearsal.sql",
+      "review_path": "lts-all-family-correction-read-v3/additions/supabase/pending-review/057_recognition_ownership_read_rehearsal.sql",
+      "sha256": "318b0935944e43f1b8ecd9e5c730810f9d318071a68fa8a98b66f944f60ac6f4"
+    },
+    "058": {
+      "origin": "lts-all-family-native-staging/additions/supabase/pending-review/058_recognition_ownership_native_staging.sql",
+      "review_path": "lts-all-family-native-staging/additions/supabase/pending-review/058_recognition_ownership_native_staging.sql",
+      "sha256": "bbfddb3b0710ff4c43db743b641e81ae89567358c0d66e7b7677049324c6405a"
+    },
+    "059": {
+      "origin": "lts-all-family-native-release-v2/additions/supabase/pending-review/059_recognition_ownership_native_release.sql",
+      "review_path": "lts-all-family-native-release-v2/additions/supabase/pending-review/059_recognition_ownership_native_release.sql",
+      "sha256": "80e7a799b74ced6dd797793dfeaa8c2ddb9f74b34983e26a82095b5991a12a7d"
+    },
+    "060": {
+      "origin": "lts-e01-replay-admission/additions/supabase/pending-review/060_recognition_e01_replay_admission_shadow.sql",
+      "review_path": "lts-e01-replay-admission/additions/supabase/pending-review/060_recognition_e01_replay_admission_shadow.sql",
+      "sha256": "5398e4299d66aa2d3ea7cb6aa07485b0ab57f7d61ead1c2b0168f4f08f50d134"
+    },
+    "061": {
+      "origin": "lts-e01-atomic-replay/additions/supabase/pending-review/061_recognition_e01_atomic_replay_shadow.sql",
+      "review_path": "lts-e01-atomic-replay/additions/supabase/pending-review/061_recognition_e01_atomic_replay_shadow.sql",
+      "sha256": "037d38c042ae34051e204cc4b483881d6c2ad7a7036315689e24133d8d729b15"
+    },
+    "062": {
+      "origin": "lts-e01-replay-read-v2/additions/supabase/pending-review/062_recognition_e01_replay_read_rehearsal.sql",
+      "review_path": "lts-e01-replay-read-v2/additions/supabase/pending-review/062_recognition_e01_replay_read_rehearsal.sql",
+      "sha256": "084f8fc2bbea4a5209e8a7102f10dce4a6d8dbd091ea6868201206758652e607"
+    }
+  },
+  "omitted": [
+    [
+      "lts-e01-replay-read-v2",
+      "atomic-baseline.zip",
+      "1e94d6a0371233108714ca9f453cb3e634e327dacbcb9c1bbcf2fe804631c822",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-e01-atomic-replay",
+      "admission-baseline.zip",
+      "6f3409de2c4ffbeb5d1cea16a4f6d90c78f1f6b193ad77dee69a959f936cf49a",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-e01-replay-admission",
+      "evidence/aliased-verify.log",
+      "d9dc67cbd291940a96d65cc094c4de22a079d32b28fd1d856431ddcb9dd7a010",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-replay-admission",
+      "evidence/attestations.log",
+      "124bf821b550b966ce02945724cc2ba91fc1d65618f867931ba479cddca63bd3",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-replay-admission",
+      "evidence/nested-verify.log",
+      "d9dc67cbd291940a96d65cc094c4de22a079d32b28fd1d856431ddcb9dd7a010",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-replay-admission",
+      "evidence/reference.log",
+      "8213591c7d0540a7af51034119d98d1a33f29bfb940a3e38ab74dfc8ddb00a03",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-replay-admission",
+      "evidence/runner-dispatch.log",
+      "cf0a7ea6b6e1f5dfb380a11697ac58b981bb051e197168eaf482b1d27525acbc",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-replay-admission",
+      "evidence/tamper.log",
+      "9b4aafba4f2feb1800058610881bdd3939c2cccb90f077bf0aa18f9c445a635b",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-replay-admission",
+      "ownership-browser-baseline.zip",
+      "fe2defb435bb94498534ff0ab2f1a751eccaf331fe42627d0de325028c1b4f2c",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-all-family-ownership-browser",
+      "evidence/contract.log",
+      "d875e6d2db2d96a95a8b69fb9e9c03740ee3e4e8035513a53561e452cc75b125",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-ownership-browser",
+      "evidence/control.log",
+      "6e6c049e27761dced9775c3df3ef112ca29385f81c15058d8106d0f11cfecc68",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-ownership-browser",
+      "evidence/nested-verify.log",
+      "40b50f143b9a60ca90f217f2faac4d1005583567b172107c089752b5448746ca",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-ownership-browser",
+      "evidence/runner-dispatch.log",
+      "71ceb27483caeb9b7e8123474ec81d4d06181b1e40dfc6287fca44334545d42f",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-ownership-browser",
+      "native-release-v2-baseline.zip",
+      "3666601fffbd5b446634cb8376c0947908237380ec12512cde7a58b8e971837b",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-all-family-native-release-v2",
+      "evidence/release-model.log",
+      "c7bf416072c6171471fb55210107ee08a067f963c611592c8f42c68df0b5b96c",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-native-release-v2",
+      "evidence/release-reference-v2.log",
+      "556e6684fa7b54bfa1cb52b86c6f37850e68c69c23337d06046882e9e306afc0",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-native-release-v2",
+      "evidence/release-reference.log",
+      "556e6684fa7b54bfa1cb52b86c6f37850e68c69c23337d06046882e9e306afc0",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-native-release-v2",
+      "evidence/runner-dispatch-v2.log",
+      "13a710f6d75a69f85ac0c11d48db1fe29be096c9b3f95b1af7b0864b165a1df5",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-native-release-v2",
+      "native-staging-baseline.zip",
+      "6d1722e05199a0690b63b8a81669c1498a390f3635d1fa7e1e8abae2d14fa60d",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-all-family-native-staging",
+      "evidence/ownership-native-stage-reference.log",
+      "c64ee7bde08527134dfe5748052d59eb058d87d3866686bb3814fd617a4e6027",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-native-staging",
+      "private-read-v3-baseline.zip",
+      "bd851f7d1c37336a4a77612e30abe2d6979b7436da9412a46c8c2f5dd3fac3c8",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-all-family-correction-read-v3",
+      "evidence/ownership-read-reference.log",
+      "dd42224fb4554d2beabb303d0f5e43981115c7f002fa6fc69bdc32bb31ab9f0f",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-correction-read-v3",
+      "ownership-writer-v2-baseline.zip",
+      "a1da47b1371d13ea939f61aa65f482d2f93feb8997dd754f52b73a54918c4ec5",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-all-family-ownership-writer-v2",
+      "evidence/ownership-writer-reference.log",
+      "a7edf122b18d766201c46a1a551cfc272d20fa947505c4c9f03b053eb7b4f295",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-ownership-writer-v2",
+      "preflight-baseline.zip",
+      "cb0bd43ac0607face7f8984fce6aaa781c17a8053b6814e6be3a413c95722886",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-all-family-correction-preflight",
+      "evidence/ownership-node.log",
+      "fe86e40a179c6ae83b20aa157ac1525cbab3ebd1737fb5a353d5c0f6986ca5a0",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-correction-preflight",
+      "evidence/ownership-reference.log",
+      "65d802918504bd2a68f9b38193e2025b94e01a3c8b5185b84ec6670ef2f39cfb",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-correction-preflight",
+      "settlement-baseline.zip",
+      "ec5efb224765e4e79a7cf55462aa579e1297018a2e22ad917f6d9660c5efdc89",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-all-family-settlement",
+      "browser-v2-baseline.zip",
+      "085c52fb2e38160fbb21121cdd4f7ba535b0e9bf6bd8cd0ffdd18efc2228372a",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-native-revision-browser-v2",
+      "evidence/revision-browser-contract.log",
+      "9705c96a84337b8c6f99066657e557021c07dc44f304a6b2ba7680ba8d52d7f0",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-revision-browser-v2",
+      "evidence/revision-browser-control.log",
+      "552dfb9016651589177395738c257ff16f7b1ea157a657a4a9df0ded6d29c72d",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-revision-browser-v2",
+      "native-revision-baseline.zip",
+      "039cdea7cebe183ab94aae3d2f8344224d6cbbc89ee2e992c12ccc03ae929f78",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-native-revision-publication-v2",
+      "complete-accounting-baseline.zip",
+      "2b6cae85781325b77985003bf6202fa7beeded4e996a7fc3e67528daceecf4cb",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-complete-accounting",
+      "evidence/baseline-legacy_bridge-reference.log",
+      "63e49a4c7b6a6d3c2c7288410c067a70f32257b98b22241816541449350074ec",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-complete-accounting",
+      "evidence/baseline-node.log",
+      "81bda9f9491aa76b0ae28e2b936aedaffa3d6e3f75f718e815ed340e1683f689",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-complete-accounting",
+      "evidence/baseline-overlap-node.log",
+      "6835abc0b64e0876e3e5c8dfa40487df5f9cd64a1d5dd15d4b1950bd235f3780",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-complete-accounting",
+      "evidence/baseline-overlap-reference.log",
+      "b3ea9d53bdaa4d81e31b6ecdd0b531970f53fa932f6e533853a54051be79083c",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-complete-accounting",
+      "evidence/baseline-rotating-reference.log",
+      "74340417637066ac996a2dc823fd27e28303129cd2e90e8eb4a030df2613b60a",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-complete-accounting",
+      "evidence/baseline-unified-reference.log",
+      "d26553384e5726971853adf348030cf8d3be88c26c1d2b46a5cc074d49153e94",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-complete-accounting",
+      "evidence/combined-new-node.log",
+      "42fc7df1e3aa28445c86bbb65d1c9842c00170c30f52e402af986699fb721c04",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-complete-accounting",
+      "evidence/revision-node.log",
+      "c42f38fc506d7b39aa59a64276ec289c147f4606ba48bdde84d88ae429242365",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-complete-accounting",
+      "evidence/revision-reference.log",
+      "8281d4c96aa523ff4ab3d962620986b643e39ca16f7f2fc2eaf30b5ea2bd6610",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-complete-accounting",
+      "evidence/universal-node.log",
+      "7a63a9e4ab5bebab543a40e41753e7db8066c1dd8175f07d0e8e8bddfd8f22ec",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-complete-accounting",
+      "functional-v2-baseline.zip",
+      "7956ed4306af37d0143578f9877c675de9bc6ea695ab2cccad5049abb9c1a92b",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-functional-integration-v2",
+      "continuous-native-baseline.zip",
+      "f8d661dcf5c1ef13761b010010800475bb4e2894afc9204b054abea0bab8bdda",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-continuous-native-browser",
+      "evidence/baseline-node-rerun.log",
+      "f563a8e075e1f7aaa3be9487ed1eba5f6c868c25fd98a977234d28e5c280b38d",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-native-browser",
+      "evidence/baseline-overlap-node-rerun.log",
+      "f348cc440746bfda62e78d935ad6c2b373ba414238830f348b19a1a5495593c5",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-native-browser",
+      "evidence/baseline-overlap-reference-rerun.log",
+      "a8da2e9074ac15e0e09c9199b7776dbd2cf510ed0401b594c97015d0512b7473",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-native-browser",
+      "evidence/baseline-reference-rerun.log",
+      "f2ee6d128ff8dfd1c5db581edd8fb550556aab4dab4b088d1d88294a1cd754ec",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-native-browser",
+      "evidence/baseline-rotation-rerun.log",
+      "dee4b22188614e673875528cb62b85bbcc92804bd0bba054618cf2393894664b",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-native-browser",
+      "evidence/browser-contract.log",
+      "671718affce2626a84b50fa2eca5ab4a935a21a97ec128df615cab7c34f3341d",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-native-browser",
+      "evidence/browser-control.log",
+      "a2649423800d923ea53d20d4331bef20db5a89a5e89c2c779c3276fa753949cb",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-native-browser",
+      "evidence/chromium-dom.log",
+      "2627f7698dc6ce78eb61a600102202cde5226f2f847bfbb30933956f8612c22e",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-native-browser",
+      "uninterrupted-v2.zip",
+      "dec580770654ba6e1e069bcbac291a9337f44c6b52e0d713d84aa3133654a9e1",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-uninterrupted-recognition-v2",
+      "continuous-v3.zip",
+      "1901ead2ff7982b51d23c358f48088092e0da0a6bae5d73d1b9269dc79b5b96f",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-continuous-recognition-v3",
+      "evidence/continuous-node.log",
+      "aafdffc0ecf6a626d256a110951a9fe83ee4ad690543a1ebaf38c2add77bfc9e",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-recognition-v3",
+      "evidence/continuous-reference-baseline.log",
+      "f44788a30903bd080a76e217e80b8a83de619814035ea55cb040d6577d3900b7",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-recognition-v3",
+      "evidence/continuous-reference.log",
+      "cf89c1af4e744b64c7661ec3dead6ab4f3df431a80452c6a607744a2cc54f093",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-recognition-v3",
+      "evidence/mixed-wire-v2-reproduction.log",
+      "be6cadf856d0d98f656f075e7cb4dfe96f13dd1d3b3cebed7aa3f2c285ccce84",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-recognition-v3",
+      "evidence/mixed-wire-v3-review.txt",
+      "6a9e4976b658a23c63d0d9075a3d07907a7b53c007bdc01e2ab7d5d12b080933",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-recognition-v3",
+      "evidence/node.log",
+      "dfdb88c95b79d03fb2e8fcbee82240772b4d42bd898568b8200d5feba8e85eaf",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-recognition-v3",
+      "evidence/reference.log",
+      "fe61ac5a968d957b89a5451fd2142116430c408062ab10c15fe4ce6b2706634c",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-recognition-v3",
+      "evidence/rotation-v2-name-resolution-review.txt",
+      "16b813c08dd8626b8e8cb7c08840359af76d802cb5a74f037636390f7eedaa47",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-recognition-v3",
+      "evidence/sql-name-resolution-review.txt",
+      "8c6c8292495ee26d65544eea40509ac02f226b5d30414ecefc76a1567dd22b19",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-continuous-recognition-v3",
+      "frozen-v3.zip",
+      "7f1f76db5d1538fbca249863d32664f1c08054ebf505fccc70ae00feb84dfd34",
+      "verified and unwrapped; original ZIP is not duplicated"
+    ],
+    [
+      "lts-native-integration-v3",
+      "evidence/browser-control-fixture-tests.log",
+      "f1203a161d84b769ea05f9397aa558316364f5273885e1dde2f2de708b394d17",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-integration-v3",
+      "evidence/browser-loopback-blocked.log",
+      "bea15a50c2ab36712c6dfb8045582108c074649c8843be8b0fb2c48c7b5ff4d9",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-integration-v3",
+      "evidence/mixed-reference.log",
+      "f0e8d5e18ad5657346e32e1dc6dca7ac95493009e6f9267a1cd88c55f823a26e",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-integration-v3",
+      "evidence/native-read-contract.log",
+      "172d9027d32c6af53baef2396c144736151248831780ef06f84115812cbb4ca0",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-integration-v3",
+      "evidence/node-regressions.log",
+      "555fd9f76398b1be2dbea779892b464b60c47942304a6af79b3d95c6b7223af0",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-integration-v3",
+      "evidence/reference-regressions.log",
+      "a9cd55f378c4780114b47833f1b8f2ef51183256fcbb8b28d5c798837b6a7737",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-integration-v3",
+      "evidence/submission-priority.log",
+      "fec847a7e0e875bccb47586586ba795dd6e6786efb40bc8bcebf397f4a24f55a",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-integration-v3",
+      "evidence/withdrawal-controller-tests.log",
+      "4e2119c68d7d220a8d9bcfc120e66ddb936c83dd3cecf525f7fdfa749ad29ad3",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-uninterrupted-recognition-v2",
+      "evidence/baseline-node.log",
+      "ca4fdf97f1f170a71573808b22c186ffc91065e0dcb705c656347f62f462cd30",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-uninterrupted-recognition-v2",
+      "evidence/baseline-reference.log",
+      "d6049bfb7b3dcd982294f4904360a50353443abcc9198edf5eaa6abc09715a3f",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-uninterrupted-recognition-v2",
+      "evidence/baseline-rotation-reference.log",
+      "6e8abbafea3375b386c56229d6acbd001baa1a397a161cd50262058319d19c9d",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-uninterrupted-recognition-v2",
+      "evidence/mixed-budget-after.log",
+      "ba47facf22c8cfbc1ee2f7c71cac1faa469567b7d9a58376acb285b4bc6a03c7",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-uninterrupted-recognition-v2",
+      "evidence/mixed-budget-before.log",
+      "8fba773b26d6a1ccddb50238a25702c7d93a1218116191c4f66a724f031277f8",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-uninterrupted-recognition-v2",
+      "evidence/overlap-node.log",
+      "d06e61a2a82d933bf18b7a5cd6874a882637689b3e85e4c0dea39564d4f39e22",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-uninterrupted-recognition-v2",
+      "evidence/overlap-reference.log",
+      "40a6769b7337aa9a8aaa145d2b4aa455aedb1788ab1f24684e03f81168fb6ba9",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-functional-integration-v2",
+      "evidence/admission-node.log",
+      "ca04734a690ab530317d1aeb1438d6333c6170f6ea83631d16ba840d19311ccc",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-functional-integration-v2",
+      "evidence/baseline-node.log",
+      "20ee069600b45fafa98776bf4d6794723a343908e0584f0afff142bfdbb75c42",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-functional-integration-v2",
+      "evidence/baseline-overlap-node.log",
+      "a145330d331fd492827e9badf6f46a287b8d3c6bfa1415857834f95b6a0d1f80",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-functional-integration-v2",
+      "evidence/baseline-overlap-reference.log",
+      "5636cc249501ff78f3263aa01fa33a0c3effbacaa5e16f261b3fc624cdd58f6e",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-functional-integration-v2",
+      "evidence/baseline-rotation-reference.log",
+      "1a2d75fd6a60781e8eda1fe27acdeceba2675a2c67d076fe78850a0dda694c1f",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-functional-integration-v2",
+      "evidence/baseline-unified-reference.log",
+      "faa8a52e96beec4a41d1dcf45f0a4981558cb424a4056c8b4116990fa02e3b8c",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-functional-integration-v2",
+      "evidence/correction-node.log",
+      "217b5f2d17dcb62e9aedafec353b7cdf90e7de90eebe6163a1b045762f09d708",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-functional-integration-v2",
+      "evidence/legacy-reference.log",
+      "7a603140ea426cd8dc55a9dcfd63ff5cc3a10c57359281a61ba66e16f321db80",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-revision-publication-v2",
+      "evidence/inherited-node.log",
+      "856d0bad5b3eaed8cefbdc5dec18fe32ab14cf9060e3b650be6c7ad7cec3bb47",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-revision-publication-v2",
+      "evidence/inherited-reference.log",
+      "1051f01359185cb272da2ad74cf72320240448680beb33a791318a37ce8ed76b",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-revision-publication-v2",
+      "evidence/postgres-status.txt",
+      "41c80ba43a422fe233df6a5811a885b70a064942c59895e986070741b0bcee4e",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-revision-publication-v2",
+      "evidence/revision-native-node.log",
+      "134832e26b612ba51569969415be62e6ba77148e0cea5101a2380e495b002f41",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-native-revision-publication-v2",
+      "evidence/revision-native-reference.log",
+      "3d80b99d2e44dfa79d1479fe0e6f8af9b9712bc81e71da95c597d4db594adc77",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-all-family-settlement",
+      "evidence/settlement-reference.log",
+      "e83ebf8d851d722879a6208e121aad7888b44ea9b8c63a9dff2f26d52643108e",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-atomic-replay",
+      "evidence/aliased-verify.log",
+      "0eb5f73e8e52799e7e516138fc585041f17e25924cb7646c78d141abb05fd2a6",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-atomic-replay",
+      "evidence/atomic-reference.log",
+      "08fcccb98abf8fe8c03916e11275c5e3b75805d54c8ff3a42c2cbf546b1eea14",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-atomic-replay",
+      "evidence/nested-verify.log",
+      "0eb5f73e8e52799e7e516138fc585041f17e25924cb7646c78d141abb05fd2a6",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-atomic-replay",
+      "evidence/runner-regression.log",
+      "056040d2f129dfd0926daebba4b524781286ce600c83bbd34d76dbe0db36288c",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-atomic-replay",
+      "evidence/tamper.log",
+      "00034b87f56e77cb9767036b882e46b4cb83b4d186d69e14b2ab599bd030f05d",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-replay-read-v2",
+      "evidence/aliased-verify.log",
+      "9405b3e367b6bce30d86c868e62f1ca7485184d9a8e4003787052c17ed20aa7f",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-replay-read-v2",
+      "evidence/nested-verify.log",
+      "9405b3e367b6bce30d86c868e62f1ca7485184d9a8e4003787052c17ed20aa7f",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-replay-read-v2",
+      "evidence/read-reference.log",
+      "334b01c55cfc9472326a2eb989bec4d9990c13e3f31bc3772e9178ec565e2ceb",
+      "raw run material omitted; refer to authorized original"
+    ],
+    [
+      "lts-e01-replay-read-v2",
+      "evidence/tamper.log",
+      "4d5528d6d2910bbb92a22b8e534ed2a6be8194e409f8d397d759286c2c4a3caa",
+      "raw run material omitted; refer to authorized original"
+    ]
+  ],
+  "outer_archive_sha256": "4a4e2e950c38074ee017db966e561251c9f27af945c910b23571b765083491d1",
+  "packages": [
+    {
+      "archive": "lts-e01-replay-read-v2.zip",
+      "archive_sha256": "4a4e2e950c38074ee017db966e561251c9f27af945c910b23571b765083491d1",
+      "files_manifest_verified": 11,
+      "included": {
+        "README.md": {
+          "sha256": "a70c1cbcefea82692c4388d21eda5ccb242f78445dff8811ce6b879f25bf14b5",
+          "source": "lts-e01-replay-read-v2/README.md"
+        },
+        "additions/scripts/recognition-expansion/e01_replay_read_reconcile.py": {
+          "sha256": "df64bbafd8e6b860b24814db0f86b69d1f1aea6ebd5cc16ec7f050478820473e",
+          "source": "lts-e01-replay-read-v2/additions/scripts/recognition-expansion/e01_replay_read_reconcile.py"
+        },
+        "additions/supabase/pending-review/062_recognition_e01_replay_read_rehearsal.sql": {
+          "sha256": "084f8fc2bbea4a5209e8a7102f10dce4a6d8dbd091ea6868201206758652e607",
+          "source": "lts-e01-replay-read-v2/additions/supabase/pending-review/062_recognition_e01_replay_read_rehearsal.sql"
+        },
+        "additions/tests/test_recognition_e01_replay_read_postgres.py": {
+          "sha256": "3834d90b48834b32ca7472f7ce78dda1cc997f30ecaabaa3482ccd7eb1ee4cb1",
+          "source": "lts-e01-replay-read-v2/additions/tests/test_recognition_e01_replay_read_postgres.py"
+        },
+        "additions/tests/test_recognition_e01_replay_read_reference.py": {
+          "sha256": "3b503d4cdf722f1d114d5f7835b099faf43269191273cde095bd62dd7a396d3a",
+          "source": "lts-e01-replay-read-v2/additions/tests/test_recognition_e01_replay_read_reference.py"
+        },
+        "package-manifest.json": {
+          "sha256": "3096d51b8d8ee97d4c0c9cb1c8128c228813b5fa1520634b403a3e6893eb8d31",
+          "source": "lts-e01-replay-read-v2/package-manifest.json"
+        },
+        "run_e01_replay_read.py": {
+          "sha256": "78857d09b4255d54b08eef2bc5f6b1ab70baf98a3dcbc04d1bfa7b14b3bac153",
+          "source": "lts-e01-replay-read-v2/run_e01_replay_read.py"
+        }
+      },
+      "manifest_sha256": "3096d51b8d8ee97d4c0c9cb1c8128c228813b5fa1520634b403a3e6893eb8d31",
+      "package": "lts-e01-replay-read-v2"
+    },
+    {
+      "archive": "atomic-baseline.zip",
+      "archive_sha256": "1e94d6a0371233108714ca9f453cb3e634e327dacbcb9c1bbcf2fe804631c822",
+      "files_manifest_verified": 12,
+      "included": {
+        "README.md": {
+          "sha256": "2fcbba6cb1858461ef3fd3ed00f927a9b28b0c6d8ee71b8b69931e777c2776f1",
+          "source": "lts-e01-atomic-replay/README.md"
+        },
+        "additions/scripts/recognition-expansion/e01_atomic_reconcile.py": {
+          "sha256": "75b472beaa84dabfc0ab21c94077e745e991d8e21a143b1fd7f74701ecb54c51",
+          "source": "lts-e01-atomic-replay/additions/scripts/recognition-expansion/e01_atomic_reconcile.py"
+        },
+        "additions/supabase/pending-review/061_recognition_e01_atomic_replay_shadow.sql": {
+          "sha256": "037d38c042ae34051e204cc4b483881d6c2ad7a7036315689e24133d8d729b15",
+          "source": "lts-e01-atomic-replay/additions/supabase/pending-review/061_recognition_e01_atomic_replay_shadow.sql"
+        },
+        "additions/tests/test_recognition_e01_atomic_postgres.py": {
+          "sha256": "634fdc6b62d811d322c35dc710074063f38a7347e08bb2d03bd3f7431c4ce18e",
+          "source": "lts-e01-atomic-replay/additions/tests/test_recognition_e01_atomic_postgres.py"
+        },
+        "additions/tests/test_recognition_e01_atomic_reference.py": {
+          "sha256": "9bb9eea82d7de8ae216d4664642df6987758476d4bf942b77a218e898fe02b66",
+          "source": "lts-e01-atomic-replay/additions/tests/test_recognition_e01_atomic_reference.py"
+        },
+        "package-manifest.json": {
+          "sha256": "0c089cbd4c4aa931156109f2293e2ddc4378f152643ea060fddbf39ba6017bf4",
+          "source": "lts-e01-atomic-replay/package-manifest.json"
+        },
+        "run_e01_atomic_replay.py": {
+          "sha256": "e326b2d57f5843a4e6d14d9bc6833fdc60781b68b1bfb84a8f78ce4ce7184c22",
+          "source": "lts-e01-atomic-replay/run_e01_atomic_replay.py"
+        }
+      },
+      "manifest_sha256": "0c089cbd4c4aa931156109f2293e2ddc4378f152643ea060fddbf39ba6017bf4",
+      "package": "lts-e01-atomic-replay"
+    },
+    {
+      "archive": "admission-baseline.zip",
+      "archive_sha256": "6f3409de2c4ffbeb5d1cea16a4f6d90c78f1f6b193ad77dee69a959f936cf49a",
+      "files_manifest_verified": 17,
+      "included": {
+        "README.md": {
+          "sha256": "c03c2e3a8267fddb5c6f8048ca195d80801ef6dd63deaae1755928862614accb",
+          "source": "lts-e01-replay-admission/README.md"
+        },
+        "additions/lib/recognition/expansion/e01-replay-attestations.mjs": {
+          "sha256": "e400c4fbbf2e5871030c0dc9d5311082a0940abd4ec4ed2aec24187dbb66e1af",
+          "source": "lts-e01-replay-admission/additions/lib/recognition/expansion/e01-replay-attestations.mjs"
+        },
+        "additions/scripts/recognition-expansion/e01_replay_admission.py": {
+          "sha256": "3e9a83d2413a2b555f203f93e2a39b555d84eb5efa46751d65e8d9b640840d41",
+          "source": "lts-e01-replay-admission/additions/scripts/recognition-expansion/e01_replay_admission.py"
+        },
+        "additions/supabase/pending-review/060_recognition_e01_replay_admission_shadow.sql": {
+          "sha256": "5398e4299d66aa2d3ea7cb6aa07485b0ab57f7d61ead1c2b0168f4f08f50d134",
+          "source": "lts-e01-replay-admission/additions/supabase/pending-review/060_recognition_e01_replay_admission_shadow.sql"
+        },
+        "additions/tests/fixtures/recognition-e01-replay-review.mjs": {
+          "sha256": "a520dea69a539d28d0c933e11e466d4baacbc3d698db5e4bb0c5c24bf0776070",
+          "source": "lts-e01-replay-admission/additions/tests/fixtures/recognition-e01-replay-review.mjs"
+        },
+        "additions/tests/recognition-e01-replay-attestations.test.mjs": {
+          "sha256": "b891b1f9a8b60967195b7a11f7eb058cbb4b1515f2ef60d67085d1b776fb94dd",
+          "source": "lts-e01-replay-admission/additions/tests/recognition-e01-replay-attestations.test.mjs"
+        },
+        "additions/tests/test_recognition_e01_replay_postgres.py": {
+          "sha256": "882723b2c25348fc35f10435db4e5d94e021b1294f598ae531e79fab4aa77dc9",
+          "source": "lts-e01-replay-admission/additions/tests/test_recognition_e01_replay_postgres.py"
+        },
+        "additions/tests/test_recognition_e01_replay_reference.py": {
+          "sha256": "3a42061bb4130ba433112b26472c1429a53e0f47beb5e37b190a0f74f851e298",
+          "source": "lts-e01-replay-admission/additions/tests/test_recognition_e01_replay_reference.py"
+        },
+        "package-manifest.json": {
+          "sha256": "db13c910abab182a499d9c73fbb1b945042c855da20438992828b8f53032557d",
+          "source": "lts-e01-replay-admission/package-manifest.json"
+        },
+        "run_e01_replay_admission.py": {
+          "sha256": "dab994a9e0366c476472016cb163b1a9c6a60e168d29c8e23105ff9407ac9850",
+          "source": "lts-e01-replay-admission/run_e01_replay_admission.py"
+        },
+        "test_runner_dispatch.py": {
+          "sha256": "4bfe740144098caceeba67e49a2599fb1001e76e0d3865bb8574f59689ca5517",
+          "source": "lts-e01-replay-admission/test_runner_dispatch.py"
+        }
+      },
+      "manifest_sha256": "db13c910abab182a499d9c73fbb1b945042c855da20438992828b8f53032557d",
+      "package": "lts-e01-replay-admission"
+    },
+    {
+      "archive": "ownership-browser-baseline.zip",
+      "archive_sha256": "fe2defb435bb94498534ff0ab2f1a751eccaf331fe42627d0de325028c1b4f2c",
+      "files_manifest_verified": 15,
+      "included": {
+        "README.md": {
+          "sha256": "ce012a737736e5cb43e1107f23a315abea89fb355d77cec32f4d351c54d51c2a",
+          "source": "lts-all-family-ownership-browser/README.md"
+        },
+        "additions/scripts/recognition-integration/ownership_browser_control.py": {
+          "sha256": "d60c80c9c5a577f8e831ed68a38b8d10340c3109687f6c2f33cd5e6a065118d3",
+          "source": "lts-all-family-ownership-browser/additions/scripts/recognition-integration/ownership_browser_control.py"
+        },
+        "additions/scripts/recognition-integration/ownership_browser_service.py": {
+          "sha256": "c4bd976fb0349df7d323447c1ded065be1b8193cc5dfec017139a0556d48ac57",
+          "source": "lts-all-family-ownership-browser/additions/scripts/recognition-integration/ownership_browser_service.py"
+        },
+        "additions/tests/fixtures/recognition-ownership-browser-state.mjs": {
+          "sha256": "f4a66955900468172bacf35db0059f6d8044e20dad4c83cdd25e792411c86633",
+          "source": "lts-all-family-ownership-browser/additions/tests/fixtures/recognition-ownership-browser-state.mjs"
+        },
+        "additions/tests/recognition-ownership-browser-state.test.mjs": {
+          "sha256": "d39169eacc70f524d8751382ac921dbfaf1652ae2b7fa6087da7a159beec0af9",
+          "source": "lts-all-family-ownership-browser/additions/tests/recognition-ownership-browser-state.test.mjs"
+        },
+        "additions/tests/recognition-ownership-native.browser.test.mjs": {
+          "sha256": "3ffb6752e458242e9c11d6fe926d8d6d8d20a17760f5ddef0845874300b06999",
+          "source": "lts-all-family-ownership-browser/additions/tests/recognition-ownership-native.browser.test.mjs"
+        },
+        "additions/tests/test_ownership_browser_control.py": {
+          "sha256": "d0359528886b592958c7d87e9f5306d3a3b2a36e9acbcc5b18a46bde411f3b9e",
+          "source": "lts-all-family-ownership-browser/additions/tests/test_ownership_browser_control.py"
+        },
+        "ownership_browser_stage.py": {
+          "sha256": "de75c589369ec3c728a40d3d98ff170c79769655cc8e2d37029d218f49829f1e",
+          "source": "lts-all-family-ownership-browser/ownership_browser_stage.py"
+        },
+        "package-manifest.json": {
+          "sha256": "f7e83d28b5a1ace39821ea4efd20f7a9db7d2161eb59d35d5f0f5974cdee1996",
+          "source": "lts-all-family-ownership-browser/package-manifest.json"
+        },
+        "run_ownership_browser.py": {
+          "sha256": "8fc67a98ec8893953acd44ca5efaf2089a8954f227d31fd2b21636f9f7e874fa",
+          "source": "lts-all-family-ownership-browser/run_ownership_browser.py"
+        },
+        "test_runner_dispatch.py": {
+          "sha256": "2510c68786ced26eb5cfba38ade9631a7e06d8615a64bcce37a39f1326801f28",
+          "source": "lts-all-family-ownership-browser/test_runner_dispatch.py"
+        }
+      },
+      "manifest_sha256": "f7e83d28b5a1ace39821ea4efd20f7a9db7d2161eb59d35d5f0f5974cdee1996",
+      "package": "lts-all-family-ownership-browser"
+    },
+    {
+      "archive": "native-release-v2-baseline.zip",
+      "archive_sha256": "3666601fffbd5b446634cb8376c0947908237380ec12512cde7a58b8e971837b",
+      "files_manifest_verified": 16,
+      "included": {
+        "README.md": {
+          "sha256": "32c445c5e952477fffcbf04da1f7da983b5e0456a9a30fda8d799b6b34cbdc4f",
+          "source": "lts-all-family-native-release-v2/README.md"
+        },
+        "additions/lib/recognition/expansion/ownership-public-read.ts": {
+          "sha256": "b18d58efe2984962d1b0c6fde28c4f36b77f951f279eb7fd489b2755a163805d",
+          "source": "lts-all-family-native-release-v2/additions/lib/recognition/expansion/ownership-public-read.ts"
+        },
+        "additions/scripts/recognition-expansion/ownership_release_reconcile.py": {
+          "sha256": "048ea2e5725bccce4e7de9ef806830aafe07cc13d94ecd8147ba765b26bc0c06",
+          "source": "lts-all-family-native-release-v2/additions/scripts/recognition-expansion/ownership_release_reconcile.py"
+        },
+        "additions/scripts/recognition-expansion/prepare_ownership_release.py": {
+          "sha256": "35c68c5152f55d2ab550b9021c814a2ac9d239b3921244bb29fc759f747f7326",
+          "source": "lts-all-family-native-release-v2/additions/scripts/recognition-expansion/prepare_ownership_release.py"
+        },
+        "additions/supabase/pending-review/059_recognition_ownership_native_release.sql": {
+          "sha256": "80e7a799b74ced6dd797793dfeaa8c2ddb9f74b34983e26a82095b5991a12a7d",
+          "source": "lts-all-family-native-release-v2/additions/supabase/pending-review/059_recognition_ownership_native_release.sql"
+        },
+        "additions/tests/fixtures/recognition-ownership-release-model.mjs": {
+          "sha256": "cf3881f0bc47bc6067e4e39b1e3d6fa3f9857abf6d5be40983a253aaf92798e9",
+          "source": "lts-all-family-native-release-v2/additions/tests/fixtures/recognition-ownership-release-model.mjs"
+        },
+        "additions/tests/recognition-ownership-public-read.test.mjs": {
+          "sha256": "d95371d7c097f3681d2cceb2446be24edf152f88dddadd6e1ab48e427740166d",
+          "source": "lts-all-family-native-release-v2/additions/tests/recognition-ownership-public-read.test.mjs"
+        },
+        "additions/tests/test_recognition_ownership_native_release_postgres.py": {
+          "sha256": "d8cc87912454ed29d97d35ebdae064cd1ac249ec4022948c40ec324f09c0c553",
+          "source": "lts-all-family-native-release-v2/additions/tests/test_recognition_ownership_native_release_postgres.py"
+        },
+        "additions/tests/test_recognition_ownership_release_reference.py": {
+          "sha256": "5afed29e3460fad93f082efe324ea88f6c2acaced8bb8cf713d0a70d63e6720e",
+          "source": "lts-all-family-native-release-v2/additions/tests/test_recognition_ownership_release_reference.py"
+        },
+        "package-manifest.json": {
+          "sha256": "0f2964bd1fe638349a4976696083aa344ac0069cbbb8832810a044e47dd1b1c7",
+          "source": "lts-all-family-native-release-v2/package-manifest.json"
+        },
+        "run_native_release.py": {
+          "sha256": "5515573f74d259bd9de1792c95e6ebff14a2bb8ad8b616b4bf5b8960b1575446",
+          "source": "lts-all-family-native-release-v2/run_native_release.py"
+        },
+        "test_runner_dispatch.py": {
+          "sha256": "e04ad0249d3d50230fb8b5befa6e703dd54e4424d08b992e9f016b70a6f901de",
+          "source": "lts-all-family-native-release-v2/test_runner_dispatch.py"
+        }
+      },
+      "manifest_sha256": "0f2964bd1fe638349a4976696083aa344ac0069cbbb8832810a044e47dd1b1c7",
+      "package": "lts-all-family-native-release-v2"
+    },
+    {
+      "archive": "native-staging-baseline.zip",
+      "archive_sha256": "6d1722e05199a0690b63b8a81669c1498a390f3635d1fa7e1e8abae2d14fa60d",
+      "files_manifest_verified": 8,
+      "included": {
+        "README.md": {
+          "sha256": "9f50e39c59aa41fde2a6a92fcf610f6c187ffe090d77d738a575353f4b44ad84",
+          "source": "lts-all-family-native-staging/README.md"
+        },
+        "additions/scripts/recognition-expansion/ownership_native_staging.py": {
+          "sha256": "83037784c2a8bd9981d82a8e6401b27ba72ee83dcd057aab092121db98b85788",
+          "source": "lts-all-family-native-staging/additions/scripts/recognition-expansion/ownership_native_staging.py"
+        },
+        "additions/supabase/pending-review/058_recognition_ownership_native_staging.sql": {
+          "sha256": "bbfddb3b0710ff4c43db743b641e81ae89567358c0d66e7b7677049324c6405a",
+          "source": "lts-all-family-native-staging/additions/supabase/pending-review/058_recognition_ownership_native_staging.sql"
+        },
+        "additions/tests/test_recognition_ownership_native_staging_postgres.py": {
+          "sha256": "d9ec25b2888598cf67e4919c231ee090d8e97aef1521c1ca1937db3c0d354e7a",
+          "source": "lts-all-family-native-staging/additions/tests/test_recognition_ownership_native_staging_postgres.py"
+        },
+        "additions/tests/test_recognition_ownership_native_staging_reference.py": {
+          "sha256": "98d9e4b92016f3cc13228d88efee85f8bce4d5e713c322e2eeffdab11abcffe5",
+          "source": "lts-all-family-native-staging/additions/tests/test_recognition_ownership_native_staging_reference.py"
+        },
+        "package-manifest.json": {
+          "sha256": "0f59d56a14c2e500893fabe8169787c64b89b7906022bd10c71fcc2e2aac9daa",
+          "source": "lts-all-family-native-staging/package-manifest.json"
+        },
+        "run_native_staging.py": {
+          "sha256": "b00f69777edc334f3c01328577e6055b74e8f0f1d899b98c85a899a3edfbd12e",
+          "source": "lts-all-family-native-staging/run_native_staging.py"
+        }
+      },
+      "manifest_sha256": "0f59d56a14c2e500893fabe8169787c64b89b7906022bd10c71fcc2e2aac9daa",
+      "package": "lts-all-family-native-staging"
+    },
+    {
+      "archive": "private-read-v3-baseline.zip",
+      "archive_sha256": "bd851f7d1c37336a4a77612e30abe2d6979b7436da9412a46c8c2f5dd3fac3c8",
+      "files_manifest_verified": 9,
+      "included": {
+        "README.md": {
+          "sha256": "2bc3e0de5b1886a995cad055241ade9a07dd0d2381885ef02294d7856513dd3f",
+          "source": "lts-all-family-correction-read-v3/README.md"
+        },
+        "additions/scripts/recognition-expansion/ownership_read_reconcile.py": {
+          "sha256": "94c790857d2b7e57cb866ebdd6ded227d36c198f571d83094bdee846bf2d7f23",
+          "source": "lts-all-family-correction-read-v3/additions/scripts/recognition-expansion/ownership_read_reconcile.py"
+        },
+        "additions/supabase/pending-review/057_recognition_ownership_read_rehearsal.sql": {
+          "sha256": "318b0935944e43f1b8ecd9e5c730810f9d318071a68fa8a98b66f944f60ac6f4",
+          "source": "lts-all-family-correction-read-v3/additions/supabase/pending-review/057_recognition_ownership_read_rehearsal.sql"
+        },
+        "additions/tests/ownership_read_test_protocol.py": {
+          "sha256": "9e99fa3df655e81c2aa2ef5e36fc0f561ff0afcfb2b1c0b0c9d07d98df694bb7",
+          "source": "lts-all-family-correction-read-v3/additions/tests/ownership_read_test_protocol.py"
+        },
+        "additions/tests/test_recognition_ownership_read_postgres.py": {
+          "sha256": "0a077a7fbf180be5424dab5ac759d8335bb4798f27eddf70dc292488ad2f4dda",
+          "source": "lts-all-family-correction-read-v3/additions/tests/test_recognition_ownership_read_postgres.py"
+        },
+        "additions/tests/test_recognition_ownership_read_reference.py": {
+          "sha256": "3b05b645777b8847359cf1e9b84f8f0e7f4f2ca75097b57f6a0c2cc7f1d04654",
+          "source": "lts-all-family-correction-read-v3/additions/tests/test_recognition_ownership_read_reference.py"
+        },
+        "package-manifest.json": {
+          "sha256": "2c51defa06aa8020a73791c7644604a92c84b75883f0b6efa6777a4abc0772b4",
+          "source": "lts-all-family-correction-read-v3/package-manifest.json"
+        },
+        "run_ownership_read.py": {
+          "sha256": "7c5cbc9beb5dcc07094f31ee8d122bf3f882ba5ce60dc7bae8d37f528dc0efa1",
+          "source": "lts-all-family-correction-read-v3/run_ownership_read.py"
+        }
+      },
+      "manifest_sha256": "2c51defa06aa8020a73791c7644604a92c84b75883f0b6efa6777a4abc0772b4",
+      "package": "lts-all-family-correction-read-v3"
+    },
+    {
+      "archive": "ownership-writer-v2-baseline.zip",
+      "archive_sha256": "a1da47b1371d13ea939f61aa65f482d2f93feb8997dd754f52b73a54918c4ec5",
+      "files_manifest_verified": 8,
+      "included": {
+        "README.md": {
+          "sha256": "67cf80594c07a62eded0171b285e83c8a3bc3aacdb5b76ca6ba1f481d2f47080",
+          "source": "lts-all-family-ownership-writer-v2/README.md"
+        },
+        "additions/scripts/recognition-expansion/ownership_writer_reconcile.py": {
+          "sha256": "2ef36b82fa198957276b99ea0f7e07d39ac5ef66595f5041c365abcb74e740de",
+          "source": "lts-all-family-ownership-writer-v2/additions/scripts/recognition-expansion/ownership_writer_reconcile.py"
+        },
+        "additions/supabase/pending-review/056_recognition_ownership_revisions_shadow.sql": {
+          "sha256": "680a186aa913d36ca3de3f073b93a460954b61073fee266e7f47c8cfffacfd9f",
+          "source": "lts-all-family-ownership-writer-v2/additions/supabase/pending-review/056_recognition_ownership_revisions_shadow.sql"
+        },
+        "additions/tests/test_recognition_ownership_writer_postgres.py": {
+          "sha256": "fd532410562719595042c256166b75df0392c60311c785fac96e9b32b6ac4e89",
+          "source": "lts-all-family-ownership-writer-v2/additions/tests/test_recognition_ownership_writer_postgres.py"
+        },
+        "additions/tests/test_recognition_ownership_writer_reference.py": {
+          "sha256": "1ea0f5049626da753ab695229c693d24d1587731b2004ca49792f510c7c9dc27",
+          "source": "lts-all-family-ownership-writer-v2/additions/tests/test_recognition_ownership_writer_reference.py"
+        },
+        "package-manifest.json": {
+          "sha256": "067c7d19b12edaaffb2d1d6d3292d09e311bf70f93f043a00733aa81f48e85f5",
+          "source": "lts-all-family-ownership-writer-v2/package-manifest.json"
+        },
+        "run_ownership_writer.py": {
+          "sha256": "7b1de38e1881ba17fffc8fd053aa36d40a961b19e3121129c55271cf0d2dd3cf",
+          "source": "lts-all-family-ownership-writer-v2/run_ownership_writer.py"
+        }
+      },
+      "manifest_sha256": "067c7d19b12edaaffb2d1d6d3292d09e311bf70f93f043a00733aa81f48e85f5",
+      "package": "lts-all-family-ownership-writer-v2"
+    },
+    {
+      "archive": "preflight-baseline.zip",
+      "archive_sha256": "cb0bd43ac0607face7f8984fce6aaa781c17a8053b6814e6be3a413c95722886",
+      "files_manifest_verified": 11,
+      "included": {
+        "README.md": {
+          "sha256": "ad977a488c59abd65b16add366828bd0e82329e7b28dc466047102b2ff259e36",
+          "source": "lts-all-family-correction-preflight/README.md"
+        },
+        "additions/lib/recognition/expansion/ownership-correction-preflight.mjs": {
+          "sha256": "c8092f64076070680a858ce16f96a9f17e2d4600450024f3a0d5747db4f31a8a",
+          "source": "lts-all-family-correction-preflight/additions/lib/recognition/expansion/ownership-correction-preflight.mjs"
+        },
+        "additions/scripts/recognition-expansion/all_family_correction_preflight.py": {
+          "sha256": "760cc0f1f2fafb4f78f649be01ac381fc799d4dd497c40034006b423f59be25b",
+          "source": "lts-all-family-correction-preflight/additions/scripts/recognition-expansion/all_family_correction_preflight.py"
+        },
+        "additions/tests/fixtures/recognition-ownership-correction-preflight.mjs": {
+          "sha256": "4b9b707b82c801b42675e4c8d6f5267a7cea2834977d68889ecb5aeb6249a196",
+          "source": "lts-all-family-correction-preflight/additions/tests/fixtures/recognition-ownership-correction-preflight.mjs"
+        },
+        "additions/tests/recognition-ownership-correction-preflight.test.mjs": {
+          "sha256": "36a8783a335d4d794112b36e41d6f103fe0c290abe1c96492394aa0de37fd5e0",
+          "source": "lts-all-family-correction-preflight/additions/tests/recognition-ownership-correction-preflight.test.mjs"
+        },
+        "additions/tests/test_recognition_all_family_correction_preflight.py": {
+          "sha256": "3ec7e0665cac32237f53486a9db68baa16ab3e5277558b499b6b17d3f7775570",
+          "source": "lts-all-family-correction-preflight/additions/tests/test_recognition_all_family_correction_preflight.py"
+        },
+        "additions/tests/test_recognition_correction_preflight_postgres.py": {
+          "sha256": "14f59d627e4f2437ef54bb4f23586443d5ca20ef3d383c2f28740f86f46d4edc",
+          "source": "lts-all-family-correction-preflight/additions/tests/test_recognition_correction_preflight_postgres.py"
+        },
+        "package-manifest.json": {
+          "sha256": "abba106186d868bb323d333f7a78227e3f137e432c58ac87a6b0f9b38de3c1c8",
+          "source": "lts-all-family-correction-preflight/package-manifest.json"
+        },
+        "run_correction_preflight.py": {
+          "sha256": "c2cf0278a6255ea61255e25f154a359880085dbb01c3c891848eed6f094a3980",
+          "source": "lts-all-family-correction-preflight/run_correction_preflight.py"
+        }
+      },
+      "manifest_sha256": "abba106186d868bb323d333f7a78227e3f137e432c58ac87a6b0f9b38de3c1c8",
+      "package": "lts-all-family-correction-preflight"
+    },
+    {
+      "archive": "settlement-baseline.zip",
+      "archive_sha256": "ec5efb224765e4e79a7cf55462aa579e1297018a2e22ad917f6d9660c5efdc89",
+      "files_manifest_verified": 7,
+      "included": {
+        "README.md": {
+          "sha256": "c10432767284867482e0c3004dfb07a38b620c9e170b2dd992db180c63ad6eb8",
+          "source": "lts-all-family-settlement/README.md"
+        },
+        "additions/scripts/recognition-expansion/settlement_continuity.py": {
+          "sha256": "cc17aa58c602e32f5e394f6d3b5b1d285864ed3853b053d9e2178dc0939241f9",
+          "source": "lts-all-family-settlement/additions/scripts/recognition-expansion/settlement_continuity.py"
+        },
+        "additions/tests/test_recognition_all_family_settlement_postgres.py": {
+          "sha256": "9f7aaa01afebcc1ac6b1f6565f3ffbb0d8ab45d8e693627188d5b9fc74caee64",
+          "source": "lts-all-family-settlement/additions/tests/test_recognition_all_family_settlement_postgres.py"
+        },
+        "additions/tests/test_recognition_settlement_continuity_reference.py": {
+          "sha256": "3b18a56771c4fd4d08fd1a7c3aa4371ddd143ddd9fcfe427a1f0c7d3ab013817",
+          "source": "lts-all-family-settlement/additions/tests/test_recognition_settlement_continuity_reference.py"
+        },
+        "package-manifest.json": {
+          "sha256": "f770221fc019ac4af728822b3ca8594d4aafa84b749e71bc2a0ea524bef330fd",
+          "source": "lts-all-family-settlement/package-manifest.json"
+        },
+        "run_settlement.py": {
+          "sha256": "ed5473f74382e8b8ff3e5ca5c536972266195936e62c071e9fa52fbb9caa5cd4",
+          "source": "lts-all-family-settlement/run_settlement.py"
+        }
+      },
+      "manifest_sha256": "f770221fc019ac4af728822b3ca8594d4aafa84b749e71bc2a0ea524bef330fd",
+      "package": "lts-all-family-settlement"
+    },
+    {
+      "archive": "browser-v2-baseline.zip",
+      "archive_sha256": "085c52fb2e38160fbb21121cdd4f7ba535b0e9bf6bd8cd0ffdd18efc2228372a",
+      "files_manifest_verified": 16,
+      "included": {
+        "README.md": {
+          "sha256": "c59222976af0e2fc5c47c6b1e0d59faf6572ae979dd716440a0d71fb8d5de85d",
+          "source": "lts-native-revision-browser-v2/README.md"
+        },
+        "additions/scripts/recognition-integration/revision_browser_control.py": {
+          "sha256": "6173e2c2db00e1d36c8b06164b373a82ab9debfbafe7acd7f330e5f3b4d1ea50",
+          "source": "lts-native-revision-browser-v2/additions/scripts/recognition-integration/revision_browser_control.py"
+        },
+        "additions/scripts/recognition-integration/revision_browser_service.py": {
+          "sha256": "d13de25f0eb6addc210a403188039cd9dd678710a731ba66889c0fde84922a92",
+          "source": "lts-native-revision-browser-v2/additions/scripts/recognition-integration/revision_browser_service.py"
+        },
+        "additions/tests/fixtures/recognition-revision-browser-checks.mjs": {
+          "sha256": "65d87bbfa26f95cf0e280834404e1f19d97bcc2b7396fdb5448a5e0193287f99",
+          "source": "lts-native-revision-browser-v2/additions/tests/fixtures/recognition-revision-browser-checks.mjs"
+        },
+        "additions/tests/recognition-revision-native.browser.test.mjs": {
+          "sha256": "1e7f7fafeddf05bd721279b67af51385b31588763e43086b6d0353b738b05e4e",
+          "source": "lts-native-revision-browser-v2/additions/tests/recognition-revision-native.browser.test.mjs"
+        },
+        "package-manifest.json": {
+          "sha256": "098ae2ee346ca371c87a42f2564a796480dbd0510da9265f9259c443a64683da",
+          "source": "lts-native-revision-browser-v2/package-manifest.json"
+        },
+        "revision_browser_stage.py": {
+          "sha256": "5aa3282b51642a4e5dd22fb59eca91a9cae899f37bbb835ee00daf9149a83553",
+          "source": "lts-native-revision-browser-v2/revision_browser_stage.py"
+        },
+        "run_revision_browser.py": {
+          "sha256": "998277b9c69f03ca865678f22cbebdd57d570c048ac06b2c986bd1aa52f79d82",
+          "source": "lts-native-revision-browser-v2/run_revision_browser.py"
+        },
+        "test_native_route_contract.mjs": {
+          "sha256": "6fc4a55e2f27e0eaa03a9aa6fcebdef605efa8bb50e861f022033eb62bfaa987",
+          "source": "lts-native-revision-browser-v2/test_native_route_contract.mjs"
+        },
+        "test_revision_browser_contract.mjs": {
+          "sha256": "6908e786a805a8fe82654cfc8c4c5b21c843c9b43814bd23f9c5ad180ad6f7fa",
+          "source": "lts-native-revision-browser-v2/test_revision_browser_contract.mjs"
+        },
+        "test_revision_browser_control.py": {
+          "sha256": "54911808ce3796464799d30d9dfc12d928aaafec9aad20da89531378397fbcc1",
+          "source": "lts-native-revision-browser-v2/test_revision_browser_control.py"
+        },
+        "testdata/frozen/route.ts": {
+          "sha256": "2563a740d586e3ec9c23d3a076867e81585d2751c6e66e7718e2d2c73f3145da",
+          "source": "lts-native-revision-browser-v2/testdata/frozen/route.ts"
+        },
+        "testdata/frozen/selector.ts": {
+          "sha256": "8098d05edfd03d8e5749fa40ad1eb6bb1a586971ff5afefa205c992a303fec3b",
+          "source": "lts-native-revision-browser-v2/testdata/frozen/selector.ts"
+        },
+        "testdata/stages.json": {
+          "sha256": "624f35714abcca1fbd24acbe9e174f1f724d5ecddd51a0371049afdf3ca51df0",
+          "source": "lts-native-revision-browser-v2/testdata/stages.json"
+        }
+      },
+      "manifest_sha256": "098ae2ee346ca371c87a42f2564a796480dbd0510da9265f9259c443a64683da",
+      "package": "lts-native-revision-browser-v2"
+    },
+    {
+      "archive": "native-revision-baseline.zip",
+      "archive_sha256": "039cdea7cebe183ab94aae3d2f8344224d6cbbc89ee2e992c12ccc03ae929f78",
+      "files_manifest_verified": 16,
+      "included": {
+        "README.md": {
+          "sha256": "b65e0aa6b71c1350fe91df0dbd26a9830b4082ba345bd68cd865ecf7462d55de",
+          "source": "lts-native-revision-publication-v2/README.md"
+        },
+        "additions/lib/recognition/expansion/revision-public-read.ts": {
+          "sha256": "4da0f7a92f2233af580f94caed184616b03a4bc05c3dbd7653687b265f58d085",
+          "source": "lts-native-revision-publication-v2/additions/lib/recognition/expansion/revision-public-read.ts"
+        },
+        "additions/scripts/recognition-expansion/revision_publication.py": {
+          "sha256": "dd4a4581750d5b7997b2eb99bc162d8bf42edbc58a12d5ea13264a53002af52d",
+          "source": "lts-native-revision-publication-v2/additions/scripts/recognition-expansion/revision_publication.py"
+        },
+        "additions/supabase/pending-review/055_recognition_revision_publication_shadow.sql": {
+          "sha256": "5f116faf28b0b41fb83dd32d4839131a2470bb8e08e2ea0f7f1b488c4b155b8f",
+          "source": "lts-native-revision-publication-v2/additions/supabase/pending-review/055_recognition_revision_publication_shadow.sql"
+        },
+        "additions/tests/recognition-revision-public-read.test.mjs": {
+          "sha256": "be454e822e5e8abb5d7646d454804d2a7775e928ca8c9483ab5aafdb80288301",
+          "source": "lts-native-revision-publication-v2/additions/tests/recognition-revision-public-read.test.mjs"
+        },
+        "additions/tests/test_recognition_revision_publication_postgres.py": {
+          "sha256": "48eb0b3768eadc4b7441f7e834b9b9ba96d06416c6405b60c80aac75079bb565",
+          "source": "lts-native-revision-publication-v2/additions/tests/test_recognition_revision_publication_postgres.py"
+        },
+        "additions/tests/test_recognition_revision_publication_reference.py": {
+          "sha256": "e6a0109456b5d239ce1a7c820526b74ba4991882449444ff4a761417a7a2c874",
+          "source": "lts-native-revision-publication-v2/additions/tests/test_recognition_revision_publication_reference.py"
+        },
+        "package-manifest.json": {
+          "sha256": "a158735f5266f7e163569b64a6114254028b1408dd9b8e6943940d5e5aee4f59",
+          "source": "lts-native-revision-publication-v2/package-manifest.json"
+        },
+        "prepare_revision_native.py": {
+          "sha256": "fa76fb0bae3915ad90bbf65ce36bc05c668457d3790f9be459459e14c6ae8cbe",
+          "source": "lts-native-revision-publication-v2/prepare_revision_native.py"
+        },
+        "run_revision_native.py": {
+          "sha256": "cdab61e00338fb43233f17034ca5f47d81a0e194de93deaa7a8aa8b236895299",
+          "source": "lts-native-revision-publication-v2/run_revision_native.py"
+        },
+        "test_runner_portability.py": {
+          "sha256": "ec350774da925ef5b40bed02fdc1cb765388e6d98abb3fa879fbaf25e85e2c77",
+          "source": "lts-native-revision-publication-v2/test_runner_portability.py"
+        }
+      },
+      "manifest_sha256": "a158735f5266f7e163569b64a6114254028b1408dd9b8e6943940d5e5aee4f59",
+      "package": "lts-native-revision-publication-v2"
+    },
+    {
+      "archive": "complete-accounting-baseline.zip",
+      "archive_sha256": "2b6cae85781325b77985003bf6202fa7beeded4e996a7fc3e67528daceecf4cb",
+      "files_manifest_verified": 22,
+      "included": {
+        "README.md": {
+          "sha256": "c764fc1aa5de1aca8f569c4a36fdf7b1f9b022d62e00cc6bbe70bbbc82301ed0",
+          "source": "lts-complete-accounting/README.md"
+        },
+        "additions/lib/recognition/expansion/revision-chain.mjs": {
+          "sha256": "2ed41faa208aa4c1a96b4612c35dffa1c347e188d93ae718cde10a41cb9626f9",
+          "source": "lts-complete-accounting/additions/lib/recognition/expansion/revision-chain.mjs"
+        },
+        "additions/lib/recognition/expansion/universal-successor.mjs": {
+          "sha256": "a066bd57d5ee6a8f9ac114b7fea1e3e4f22316602b48443813b444fbd75aa3ca",
+          "source": "lts-complete-accounting/additions/lib/recognition/expansion/universal-successor.mjs"
+        },
+        "additions/scripts/recognition-expansion/revision_reconcile.py": {
+          "sha256": "22aaf1ce9018edeabf0b5953351ef1726bdc3909eaa0c918bc45f6906137ca55",
+          "source": "lts-complete-accounting/additions/scripts/recognition-expansion/revision_reconcile.py"
+        },
+        "additions/supabase/pending-review/054_recognition_expansion_revisions_shadow.sql": {
+          "sha256": "5a618fc92f78423a159554fd6afb0e78815d2e257ccfe5d38a9ec245801a4190",
+          "source": "lts-complete-accounting/additions/supabase/pending-review/054_recognition_expansion_revisions_shadow.sql"
+        },
+        "additions/tests/fixtures/recognition-revision-chain.mjs": {
+          "sha256": "266fb25a6f247cf9bb65d563d16946b363198b318532b917fe40d2a3183cc1f2",
+          "source": "lts-complete-accounting/additions/tests/fixtures/recognition-revision-chain.mjs"
+        },
+        "additions/tests/recognition-revision-chain.test.mjs": {
+          "sha256": "5b100e4062465e4305246d96e11c11e7b63b875d1b5b6d201c1e4ad65daf585c",
+          "source": "lts-complete-accounting/additions/tests/recognition-revision-chain.test.mjs"
+        },
+        "additions/tests/recognition-universal-successor.test.mjs": {
+          "sha256": "a5e7f2bf79c8d39bf56fa5cbc0b13fd55a422ae4adfa261640cb5f172239c874",
+          "source": "lts-complete-accounting/additions/tests/recognition-universal-successor.test.mjs"
+        },
+        "additions/tests/test_recognition_revision_postgres.py": {
+          "sha256": "a5d4c5d266cdec3a6091e6a8b4793adc78b9e980c0b69031b5e1e243c644555b",
+          "source": "lts-complete-accounting/additions/tests/test_recognition_revision_postgres.py"
+        },
+        "additions/tests/test_recognition_revision_reference.py": {
+          "sha256": "efb8f1af7e0369f3e4398e8707c2a76ed08a10ff4a2e87cb4dc76b7a0ed5a214",
+          "source": "lts-complete-accounting/additions/tests/test_recognition_revision_reference.py"
+        },
+        "package-manifest.json": {
+          "sha256": "1305125256f1c5840b96a7c67be68042e31ac1a069b1724c515a358ea6a03406",
+          "source": "lts-complete-accounting/package-manifest.json"
+        },
+        "run_accounting.py": {
+          "sha256": "dffd73e68a168f0f3c0584707323a8045a9f1485148d11badd3b0390a251936b",
+          "source": "lts-complete-accounting/run_accounting.py"
+        }
+      },
+      "manifest_sha256": "1305125256f1c5840b96a7c67be68042e31ac1a069b1724c515a358ea6a03406",
+      "package": "lts-complete-accounting"
+    },
+    {
+      "archive": "functional-v2-baseline.zip",
+      "archive_sha256": "7956ed4306af37d0143578f9877c675de9bc6ea695ab2cccad5049abb9c1a92b",
+      "files_manifest_verified": 19,
+      "included": {
+        "README.md": {
+          "sha256": "5dba2c4e033b3a677d99de0a3952ed498fb3dfcf17cfad87262fa95ae34a0c29",
+          "source": "lts-functional-integration-v2/README.md"
+        },
+        "additions/lib/recognition/expansion/admission-adapters.mjs": {
+          "sha256": "b07a871407d6b51548d6cabe526cc1ed63c1f5434078411e2ec7191f2049ba5e",
+          "source": "lts-functional-integration-v2/additions/lib/recognition/expansion/admission-adapters.mjs"
+        },
+        "additions/lib/recognition/expansion/correction-reference.mjs": {
+          "sha256": "285f562eac0888cdefa83a43908b5af91b69fce122e5e970b73845d86c387800",
+          "source": "lts-functional-integration-v2/additions/lib/recognition/expansion/correction-reference.mjs"
+        },
+        "additions/scripts/recognition-expansion/legacy_bridge.py": {
+          "sha256": "83b3916c96dd749e4dae0bd234cb92361d1eba592062ccdc34e19f4f90af3089",
+          "source": "lts-functional-integration-v2/additions/scripts/recognition-expansion/legacy_bridge.py"
+        },
+        "additions/supabase/pending-review/053_recognition_protected_legacy_shadow.sql": {
+          "sha256": "7c627b0311c39bc770b14377ece73c75bed60b542303449fc69a583cc82e094c",
+          "source": "lts-functional-integration-v2/additions/supabase/pending-review/053_recognition_protected_legacy_shadow.sql"
+        },
+        "additions/tests/recognition-admission-adapters.test.mjs": {
+          "sha256": "f5303765ff4e179d186b12cfe28d512609c4ff481040857c5c8fba9a5cbe19be",
+          "source": "lts-functional-integration-v2/additions/tests/recognition-admission-adapters.test.mjs"
+        },
+        "additions/tests/recognition-correction-reference.test.mjs": {
+          "sha256": "17cb86ccddeb21251def000b99737ff304741aa1edb0738b03df8dd5ecc0a512",
+          "source": "lts-functional-integration-v2/additions/tests/recognition-correction-reference.test.mjs"
+        },
+        "additions/tests/test_recognition_legacy_bridge_postgres.py": {
+          "sha256": "083a366c7cd893206f3fd26aae7a8bb61f67c9276abb251c88a2de7297e51e44",
+          "source": "lts-functional-integration-v2/additions/tests/test_recognition_legacy_bridge_postgres.py"
+        },
+        "additions/tests/test_recognition_legacy_bridge_reference.py": {
+          "sha256": "c22db209054d8d5fd5845e7ae291f44bfa2af94a992445b6fbe27d281ca96c79",
+          "source": "lts-functional-integration-v2/additions/tests/test_recognition_legacy_bridge_reference.py"
+        },
+        "package-manifest.json": {
+          "sha256": "3bead3c031187c5fc445be718e8fa2edb32f1e290ebcc7fdf96a3eeb75f70d87",
+          "source": "lts-functional-integration-v2/package-manifest.json"
+        },
+        "run_functional.py": {
+          "sha256": "a705f4f68ae4733eef3097ad111b3c93d7f05534b590c537aad6ba3494301733",
+          "source": "lts-functional-integration-v2/run_functional.py"
+        }
+      },
+      "manifest_sha256": "3bead3c031187c5fc445be718e8fa2edb32f1e290ebcc7fdf96a3eeb75f70d87",
+      "package": "lts-functional-integration-v2"
+    },
+    {
+      "archive": "continuous-native-baseline.zip",
+      "archive_sha256": "f8d661dcf5c1ef13761b010010800475bb4e2894afc9204b054abea0bab8bdda",
+      "files_manifest_verified": 21,
+      "included": {
+        "README.md": {
+          "sha256": "aa05c0d8cfb61113c82c1560a733839041842fc890efcd7de3ec3f169aa4eacd",
+          "source": "lts-continuous-native-browser/README.md"
+        },
+        "additions/scripts/recognition-integration/continuous_browser_control.py": {
+          "sha256": "9be7514c88defdd3a691c919cdd2ab141f0f8fbd17367289d6d0d3630f00f7a8",
+          "source": "lts-continuous-native-browser/additions/scripts/recognition-integration/continuous_browser_control.py"
+        },
+        "additions/scripts/recognition-integration/continuous_browser_service.py": {
+          "sha256": "7b477dcd2ee9bb145eb5ab19ce1212bbc7908c0afa3b52b5b9faee4c8c28344f",
+          "source": "lts-continuous-native-browser/additions/scripts/recognition-integration/continuous_browser_service.py"
+        },
+        "additions/tests/fixtures/recognition-continuous-browser-checks.mjs": {
+          "sha256": "8515369ef1f8519ac020f429d4822b7cdb6ecc12e07a5e114263c3f818857cfe",
+          "source": "lts-continuous-native-browser/additions/tests/fixtures/recognition-continuous-browser-checks.mjs"
+        },
+        "additions/tests/recognition-continuous-native.browser.test.mjs": {
+          "sha256": "68827ba1a76e6977bf2624154a26838bf42142c3b94eec38723e001f6fb4d7ed",
+          "source": "lts-continuous-native-browser/additions/tests/recognition-continuous-native.browser.test.mjs"
+        },
+        "browser_stage.py": {
+          "sha256": "f642e32daf8a2fb056676a603ff69ec393bf0dac1d61b53f01f5c8e81a5712ce",
+          "source": "lts-continuous-native-browser/browser_stage.py"
+        },
+        "package-manifest.json": {
+          "sha256": "9ab3db6d487dc783f214730e7f0d03f3abd7ee4624708381e49f5b2a55defe51",
+          "source": "lts-continuous-native-browser/package-manifest.json"
+        },
+        "prepare_browser.py": {
+          "sha256": "a01f76c8af51f539f2581f38a3aec08489df82830390e6e77b66f6fcbc2d2254",
+          "source": "lts-continuous-native-browser/prepare_browser.py"
+        },
+        "run_candidate.py": {
+          "sha256": "94d29d33e6c34909c7ececb871fd6d83e97cd9cad98508ced15cfa5188b5bd80",
+          "source": "lts-continuous-native-browser/run_candidate.py"
+        },
+        "run_continuous_native.py": {
+          "sha256": "285dd5928ab1745e590f3bc2628d9c264695cfbf2b143b03b0e9c2598e46d022",
+          "source": "lts-continuous-native-browser/run_continuous_native.py"
+        },
+        "test_browser_contract.mjs": {
+          "sha256": "907baa57073726d20b85be40c1c0b5930312f3ed00abb2ab34737945b5e62442",
+          "source": "lts-continuous-native-browser/test_browser_contract.mjs"
+        },
+        "test_browser_control.py": {
+          "sha256": "1a7302586b60f18b45addae2ecadb7bcf29ca8182f8bcb1cbd7fcc5b9f5a5457",
+          "source": "lts-continuous-native-browser/test_browser_control.py"
+        },
+        "test_chromium_dom.mjs": {
+          "sha256": "7e1cb96920ece965436355b234f9d348d79e0eef432d0adb1e191a8c1414f575",
+          "source": "lts-continuous-native-browser/test_chromium_dom.mjs"
+        }
+      },
+      "manifest_sha256": "9ab3db6d487dc783f214730e7f0d03f3abd7ee4624708381e49f5b2a55defe51",
+      "package": "lts-continuous-native-browser"
+    },
+    {
+      "archive": "uninterrupted-v2.zip",
+      "archive_sha256": "dec580770654ba6e1e069bcbac291a9337f44c6b52e0d713d84aa3133654a9e1",
+      "files_manifest_verified": 22,
+      "included": {
+        "README.md": {
+          "sha256": "c156869505915fec8c016b2b779b03088820aa1ce92f2d246a5bf0df3a828fee",
+          "source": "lts-uninterrupted-recognition-v2/README.md"
+        },
+        "additions/lib/recognition/expansion/marginal-public-read.ts": {
+          "sha256": "ae4ba205b9a5113dfd80d2b4eea5cdcaf95ae7c379d4487d4be8c3821f0c2067",
+          "source": "lts-uninterrupted-recognition-v2/additions/lib/recognition/expansion/marginal-public-read.ts"
+        },
+        "additions/lib/recognition/expansion/overlap-priority.mjs": {
+          "sha256": "540e4beab7aeca31bfccf34b502852befa5a311483fd7573d1508fe40f2bfc24",
+          "source": "lts-uninterrupted-recognition-v2/additions/lib/recognition/expansion/overlap-priority.mjs"
+        },
+        "additions/scripts/recognition-expansion/overlap_reconcile.py": {
+          "sha256": "f06ba031e38cd22266d3a6df4a3e733bf0b20956e4c73916ea5f22c7ce2662f7",
+          "source": "lts-uninterrupted-recognition-v2/additions/scripts/recognition-expansion/overlap_reconcile.py"
+        },
+        "additions/supabase/pending-review/051_recognition_overlapping_cuts_shadow.sql": {
+          "sha256": "9ca421383d87b3a45cd966849ea6e5c8bbae828eb7ee8eae6d17e81fe9194af6",
+          "source": "lts-uninterrupted-recognition-v2/additions/supabase/pending-review/051_recognition_overlapping_cuts_shadow.sql"
+        },
+        "additions/supabase/pending-review/052_recognition_marginal_native_shadow.sql": {
+          "sha256": "ee92d46ab59189a4de523480c45b9c6e8662055b579d1e15f90b3e4d28f154ba",
+          "source": "lts-uninterrupted-recognition-v2/additions/supabase/pending-review/052_recognition_marginal_native_shadow.sql"
+        },
+        "additions/tests/fixtures/recognition-overlap-expansion.mjs": {
+          "sha256": "348973fe938ee1df17dcdc546bd1f7eb5a4761d3e8f9981184afb178f95a75f4",
+          "source": "lts-uninterrupted-recognition-v2/additions/tests/fixtures/recognition-overlap-expansion.mjs"
+        },
+        "additions/tests/fixtures/recognition-overlap-priority-fixture.mjs": {
+          "sha256": "b9a641740497e978d5b4572980f9457ce6e950e036b5d9fab74b450fa09c91ad",
+          "source": "lts-uninterrupted-recognition-v2/additions/tests/fixtures/recognition-overlap-priority-fixture.mjs"
+        },
+        "additions/tests/recognition-marginal-public-read.test.mjs": {
+          "sha256": "0226d929bd9bd589f4d802646eb1c3e423d6fd10b79ba2eb769955bd5690e033",
+          "source": "lts-uninterrupted-recognition-v2/additions/tests/recognition-marginal-public-read.test.mjs"
+        },
+        "additions/tests/recognition-overlap-priority.test.mjs": {
+          "sha256": "11f49132a0e06b9d4aecef9e7547484322ffdd3e62b02e0cc1c2d4b385fa13a1",
+          "source": "lts-uninterrupted-recognition-v2/additions/tests/recognition-overlap-priority.test.mjs"
+        },
+        "additions/tests/test_recognition_overlap_postgres.py": {
+          "sha256": "eba3b582e717aac88142a94b2bb8036e2376b2c557a091bb080c0a7f3c2c0d15",
+          "source": "lts-uninterrupted-recognition-v2/additions/tests/test_recognition_overlap_postgres.py"
+        },
+        "additions/tests/test_recognition_overlap_reference.py": {
+          "sha256": "446d728ae6b8fb389fadb4176d44b8edf35aed8211c9c89790f3b6f1260cbfa8",
+          "source": "lts-uninterrupted-recognition-v2/additions/tests/test_recognition_overlap_reference.py"
+        },
+        "package-manifest.json": {
+          "sha256": "1976fcc8774f732793412d6c23100ccb47fe9583afc4e73a3ed90e3fef69c8b0",
+          "source": "lts-uninterrupted-recognition-v2/package-manifest.json"
+        },
+        "prepare_overlap_native.py": {
+          "sha256": "f88fc935b530b8d1de60e9151ff86cac34e048640522be85577cf3deb95e92a7",
+          "source": "lts-uninterrupted-recognition-v2/prepare_overlap_native.py"
+        },
+        "run_uninterrupted.py": {
+          "sha256": "c356bedae006647b804f3fc1c9a722c486745d28037855792e27791d1fed3e83",
+          "source": "lts-uninterrupted-recognition-v2/run_uninterrupted.py"
+        }
+      },
+      "manifest_sha256": "1976fcc8774f732793412d6c23100ccb47fe9583afc4e73a3ed90e3fef69c8b0",
+      "package": "lts-uninterrupted-recognition-v2"
+    },
+    {
+      "archive": "continuous-v3.zip",
+      "archive_sha256": "1901ead2ff7982b51d23c358f48088092e0da0a6bae5d73d1b9269dc79b5b96f",
+      "files_manifest_verified": 30,
+      "included": {
+        "README.md": {
+          "sha256": "6ceab5a850b5bd17c634a87171657a510544b6255410ddbe2c0be953f1f4233e",
+          "source": "lts-continuous-recognition-v3/README.md"
+        },
+        "additions/lib/recognition/expansion/marginal-shortening-journal.mjs": {
+          "sha256": "41cdb1a988f2d6d9651ebb4bcf3413aab840b9405f7a4f77b8857bcdbf446a1f",
+          "source": "lts-continuous-recognition-v3/additions/lib/recognition/expansion/marginal-shortening-journal.mjs"
+        },
+        "additions/lib/recognition/expansion/priority-continuity.mjs": {
+          "sha256": "52112ca9ce5178baf94f4600714f3be698650a23d9da2ca95c1897e1557fbf0f",
+          "source": "lts-continuous-recognition-v3/additions/lib/recognition/expansion/priority-continuity.mjs"
+        },
+        "additions/lib/recognition/expansion/unified-cut.mjs": {
+          "sha256": "e60f5d69bf2401270184840ea4d42bf076e37345438e8878541de85fa370e218",
+          "source": "lts-continuous-recognition-v3/additions/lib/recognition/expansion/unified-cut.mjs"
+        },
+        "additions/scripts/recognition-expansion/rotating_reconcile.py": {
+          "sha256": "5663666ef70f68bbd79330c795ece12fe26fa5c3b1196732643671f227e5ba51",
+          "source": "lts-continuous-recognition-v3/additions/scripts/recognition-expansion/rotating_reconcile.py"
+        },
+        "additions/scripts/recognition-expansion/unified_reconcile.py": {
+          "sha256": "9439cc7ceabc30fb2356b9f4c385b2c30591fbefd5b1d6bc2a7aec306155394d",
+          "source": "lts-continuous-recognition-v3/additions/scripts/recognition-expansion/unified_reconcile.py"
+        },
+        "additions/supabase/pending-review/049_recognition_unified_cut_shadow.sql": {
+          "sha256": "162eb1e45e9d3297528d7681a2084477e16ab8d3493f17197b20b11d12428844",
+          "source": "lts-continuous-recognition-v3/additions/supabase/pending-review/049_recognition_unified_cut_shadow.sql"
+        },
+        "additions/supabase/pending-review/050_recognition_rotating_cut_shadow.sql": {
+          "sha256": "8107b77ccf74ce249f90378e2e8e2362bbcf1e549d95502790c2f661b8c7d80b",
+          "source": "lts-continuous-recognition-v3/additions/supabase/pending-review/050_recognition_rotating_cut_shadow.sql"
+        },
+        "additions/tests/fixtures/recognition-marginal-journal-fixture.mjs": {
+          "sha256": "cde53b370ed70c191eb594c55cb45a94182be3137cc406b26b5a0df47e9f67a5",
+          "source": "lts-continuous-recognition-v3/additions/tests/fixtures/recognition-marginal-journal-fixture.mjs"
+        },
+        "additions/tests/fixtures/recognition-rotation-journal.mjs": {
+          "sha256": "202db17d09b9463b298c462747bc2ee961e3e4d08be8c7caa43caaee441e9f73",
+          "source": "lts-continuous-recognition-v3/additions/tests/fixtures/recognition-rotation-journal.mjs"
+        },
+        "additions/tests/fixtures/recognition-unified-cut-fixture.mjs": {
+          "sha256": "2578651c72503fb7a96df47adf42175a78735b14cfdb965d47a495bf5620a545",
+          "source": "lts-continuous-recognition-v3/additions/tests/fixtures/recognition-unified-cut-fixture.mjs"
+        },
+        "additions/tests/recognition-marginal-journal.test.mjs": {
+          "sha256": "ddb67012489b3e7be12108086225e840b2b0367f1111e885b570c61dae291106",
+          "source": "lts-continuous-recognition-v3/additions/tests/recognition-marginal-journal.test.mjs"
+        },
+        "additions/tests/recognition-priority-continuity.test.mjs": {
+          "sha256": "25f8ecb4b4718ed9067ac486fd9115df6d102465bc3119c768440ac0d544efc8",
+          "source": "lts-continuous-recognition-v3/additions/tests/recognition-priority-continuity.test.mjs"
+        },
+        "additions/tests/recognition-unified-cut.test.mjs": {
+          "sha256": "b76488cd52b5a67a7284ba44b9a871f8b7b730db96ed8f751de04511fca71589",
+          "source": "lts-continuous-recognition-v3/additions/tests/recognition-unified-cut.test.mjs"
+        },
+        "additions/tests/test_recognition_rotating_postgres.py": {
+          "sha256": "f856d4d41c3fa8f67fff4e490d5bfd76229c6811e669ca0d696d85f7cdf0b745",
+          "source": "lts-continuous-recognition-v3/additions/tests/test_recognition_rotating_postgres.py"
+        },
+        "additions/tests/test_recognition_rotating_reference.py": {
+          "sha256": "24cd58bbbfbd3877bc1844f64a02e2a5f2b687b8a728cc33146a67bada5eff9f",
+          "source": "lts-continuous-recognition-v3/additions/tests/test_recognition_rotating_reference.py"
+        },
+        "additions/tests/test_recognition_unified_postgres.py": {
+          "sha256": "4d144935652ba1595e46ee73c3b319add2ccf47e3caf6a373131f0169a4b088e",
+          "source": "lts-continuous-recognition-v3/additions/tests/test_recognition_unified_postgres.py"
+        },
+        "additions/tests/test_recognition_unified_reference.py": {
+          "sha256": "ddc7036142ac77e11c91af853bb613d5a158079eeb39e2847da86a9df3817d4f",
+          "source": "lts-continuous-recognition-v3/additions/tests/test_recognition_unified_reference.py"
+        },
+        "package-manifest.json": {
+          "sha256": "c743ce515b9219b9c955282ffe521455b5445b30f2412e966ea6432e90210f7f",
+          "source": "lts-continuous-recognition-v3/package-manifest.json"
+        },
+        "run_continuous.py": {
+          "sha256": "6a3c542f7810c7b0679c33aad160c61980a2196fdc5aadbfe708df6d818bf81f",
+          "source": "lts-continuous-recognition-v3/run_continuous.py"
+        },
+        "run_unified.py": {
+          "sha256": "41b9eceb46a633bde2f992bef8966a6572f564c5598ad4f4573ac3a197b35918",
+          "source": "lts-continuous-recognition-v3/run_unified.py"
+        }
+      },
+      "manifest_sha256": "c743ce515b9219b9c955282ffe521455b5445b30f2412e966ea6432e90210f7f",
+      "package": "lts-continuous-recognition-v3"
+    },
+    {
+      "archive": "frozen-v3.zip",
+      "archive_sha256": "7f1f76db5d1538fbca249863d32664f1c08054ebf505fccc70ae00feb84dfd34",
+      "files_manifest_verified": 34,
+      "included": {
+        "README.md": {
+          "sha256": "7236d559d241a82bea9540ebf52b6ca1bc872c5f2e3ad829e7dfae0ed329c3c7",
+          "source": "lts-native-integration-v3/README.md"
+        },
+        "additions/docs/contribution-points/submission-priority-and-shortening.md": {
+          "sha256": "caf4fb423cfbf8b208871ea55a2ff52075ee1f9ad230b8c056588f8b50683a86",
+          "source": "lts-native-integration-v3/additions/docs/contribution-points/submission-priority-and-shortening.md"
+        },
+        "additions/lib/recognition/expansion/proof-shortening.mjs": {
+          "sha256": "138e2db007cb6899e23c8cdfdd8a23d04eb4b5c24a4fd88198a618ca84e57f31",
+          "source": "lts-native-integration-v3/additions/lib/recognition/expansion/proof-shortening.mjs"
+        },
+        "additions/lib/recognition/expansion/public-category-names.json": {
+          "sha256": "a0221ce799acd629a0612c0af32bda3008e555ae0af5b037680e9040adb47981",
+          "source": "lts-native-integration-v3/additions/lib/recognition/expansion/public-category-names.json"
+        },
+        "additions/lib/recognition/expansion/submission-priority.mjs": {
+          "sha256": "65d1a256e9e2462688c29623eaaa81d605fe0b956fd1454ff037d0c72769a403",
+          "source": "lts-native-integration-v3/additions/lib/recognition/expansion/submission-priority.mjs"
+        },
+        "additions/scripts/recognition-expansion/native_publication.py": {
+          "sha256": "fde3fbe153be9b06e89ce85062208ef97d4096b6fc8a924b394caa0e78ed2a33",
+          "source": "lts-native-integration-v3/additions/scripts/recognition-expansion/native_publication.py"
+        },
+        "additions/supabase/pending-review/047_recognition_expansion_publication_shadow.sql": {
+          "sha256": "371cc739b4c8b44510ffe0d369b463c096550a51d9c17b77ab669a780cbddc19",
+          "source": "lts-native-integration-v3/additions/supabase/pending-review/047_recognition_expansion_publication_shadow.sql"
+        },
+        "additions/supabase/pending-review/048_recognition_expansion_native_read_shadow.sql": {
+          "sha256": "7ca6a7c2894ea61725aa5b796db3aaa5aaa4e44afcaaa9eec38eb122a63d72b8",
+          "source": "lts-native-integration-v3/additions/supabase/pending-review/048_recognition_expansion_native_read_shadow.sql"
+        },
+        "additions/tests/fixtures/recognition-expansion-native-evidence.mjs": {
+          "sha256": "83ef66dae9867a34301c40900eb4d3780fd52fe0d52837fd943b13909abe3b38",
+          "source": "lts-native-integration-v3/additions/tests/fixtures/recognition-expansion-native-evidence.mjs"
+        },
+        "additions/tests/fixtures/recognition-native-browser-controls.mjs": {
+          "sha256": "a265fdba1791683a419ac36a382258b85385631e3189a664eec1ba40f85b0d43",
+          "source": "lts-native-integration-v3/additions/tests/fixtures/recognition-native-browser-controls.mjs"
+        },
+        "additions/tests/fixtures/recognition-submission-priority-fixtures.mjs": {
+          "sha256": "ff50caa3a408a9243924d5fa2225858179fa127e410713d9eb81ffaa7a0240e7",
+          "source": "lts-native-integration-v3/additions/tests/fixtures/recognition-submission-priority-fixtures.mjs"
+        },
+        "additions/tests/recognition-expansion-native-read.test.mjs": {
+          "sha256": "8b645b8683dba48ac1b174d15719d72027f4e9f88d235fe940403c1c9f80b794",
+          "source": "lts-native-integration-v3/additions/tests/recognition-expansion-native-read.test.mjs"
+        },
+        "additions/tests/recognition-expansion-native.browser.test.mjs": {
+          "sha256": "71ac205ed05db0e601104223ef8cfc796b575ee586a92420a66ee81b7a112335",
+          "source": "lts-native-integration-v3/additions/tests/recognition-expansion-native.browser.test.mjs"
+        },
+        "additions/tests/recognition-proof-shortening-priority.test.mjs": {
+          "sha256": "d22255fb5b3883ab14777db9c46d069fcdf396532e1e11e94d9d2d7141a30467",
+          "source": "lts-native-integration-v3/additions/tests/recognition-proof-shortening-priority.test.mjs"
+        },
+        "additions/tests/recognition-submission-priority.test.mjs": {
+          "sha256": "7183609537f57ed430ba27ce7c50edada74fd51cb1a137bacf18bb487bdb2119",
+          "source": "lts-native-integration-v3/additions/tests/recognition-submission-priority.test.mjs"
+        },
+        "additions/tests/test_recognition_expansion_native_postgres.py": {
+          "sha256": "d762e4cf291a9322629444b8123debe39a8efd4f39cf9d4edb85165fa1334aca",
+          "source": "lts-native-integration-v3/additions/tests/test_recognition_expansion_native_postgres.py"
+        },
+        "additions/tests/test_recognition_expansion_native_reference.py": {
+          "sha256": "c4592cc93a11a8dd2080026ee7a4197771f9dca8ce6c712537de7a1cdf423d67",
+          "source": "lts-native-integration-v3/additions/tests/test_recognition_expansion_native_reference.py"
+        },
+        "base-manifest.json": {
+          "sha256": "61620e00ef5b2ea4cb647d34f6944f3373c3b913e4dea6413aeeeae725ca3c1f",
+          "source": "lts-native-integration-v3/base-manifest.json"
+        },
+        "base_qualification.py": {
+          "sha256": "1c24dd6fda130f3b5942e436ab3cf55fb956315da7e62a20c785dd1ca1cda336",
+          "source": "lts-native-integration-v3/base_qualification.py"
+        },
+        "lts-recognition-journal-qualification.patch": {
+          "sha256": "49bb4a3b33fca7a69f44dc807e29247a0f639f99e7de813ed5230f3eaf31ad4c",
+          "source": "lts-native-integration-v3/lts-recognition-journal-qualification.patch"
+        },
+        "materialized-from-patch/supabase/pending-review/046_recognition_expansion_journal_shadow.sql": {
+          "sha256": "ee737d9ef5fd47e3d26713f20eb8ed52f954fbf5de63ed081520bbf9d818ff6f",
+          "source": "lts-native-integration-v3/lts-recognition-journal-qualification.patch (new-file diff; SHA-256 verified against base manifest)"
+        },
+        "package-manifest.json": {
+          "sha256": "fa199a6f2b8aba71745ee7983b82a05b6c6bbc4772e69a027e284f8487d6efac",
+          "source": "lts-native-integration-v3/package-manifest.json"
+        },
+        "prepare_native.py": {
+          "sha256": "14f90470c050963fefd7b5f6b7c45bab2ea111086d9f6aebdaf849ed96cb4ffe",
+          "source": "lts-native-integration-v3/prepare_native.py"
+        },
+        "publisher_control.py": {
+          "sha256": "5d06606b1ef4e6e3cfdb2d6510f7e373ccf107bca0ac302b652dcee1d0974622",
+          "source": "lts-native-integration-v3/publisher_control.py"
+        },
+        "read-model-expansion.ts.inc": {
+          "sha256": "f36f8cedd78db98d61de7d834e9b50f757cdeae2f3ca4c935fc4fbbcdb5eda20",
+          "source": "lts-native-integration-v3/read-model-expansion.ts.inc"
+        },
+        "run_native.py": {
+          "sha256": "28a444a02c39da04b31c2e217c9f3b097b4429bba506f985263e7b91487448b6",
+          "source": "lts-native-integration-v3/run_native.py"
+        },
+        "test_browser_controls.mjs": {
+          "sha256": "89ff5ac703b0d21af382b8767183a422d33f6bd1528ac5b0c43118d815154b8c",
+          "source": "lts-native-integration-v3/test_browser_controls.mjs"
+        },
+        "test_publisher_control.py": {
+          "sha256": "166a392610a278ccee6d066df7db143b6dd0007a4d97d6854b8fd03efb02ab66",
+          "source": "lts-native-integration-v3/test_publisher_control.py"
+        }
+      },
+      "manifest_sha256": "fa199a6f2b8aba71745ee7983b82a05b6c6bbc4772e69a027e284f8487d6efac",
+      "package": "lts-native-integration-v3"
+    },
+    {
+      "git_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+      "included": {
+        "supabase/pending-review/045_recognition_general_mathematical_policy_shadow.sql": {
+          "sha256": "c7e47bb8345eaaca426b57e12f7671c74c98bf1005a690d5391e4deab7423d7c",
+          "source": "inherited from frozen Git base 7b89561ebeec8b0fd1d224c8a0363128371f9de8; Git blob d3e74c61367f2d9ccb5fb4dfb684c8e5a5c8efd9"
+        }
+      },
+      "package": "frozen-base"
+    }
+  ],
+  "qualified_base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "tests_or_archive_scripts_executed": false
+}

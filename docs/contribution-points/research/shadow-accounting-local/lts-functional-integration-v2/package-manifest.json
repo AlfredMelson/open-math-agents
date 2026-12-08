@@ -1,0 +1,25 @@
+{
+  "base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "files": {
+    "README.md": "5dba2c4e033b3a677d99de0a3952ed498fb3dfcf17cfad87262fa95ae34a0c29",
+    "additions/lib/recognition/expansion/admission-adapters.mjs": "b07a871407d6b51548d6cabe526cc1ed63c1f5434078411e2ec7191f2049ba5e",
+    "additions/lib/recognition/expansion/correction-reference.mjs": "285f562eac0888cdefa83a43908b5af91b69fce122e5e970b73845d86c387800",
+    "additions/scripts/recognition-expansion/legacy_bridge.py": "83b3916c96dd749e4dae0bd234cb92361d1eba592062ccdc34e19f4f90af3089",
+    "additions/supabase/pending-review/053_recognition_protected_legacy_shadow.sql": "7c627b0311c39bc770b14377ece73c75bed60b542303449fc69a583cc82e094c",
+    "additions/tests/recognition-admission-adapters.test.mjs": "f5303765ff4e179d186b12cfe28d512609c4ff481040857c5c8fba9a5cbe19be",
+    "additions/tests/recognition-correction-reference.test.mjs": "17cb86ccddeb21251def000b99737ff304741aa1edb0738b03df8dd5ecc0a512",
+    "additions/tests/test_recognition_legacy_bridge_postgres.py": "083a366c7cd893206f3fd26aae7a8bb61f67c9276abb251c88a2de7297e51e44",
+    "additions/tests/test_recognition_legacy_bridge_reference.py": "c22db209054d8d5fd5845e7ae291f44bfa2af94a992445b6fbe27d281ca96c79",
+    "continuous-native-baseline.zip": "f8d661dcf5c1ef13761b010010800475bb4e2894afc9204b054abea0bab8bdda",
+    "evidence/admission-node.log": "ca04734a690ab530317d1aeb1438d6333c6170f6ea83631d16ba840d19311ccc",
+    "evidence/baseline-node.log": "20ee069600b45fafa98776bf4d6794723a343908e0584f0afff142bfdbb75c42",
+    "evidence/baseline-overlap-node.log": "a145330d331fd492827e9badf6f46a287b8d3c6bfa1415857834f95b6a0d1f80",
+    "evidence/baseline-overlap-reference.log": "5636cc249501ff78f3263aa01fa33a0c3effbacaa5e16f261b3fc624cdd58f6e",
+    "evidence/baseline-rotation-reference.log": "1a2d75fd6a60781e8eda1fe27acdeceba2675a2c67d076fe78850a0dda694c1f",
+    "evidence/baseline-unified-reference.log": "faa8a52e96beec4a41d1dcf45f0a4981558cb424a4056c8b4116990fa02e3b8c",
+    "evidence/correction-node.log": "217b5f2d17dcb62e9aedafec353b7cdf90e7de90eebe6163a1b045762f09d708",
+    "evidence/legacy-reference.log": "7a603140ea426cd8dc55a9dcfd63ff5cc3a10c57359281a61ba66e16f321db80",
+    "run_functional.py": "a705f4f68ae4733eef3097ad111b3c93d7f05534b590c537aad6ba3494301733"
+  },
+  "scope": "protected_legacy_compatibility_slice"
+}
