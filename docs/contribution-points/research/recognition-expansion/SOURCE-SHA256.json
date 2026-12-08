@@ -1,0 +1,11 @@
+{
+  "docs/contribution-points/expansion-coverage.json": "4223761834f765ba71a8a82d10d0819b3890687568b0f987d95c654a17a1fa8e",
+  "docs/contribution-points/expansion-offline.md": "53afd3bd93d241ef5eeaa3d6fe73ac92febd4f9fd25fcc1a7782a0f1c43417e2",
+  "lib/recognition/expansion/evaluator.mjs": "0811b4671ff891bfbae6c7f33d922b59401a843007a811cc3339ad6f6099a5c1",
+  "lib/recognition/expansion/predicates.mjs": "ca35cf734b720f2380626bb3bb8d1fe4b8239ebc14a31f0affa6badd6a55a65e",
+  "lib/recognition/expansion/routes.mjs": "27d38255d94fab23dcfee9193b966932ac19fb272a8dafec53389d252b9cf489",
+  "lib/recognition/expansion/wire.mjs": "63f8da6d4b6d50b2e02e407746ee9f7a1f1ba42b3e9a899fe1c077cd96783e97",
+  "scripts/recognition-expansion/demo.mjs": "7b78e0d8e6aa78369d95c68e7b7e786d104d7a73ef760df66424e6f1d94e15c0",
+  "tests/fixtures/recognition-expansion-fixtures.mjs": "c93c6c1413986e00c1feb9954aea598209fafbdf13925b5a965006217972f1b4",
+  "tests/recognition-expansion.test.mjs": "a5bb0d5d80d8bd199c04bfe5b3896acd66065054c69f738071c9fef1534f094e"
+}
