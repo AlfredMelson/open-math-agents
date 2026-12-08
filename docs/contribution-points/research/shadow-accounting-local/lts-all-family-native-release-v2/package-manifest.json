@@ -1,0 +1,21 @@
+{
+  "base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "files": {
+    "README.md": "32c445c5e952477fffcbf04da1f7da983b5e0456a9a30fda8d799b6b34cbdc4f",
+    "additions/lib/recognition/expansion/ownership-public-read.ts": "b18d58efe2984962d1b0c6fde28c4f36b77f951f279eb7fd489b2755a163805d",
+    "additions/scripts/recognition-expansion/ownership_release_reconcile.py": "048ea2e5725bccce4e7de9ef806830aafe07cc13d94ecd8147ba765b26bc0c06",
+    "additions/scripts/recognition-expansion/prepare_ownership_release.py": "35c68c5152f55d2ab550b9021c814a2ac9d239b3921244bb29fc759f747f7326",
+    "additions/supabase/pending-review/059_recognition_ownership_native_release.sql": "80e7a799b74ced6dd797793dfeaa8c2ddb9f74b34983e26a82095b5991a12a7d",
+    "additions/tests/fixtures/recognition-ownership-release-model.mjs": "cf3881f0bc47bc6067e4e39b1e3d6fa3f9857abf6d5be40983a253aaf92798e9",
+    "additions/tests/recognition-ownership-public-read.test.mjs": "d95371d7c097f3681d2cceb2446be24edf152f88dddadd6e1ab48e427740166d",
+    "additions/tests/test_recognition_ownership_native_release_postgres.py": "d8cc87912454ed29d97d35ebdae064cd1ac249ec4022948c40ec324f09c0c553",
+    "additions/tests/test_recognition_ownership_release_reference.py": "5afed29e3460fad93f082efe324ea88f6c2acaced8bb8cf713d0a70d63e6720e",
+    "evidence/release-model.log": "c7bf416072c6171471fb55210107ee08a067f963c611592c8f42c68df0b5b96c",
+    "evidence/release-reference-v2.log": "556e6684fa7b54bfa1cb52b86c6f37850e68c69c23337d06046882e9e306afc0",
+    "evidence/release-reference.log": "556e6684fa7b54bfa1cb52b86c6f37850e68c69c23337d06046882e9e306afc0",
+    "evidence/runner-dispatch-v2.log": "13a710f6d75a69f85ac0c11d48db1fe29be096c9b3f95b1af7b0864b165a1df5",
+    "native-staging-baseline.zip": "6d1722e05199a0690b63b8a81669c1498a390f3635d1fa7e1e8abae2d14fa60d",
+    "run_native_release.py": "5515573f74d259bd9de1792c95e6ebff14a2bb8ad8b616b4bf5b8960b1575446",
+    "test_runner_dispatch.py": "e04ad0249d3d50230fb8b5befa6e703dd54e4424d08b992e9f016b70a6f901de"
+  }
+}

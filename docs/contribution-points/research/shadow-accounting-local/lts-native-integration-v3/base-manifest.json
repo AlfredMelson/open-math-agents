@@ -1,0 +1,18 @@
+{
+  "base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "evidence": {
+    "corrections-from-v1.diff": "df2b1a502c775bb636e1643fff26afc1e82b31f8b7486349284e82891137cb30",
+    "node-focused-slice.log": "b3fece33e54d6d76528e02e135f84218543a04dac9e91c4074dfe4ca4961dc7c",
+    "reference.log": "ab466414939a175441f1c8a2048c8fb39caec4f620d7a173b5091d794ce6c218",
+    "runner-unit-tests.log": "714fec4fbe5b286b23e8f1e8359cd31a0ced52b716817c440f209d55b6b0625c"
+  },
+  "expected_node": 243,
+  "expected_postgres": 12,
+  "expected_reference": 21,
+  "package_revision": 2,
+  "patch_sha256": "49bb4a3b33fca7a69f44dc807e29247a0f639f99e7de813ed5230f3eaf31ad4c",
+  "postgres_v2": "NOT_RUN",
+  "previous_patch_sha256": "594f4d74aab206c76d7da221aaee4c16da52b46ecfcebc2bf0a6d2cabf1cf440",
+  "runner_sha256": "1c24dd6fda130f3b5942e436ab3cf55fb956315da7e62a20c785dd1ca1cda336",
+  "sql_046_sha256": "ee737d9ef5fd47e3d26713f20eb8ed52f954fbf5de63ed081520bbf9d818ff6f"
+}

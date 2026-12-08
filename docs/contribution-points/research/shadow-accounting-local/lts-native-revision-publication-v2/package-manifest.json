@@ -1,0 +1,21 @@
+{
+  "base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "files": {
+    "README.md": "b65e0aa6b71c1350fe91df0dbd26a9830b4082ba345bd68cd865ecf7462d55de",
+    "additions/lib/recognition/expansion/revision-public-read.ts": "4da0f7a92f2233af580f94caed184616b03a4bc05c3dbd7653687b265f58d085",
+    "additions/scripts/recognition-expansion/revision_publication.py": "dd4a4581750d5b7997b2eb99bc162d8bf42edbc58a12d5ea13264a53002af52d",
+    "additions/supabase/pending-review/055_recognition_revision_publication_shadow.sql": "5f116faf28b0b41fb83dd32d4839131a2470bb8e08e2ea0f7f1b488c4b155b8f",
+    "additions/tests/recognition-revision-public-read.test.mjs": "be454e822e5e8abb5d7646d454804d2a7775e928ca8c9483ab5aafdb80288301",
+    "additions/tests/test_recognition_revision_publication_postgres.py": "48eb0b3768eadc4b7441f7e834b9b9ba96d06416c6405b60c80aac75079bb565",
+    "additions/tests/test_recognition_revision_publication_reference.py": "e6a0109456b5d239ce1a7c820526b74ba4991882449444ff4a761417a7a2c874",
+    "complete-accounting-baseline.zip": "2b6cae85781325b77985003bf6202fa7beeded4e996a7fc3e67528daceecf4cb",
+    "evidence/inherited-node.log": "856d0bad5b3eaed8cefbdc5dec18fe32ab14cf9060e3b650be6c7ad7cec3bb47",
+    "evidence/inherited-reference.log": "1051f01359185cb272da2ad74cf72320240448680beb33a791318a37ce8ed76b",
+    "evidence/postgres-status.txt": "41c80ba43a422fe233df6a5811a885b70a064942c59895e986070741b0bcee4e",
+    "evidence/revision-native-node.log": "134832e26b612ba51569969415be62e6ba77148e0cea5101a2380e495b002f41",
+    "evidence/revision-native-reference.log": "3d80b99d2e44dfa79d1479fe0e6f8af9b9712bc81e71da95c597d4db594adc77",
+    "prepare_revision_native.py": "fa76fb0bae3915ad90bbf65ce36bc05c668457d3790f9be459459e14c6ae8cbe",
+    "run_revision_native.py": "cdab61e00338fb43233f17034ca5f47d81a0e194de93deaa7a8aa8b236895299",
+    "test_runner_portability.py": "ec350774da925ef5b40bed02fdc1cb765388e6d98abb3fa879fbaf25e85e2c77"
+  }
+}

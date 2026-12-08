@@ -1,0 +1,22 @@
+{
+  "base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "files": {
+    "README.md": "c03c2e3a8267fddb5c6f8048ca195d80801ef6dd63deaae1755928862614accb",
+    "additions/lib/recognition/expansion/e01-replay-attestations.mjs": "e400c4fbbf2e5871030c0dc9d5311082a0940abd4ec4ed2aec24187dbb66e1af",
+    "additions/scripts/recognition-expansion/e01_replay_admission.py": "3e9a83d2413a2b555f203f93e2a39b555d84eb5efa46751d65e8d9b640840d41",
+    "additions/supabase/pending-review/060_recognition_e01_replay_admission_shadow.sql": "5398e4299d66aa2d3ea7cb6aa07485b0ab57f7d61ead1c2b0168f4f08f50d134",
+    "additions/tests/fixtures/recognition-e01-replay-review.mjs": "a520dea69a539d28d0c933e11e466d4baacbc3d698db5e4bb0c5c24bf0776070",
+    "additions/tests/recognition-e01-replay-attestations.test.mjs": "b891b1f9a8b60967195b7a11f7eb058cbb4b1515f2ef60d67085d1b776fb94dd",
+    "additions/tests/test_recognition_e01_replay_postgres.py": "882723b2c25348fc35f10435db4e5d94e021b1294f598ae531e79fab4aa77dc9",
+    "additions/tests/test_recognition_e01_replay_reference.py": "3a42061bb4130ba433112b26472c1429a53e0f47beb5e37b190a0f74f851e298",
+    "evidence/aliased-verify.log": "d9dc67cbd291940a96d65cc094c4de22a079d32b28fd1d856431ddcb9dd7a010",
+    "evidence/attestations.log": "124bf821b550b966ce02945724cc2ba91fc1d65618f867931ba479cddca63bd3",
+    "evidence/nested-verify.log": "d9dc67cbd291940a96d65cc094c4de22a079d32b28fd1d856431ddcb9dd7a010",
+    "evidence/reference.log": "8213591c7d0540a7af51034119d98d1a33f29bfb940a3e38ab74dfc8ddb00a03",
+    "evidence/runner-dispatch.log": "cf0a7ea6b6e1f5dfb380a11697ac58b981bb051e197168eaf482b1d27525acbc",
+    "evidence/tamper.log": "9b4aafba4f2feb1800058610881bdd3939c2cccb90f077bf0aa18f9c445a635b",
+    "ownership-browser-baseline.zip": "fe2defb435bb94498534ff0ab2f1a751eccaf331fe42627d0de325028c1b4f2c",
+    "run_e01_replay_admission.py": "dab994a9e0366c476472016cb163b1a9c6a60e168d29c8e23105ff9407ac9850",
+    "test_runner_dispatch.py": "4bfe740144098caceeba67e49a2599fb1001e76e0d3865bb8574f59689ca5517"
+  }
+}

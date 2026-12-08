@@ -1,0 +1,20 @@
+{
+  "base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "files": {
+    "README.md": "ce012a737736e5cb43e1107f23a315abea89fb355d77cec32f4d351c54d51c2a",
+    "additions/scripts/recognition-integration/ownership_browser_control.py": "d60c80c9c5a577f8e831ed68a38b8d10340c3109687f6c2f33cd5e6a065118d3",
+    "additions/scripts/recognition-integration/ownership_browser_service.py": "c4bd976fb0349df7d323447c1ded065be1b8193cc5dfec017139a0556d48ac57",
+    "additions/tests/fixtures/recognition-ownership-browser-state.mjs": "f4a66955900468172bacf35db0059f6d8044e20dad4c83cdd25e792411c86633",
+    "additions/tests/recognition-ownership-browser-state.test.mjs": "d39169eacc70f524d8751382ac921dbfaf1652ae2b7fa6087da7a159beec0af9",
+    "additions/tests/recognition-ownership-native.browser.test.mjs": "3ffb6752e458242e9c11d6fe926d8d6d8d20a17760f5ddef0845874300b06999",
+    "additions/tests/test_ownership_browser_control.py": "d0359528886b592958c7d87e9f5306d3a3b2a36e9acbcc5b18a46bde411f3b9e",
+    "evidence/contract.log": "d875e6d2db2d96a95a8b69fb9e9c03740ee3e4e8035513a53561e452cc75b125",
+    "evidence/control.log": "6e6c049e27761dced9775c3df3ef112ca29385f81c15058d8106d0f11cfecc68",
+    "evidence/nested-verify.log": "40b50f143b9a60ca90f217f2faac4d1005583567b172107c089752b5448746ca",
+    "evidence/runner-dispatch.log": "71ceb27483caeb9b7e8123474ec81d4d06181b1e40dfc6287fca44334545d42f",
+    "native-release-v2-baseline.zip": "3666601fffbd5b446634cb8376c0947908237380ec12512cde7a58b8e971837b",
+    "ownership_browser_stage.py": "de75c589369ec3c728a40d3d98ff170c79769655cc8e2d37029d218f49829f1e",
+    "run_ownership_browser.py": "8fc67a98ec8893953acd44ca5efaf2089a8954f227d31fd2b21636f9f7e874fa",
+    "test_runner_dispatch.py": "2510c68786ced26eb5cfba38ade9631a7e06d8615a64bcce37a39f1326801f28"
+  }
+}

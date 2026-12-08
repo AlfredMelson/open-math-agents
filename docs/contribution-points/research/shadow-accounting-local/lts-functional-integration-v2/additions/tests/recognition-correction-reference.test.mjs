@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
+import { world,makePacket,cutFor,h } from './fixtures/recognition-expansion-fixtures.mjs';
+import { prepareFirstExpansionCorrection as prepare } from '../lib/recognition/expansion/correction-reference.mjs';
+import { packetDigest } from '../lib/recognition/expansion/evaluator.mjs';
+import { factDigest,signFact } from '../lib/recognition/expansion/wire.mjs';
+function fixture(opts={}){
+ const w=world(),originalPacket=makePacket(w,'A02',{count:3}),originalCut=cutFor(w,[originalPacket]),base=w.evaluator.reviewCompleteCut([originalPacket],originalCut).records[0];
+ const grants={};function signed(kind,body){if(!grants[kind]){const k=generateKeyPairSync('ed25519'),issuer='fixture:'+kind;grants[kind]={k,issuer};w.config.trust.set(issuer,{kind,publicKey:k.publicKey,validFrom:1,validThrough:100,revokedAt:null});}const {k,issuer}=grants[kind];return signFact(issuer,kind,body,k.privateKey);}
+ const old=base.valuation,orig=originalPacket.outcome.body;const head=signed('correction-original-head',{mode:'synthetic-shadow-only',workId:old.workId,achievementDigest:old.achievementDigest,policyDigest:old.policyDigest,originalMovementDigest:h('original movement'),latestMovementDigest:h('original movement'),valuationDigest:base.candidateDigest,sourceCutDigest:factDigest(originalCut),complete:true,earned:false,...opts.head});
+ const replacementPacket=opts.reverse?null:makePacket(w,'A02',{count:opts.count??2,beneficiaries:opts.beneficiaries??['github:101','github:202'],...opts.packet});
+ const replacementCut=replacementPacket?cutFor(w,[replacementPacket]):null;
+ const invalidation=opts.reverse?signed('correction-exact-invalidity',{originalPacketDigest:packetDigest(originalPacket),artifactDigest:orig.candidateArtifactDigest,claimDigest:orig.claimDigest,achievementDigest:old.achievementDigest,invalidityEvidenceDigest:h('verified counterexample'),conclusion:'verified-original-effect-invalid',...opts.invalidity}):null;
+ const decision=signed('correction-review',{headDigest:factDigest(head),originalPacketDigest:packetDigest(originalPacket),originalArtifactDigest:orig.candidateArtifactDigest,claimDigest:orig.claimDigest,eventOrdinal:orig.eventOrdinal,disposition:opts.reverse?'reverse-invalid-effect':'correct-verified-value',replacementPacketDigest:replacementPacket?packetDigest(replacementPacket):null,invalidationDigest:invalidation?factDigest(invalidation):null,reasonDigest:h('independent verified correction'),...opts.decision});
+ return {w,input:{originalPacket,originalCut,head,decision,replacementPacket,replacementCut,invalidation},old};
+}
+function run(opts={}){const f=fixture(opts);return {f,r:prepare(f.input,f.w.config)};}
+function held(opts,reason){const {r}=run(opts);assert.equal(r.status,'held');assert.equal(r.reason,reason);assert.equal(r.plan,null);}
+test('original-policy reduction from 10.00 to 3.00 derives exact conserving deltas',()=>{const {f,r}=run();assert.equal(r.status,'prepared-nonposting-correction',r.reason);assert.equal(r.plan.previousAmountMinor,1000);assert.equal(r.plan.amountMinor,300);assert.deepEqual(r.plan.deltas.map(x=>x.minorDelta),[-350,-350]);assert.deepEqual(r.plan.reservedUnits,f.old.newUnits);assert.equal(r.plan.retainedUnits.length,2);assert.equal(r.postingAuthorized,false);});
+test('corrected ownership changes shares, not original rate or admission',()=>{const {r}=run({count:3,beneficiaries:['github:101'],packet:{identity:i=>{i.ownershipWitnessDigest=h('independently verified ownership correction');}}});assert.equal(r.status,'prepared-nonposting-correction',r.reason);assert.equal(r.plan.amountMinor,1000);assert.deepEqual(r.plan.deltas.map(x=>x.minorDelta),[500,-500]);});
+test('exact invalidity reverses amount without releasing compensation identity',()=>{const {f,r}=run({reverse:true});assert.equal(r.status,'prepared-nonposting-correction',r.reason);assert.equal(r.plan.amountMinor,0);assert.deepEqual(r.plan.allocations,[]);assert.deepEqual(r.plan.deltas.map(x=>x.minorDelta),[-500,-500]);assert.deepEqual(r.plan.reservedUnits,f.old.newUnits);});
+test('later head and incomplete census remain held',()=>{held({head:{latestMovementDigest:h('later correction')}},'correction_requires_exact_original_latest_head');held({head:{complete:false}},'correction_requires_exact_original_latest_head');});
+test('new units must not be added through amount correction',()=>held({count:4},'new_value_requires_distinct_compensation_review'));
+test('artifact or submission ordinal substitution rejected',()=>{held({packet:{label:'other proof'}},'correction_scope_or_original_policy_changed');held({packet:{eventOrdinal:45}},'correction_scope_or_original_policy_changed');});
+test('different effect and no actual change rejected',()=>{held({packet:{achievementDigest:h('different achievement')}},'correction_scope_or_original_policy_changed');held({count:3},'correction_has_no_verified_change');});
+test('unverified invalidity or wrong original artifact cannot reverse a pool',()=>{held({reverse:true,invalidity:{conclusion:'unresolved'}},'reversal_requires_exact_independent_invalidity');held({reverse:true,invalidity:{artifactDigest:h('another artifact')}},'reversal_requires_exact_independent_invalidity');});
+test('wrong predecessor valuation and changed decision cannot authorize correction',()=>{held({head:{valuationDigest:h('wrong amount digest')}},'correction_requires_exact_original_latest_head');held({decision:{eventOrdinal:41}},'correction_decision_not_bound');});
+test('withdrawn authority or incomplete replacement accounting cannot yield a plan',()=>{const f=fixture();f.w.config.trust.get(f.input.decision.issuer).revokedAt=f.w.config.asOf;assert.equal(prepare(f.input,f.w.config).reason,'correction_authority_unresolved');held({packet:{accountingDisposition:'incomplete'}},'original_policy_exact_review_unresolved');});

@@ -1,0 +1,27 @@
+{
+  "base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "files": {
+    "README.md": "aa05c0d8cfb61113c82c1560a733839041842fc890efcd7de3ec3f169aa4eacd",
+    "additions/scripts/recognition-integration/continuous_browser_control.py": "9be7514c88defdd3a691c919cdd2ab141f0f8fbd17367289d6d0d3630f00f7a8",
+    "additions/scripts/recognition-integration/continuous_browser_service.py": "7b477dcd2ee9bb145eb5ab19ce1212bbc7908c0afa3b52b5b9faee4c8c28344f",
+    "additions/tests/fixtures/recognition-continuous-browser-checks.mjs": "8515369ef1f8519ac020f429d4822b7cdb6ecc12e07a5e114263c3f818857cfe",
+    "additions/tests/recognition-continuous-native.browser.test.mjs": "68827ba1a76e6977bf2624154a26838bf42142c3b94eec38723e001f6fb4d7ed",
+    "browser_stage.py": "f642e32daf8a2fb056676a603ff69ec393bf0dac1d61b53f01f5c8e81a5712ce",
+    "evidence/baseline-node-rerun.log": "f563a8e075e1f7aaa3be9487ed1eba5f6c868c25fd98a977234d28e5c280b38d",
+    "evidence/baseline-overlap-node-rerun.log": "f348cc440746bfda62e78d935ad6c2b373ba414238830f348b19a1a5495593c5",
+    "evidence/baseline-overlap-reference-rerun.log": "a8da2e9074ac15e0e09c9199b7776dbd2cf510ed0401b594c97015d0512b7473",
+    "evidence/baseline-reference-rerun.log": "f2ee6d128ff8dfd1c5db581edd8fb550556aab4dab4b088d1d88294a1cd754ec",
+    "evidence/baseline-rotation-rerun.log": "dee4b22188614e673875528cb62b85bbcc92804bd0bba054618cf2393894664b",
+    "evidence/browser-contract.log": "671718affce2626a84b50fa2eca5ab4a935a21a97ec128df615cab7c34f3341d",
+    "evidence/browser-control.log": "a2649423800d923ea53d20d4331bef20db5a89a5e89c2c779c3276fa753949cb",
+    "evidence/chromium-dom.log": "2627f7698dc6ce78eb61a600102202cde5226f2f847bfbb30933956f8612c22e",
+    "prepare_browser.py": "a01f76c8af51f539f2581f38a3aec08489df82830390e6e77b66f6fcbc2d2254",
+    "run_candidate.py": "94d29d33e6c34909c7ececb871fd6d83e97cd9cad98508ced15cfa5188b5bd80",
+    "run_continuous_native.py": "285dd5928ab1745e590f3bc2628d9c264695cfbf2b143b03b0e9c2598e46d022",
+    "test_browser_contract.mjs": "907baa57073726d20b85be40c1c0b5930312f3ed00abb2ab34737945b5e62442",
+    "test_browser_control.py": "1a7302586b60f18b45addae2ecadb7bcf29ca8182f8bcb1cbd7fcc5b9f5a5457",
+    "test_chromium_dom.mjs": "7e1cb96920ece965436355b234f9d348d79e0eef432d0adb1e191a8c1414f575",
+    "uninterrupted-v2.zip": "dec580770654ba6e1e069bcbac291a9337f44c6b52e0d713d84aa3133654a9e1"
+  },
+  "qualified_baseline_sha256": "dec580770654ba6e1e069bcbac291a9337f44c6b52e0d713d84aa3133654a9e1"
+}

@@ -1,0 +1,13 @@
+{
+  "base_revision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "files": {
+    "README.md": "67cf80594c07a62eded0171b285e83c8a3bc3aacdb5b76ca6ba1f481d2f47080",
+    "additions/scripts/recognition-expansion/ownership_writer_reconcile.py": "2ef36b82fa198957276b99ea0f7e07d39ac5ef66595f5041c365abcb74e740de",
+    "additions/supabase/pending-review/056_recognition_ownership_revisions_shadow.sql": "680a186aa913d36ca3de3f073b93a460954b61073fee266e7f47c8cfffacfd9f",
+    "additions/tests/test_recognition_ownership_writer_postgres.py": "fd532410562719595042c256166b75df0392c60311c785fac96e9b32b6ac4e89",
+    "additions/tests/test_recognition_ownership_writer_reference.py": "1ea0f5049626da753ab695229c693d24d1587731b2004ca49792f510c7c9dc27",
+    "evidence/ownership-writer-reference.log": "a7edf122b18d766201c46a1a551cfc272d20fa947505c4c9f03b053eb7b4f295",
+    "preflight-baseline.zip": "cb0bd43ac0607face7f8984fce6aaa781c17a8053b6814e6be3a413c95722886",
+    "run_ownership_writer.py": "7b1de38e1881ba17fffc8fd053aa36d40a961b19e3121129c55271cf0d2dd3cf"
+  }
+}

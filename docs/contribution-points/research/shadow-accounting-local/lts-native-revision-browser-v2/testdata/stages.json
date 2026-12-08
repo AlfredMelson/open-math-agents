@@ -1,0 +1,771 @@
+[
+  {
+    "stage": 1,
+    "cut": {
+      "epoch": 1,
+      "generation": 1,
+      "digest": "72f43f973db0928c37078a9e69ef839a19fd1d30b0e79d7995cbff7d32c1d481",
+      "expiresAt": "2026-12-07T10:00:00Z"
+    },
+    "records": [
+      {
+        "id": "fixture-head",
+        "targetId": "fixture-target",
+        "title": "Example work",
+        "category": {
+          "id": "A02",
+          "title": "Example work"
+        },
+        "capturedAt": "2026-01-01T00:00:00Z",
+        "status": "recognized",
+        "provenance": "synthetic",
+        "contributors": [
+          {
+            "id": "github:101",
+            "handle": "fixture-prover",
+            "role": "Synthetic fixture beneficiary"
+          },
+          {
+            "id": "github:202",
+            "handle": "fixture-verifier",
+            "role": "Synthetic fixture beneficiary"
+          }
+        ],
+        "evidence": [],
+        "valuation": {
+          "amountMinor": 1000,
+          "band": "major",
+          "resultDigest": "18dc65306e6230cafdb6e4a5b2499fbe385c693693a1dbb5813ade0559f2fa79",
+          "allocations": [
+            {
+              "contributorId": "github:101",
+              "amountMinor": 500
+            },
+            {
+              "contributorId": "github:202",
+              "amountMinor": 500
+            }
+          ],
+          "explanation": [
+            {
+              "label": "Point status",
+              "detail": "Synthetic shadow movement. No award was issued."
+            }
+          ]
+        },
+        "earned": false
+      }
+    ],
+    "recordCount": 1,
+    "totalMinor": 1000,
+    "movements": 1,
+    "balances": {
+      "github:101": 500,
+      "github:202": 500
+    },
+    "workId": "fixture-head",
+    "earned": false
+  },
+  {
+    "stage": 2,
+    "cut": {
+      "epoch": 2,
+      "generation": 2,
+      "digest": "2f41c2d154380356e55cd73860b6eb84b64e859db11f9bc72df97a6f0902e1c4",
+      "expiresAt": "2026-12-07T10:00:00Z"
+    },
+    "records": [
+      {
+        "id": "fixture-head",
+        "targetId": "fixture-target",
+        "title": "Example work",
+        "category": {
+          "id": "A02",
+          "title": "Example work"
+        },
+        "capturedAt": "2026-01-01T00:00:00Z",
+        "status": "recognized",
+        "provenance": "synthetic",
+        "contributors": [
+          {
+            "id": "github:101",
+            "handle": "fixture-prover",
+            "role": "Synthetic fixture beneficiary"
+          },
+          {
+            "id": "github:202",
+            "handle": "fixture-verifier",
+            "role": "Synthetic fixture beneficiary"
+          }
+        ],
+        "evidence": [],
+        "valuation": {
+          "amountMinor": 1000,
+          "band": "major",
+          "resultDigest": "18dc65306e6230cafdb6e4a5b2499fbe385c693693a1dbb5813ade0559f2fa79",
+          "allocations": [
+            {
+              "contributorId": "github:101",
+              "amountMinor": 500
+            },
+            {
+              "contributorId": "github:202",
+              "amountMinor": 500
+            }
+          ],
+          "explanation": [
+            {
+              "label": "Point status",
+              "detail": "Synthetic shadow movement. No award was issued."
+            }
+          ]
+        },
+        "earned": false
+      },
+      {
+        "id": "fixture-other",
+        "targetId": "fixture-target",
+        "title": "Example work",
+        "category": {
+          "id": "A02",
+          "title": "Example work"
+        },
+        "capturedAt": "2026-01-01T00:00:00Z",
+        "status": "recognized",
+        "provenance": "synthetic",
+        "contributors": [
+          {
+            "id": "github:101",
+            "handle": "fixture-prover",
+            "role": "Synthetic fixture beneficiary"
+          },
+          {
+            "id": "github:202",
+            "handle": "fixture-verifier",
+            "role": "Synthetic fixture beneficiary"
+          }
+        ],
+        "evidence": [],
+        "valuation": {
+          "amountMinor": 300,
+          "band": "standard",
+          "resultDigest": "08f0dfcbaea94ef0a054e2efb48efa390dd2630f4560b2ffbf111c7e3a86a724",
+          "allocations": [
+            {
+              "contributorId": "github:101",
+              "amountMinor": 150
+            },
+            {
+              "contributorId": "github:202",
+              "amountMinor": 150
+            }
+          ],
+          "explanation": [
+            {
+              "label": "Point status",
+              "detail": "Synthetic shadow movement. No award was issued."
+            }
+          ]
+        },
+        "earned": false
+      }
+    ],
+    "recordCount": 2,
+    "totalMinor": 1300,
+    "movements": 2,
+    "balances": {
+      "github:101": 650,
+      "github:202": 650
+    },
+    "workId": "fixture-head",
+    "earned": false
+  },
+  {
+    "stage": 3,
+    "cut": {
+      "epoch": 3,
+      "generation": 3,
+      "digest": "9bd2d7075ac99625dbbdaed44c396e199c0a99916c8af664cddd1ef4cbfd6a9f",
+      "expiresAt": "2026-12-07T10:00:00Z"
+    },
+    "records": [
+      {
+        "id": "fixture-head",
+        "targetId": "fixture-target",
+        "title": "Example work",
+        "category": {
+          "id": "A02",
+          "title": "Example work"
+        },
+        "capturedAt": "2026-01-01T00:00:00Z",
+        "status": "corrected",
+        "provenance": "synthetic",
+        "contributors": [
+          {
+            "id": "github:101",
+            "handle": "fixture-prover",
+            "role": "Synthetic fixture beneficiary"
+          },
+          {
+            "id": "github:202",
+            "handle": "fixture-verifier",
+            "role": "Synthetic fixture beneficiary"
+          }
+        ],
+        "evidence": [
+          {
+            "id": "f1ee44b46d8ff75e217ee68bbe4a02ba6bccddcdcdbf39b24830a3abc9b3531b",
+            "label": "Original hypothetical award",
+            "summary": "Exact movement f1ee44b46d8ff75e217ee68bbe4a02ba6bccddcdcdbf39b24830a3abc9b3531b; valuation 18dc65306e6230cafdb6e4a5b2499fbe385c693693a1dbb5813ade0559f2fa79.",
+            "url": null
+          },
+          {
+            "id": "60cc46527efc1816b227cf9b6cc041bbaf6bdd42e00e4be897ff4cf66c25cc5c",
+            "label": "Revision 1",
+            "summary": "Exact movement 60cc46527efc1816b227cf9b6cc041bbaf6bdd42e00e4be897ff4cf66c25cc5c; valuation 7e748551f1e5763b5a05769ecf6ada1d91c8acc6b2410ac1beb8c76e5f7b96c7.",
+            "url": null
+          }
+        ],
+        "valuation": {
+          "amountMinor": 300,
+          "band": "standard",
+          "resultDigest": "7e748551f1e5763b5a05769ecf6ada1d91c8acc6b2410ac1beb8c76e5f7b96c7",
+          "allocations": [
+            {
+              "contributorId": "github:101",
+              "amountMinor": 150
+            },
+            {
+              "contributorId": "github:202",
+              "amountMinor": 150
+            }
+          ],
+          "explanation": [
+            {
+              "label": "Original hypothetical award",
+              "detail": "10.00 hypothetical points; allocations: github:101=5.00, github:202=5.00."
+            },
+            {
+              "label": "Revision 1",
+              "detail": "3.00 hypothetical points; allocations: github:101=1.50, github:202=1.50."
+            },
+            {
+              "label": "Point status",
+              "detail": "Synthetic shadow movement. No award was issued."
+            }
+          ]
+        },
+        "earned": false
+      },
+      {
+        "id": "fixture-other",
+        "targetId": "fixture-target",
+        "title": "Example work",
+        "category": {
+          "id": "A02",
+          "title": "Example work"
+        },
+        "capturedAt": "2026-01-01T00:00:00Z",
+        "status": "recognized",
+        "provenance": "synthetic",
+        "contributors": [
+          {
+            "id": "github:101",
+            "handle": "fixture-prover",
+            "role": "Synthetic fixture beneficiary"
+          },
+          {
+            "id": "github:202",
+            "handle": "fixture-verifier",
+            "role": "Synthetic fixture beneficiary"
+          }
+        ],
+        "evidence": [],
+        "valuation": {
+          "amountMinor": 300,
+          "band": "standard",
+          "resultDigest": "08f0dfcbaea94ef0a054e2efb48efa390dd2630f4560b2ffbf111c7e3a86a724",
+          "allocations": [
+            {
+              "contributorId": "github:101",
+              "amountMinor": 150
+            },
+            {
+              "contributorId": "github:202",
+              "amountMinor": 150
+            }
+          ],
+          "explanation": [
+            {
+              "label": "Point status",
+              "detail": "Synthetic shadow movement. No award was issued."
+            }
+          ]
+        },
+        "earned": false
+      }
+    ],
+    "recordCount": 2,
+    "totalMinor": 600,
+    "movements": 3,
+    "balances": {
+      "github:101": 300,
+      "github:202": 300
+    },
+    "workId": "fixture-head",
+    "earned": false
+  },
+  {
+    "stage": 4,
+    "cut": {
+      "epoch": 4,
+      "generation": 4,
+      "digest": "a17c1912f8b83933f6f62ea8eb32fe07fa87c6616eb9e4273e0b98687044a56b",
+      "expiresAt": "2026-12-07T10:00:00Z"
+    },
+    "records": [
+      {
+        "id": "fixture-head",
+        "targetId": "fixture-target",
+        "title": "Example work",
+        "category": {
+          "id": "A02",
+          "title": "Example work"
+        },
+        "capturedAt": "2026-01-01T00:00:00Z",
+        "status": "corrected",
+        "provenance": "synthetic",
+        "contributors": [
+          {
+            "id": "github:101",
+            "handle": "fixture-prover",
+            "role": "Synthetic fixture beneficiary"
+          },
+          {
+            "id": "github:202",
+            "handle": "fixture-verifier",
+            "role": "Synthetic fixture beneficiary"
+          }
+        ],
+        "evidence": [
+          {
+            "id": "f1ee44b46d8ff75e217ee68bbe4a02ba6bccddcdcdbf39b24830a3abc9b3531b",
+            "label": "Original hypothetical award",
+            "summary": "Exact movement f1ee44b46d8ff75e217ee68bbe4a02ba6bccddcdcdbf39b24830a3abc9b3531b; valuation 18dc65306e6230cafdb6e4a5b2499fbe385c693693a1dbb5813ade0559f2fa79.",
+            "url": null
+          },
+          {
+            "id": "60cc46527efc1816b227cf9b6cc041bbaf6bdd42e00e4be897ff4cf66c25cc5c",
+            "label": "Revision 1",
+            "summary": "Exact movement 60cc46527efc1816b227cf9b6cc041bbaf6bdd42e00e4be897ff4cf66c25cc5c; valuation 7e748551f1e5763b5a05769ecf6ada1d91c8acc6b2410ac1beb8c76e5f7b96c7.",
+            "url": null
+          },
+          {
+            "id": "05662049ecad31df77aa0911a5d6b75981a122455b5ce776d4493f65478a4d30",
+            "label": "Revision 2",
+            "summary": "Exact movement 05662049ecad31df77aa0911a5d6b75981a122455b5ce776d4493f65478a4d30; valuation 64c4a9ad93feb050d6648892ddae2e36857952f7e4e45d8231c3d56900da6bc6.",
+            "url": null
+          }
+        ],
+        "valuation": {
+          "amountMinor": 300,
+          "band": "standard",
+          "resultDigest": "64c4a9ad93feb050d6648892ddae2e36857952f7e4e45d8231c3d56900da6bc6",
+          "allocations": [
+            {
+              "contributorId": "github:101",
+              "amountMinor": 300
+            }
+          ],
+          "explanation": [
+            {
+              "label": "Original hypothetical award",
+              "detail": "10.00 hypothetical points; allocations: github:101=5.00, github:202=5.00."
+            },
+            {
+              "label": "Revision 1",
+              "detail": "3.00 hypothetical points; allocations: github:101=1.50, github:202=1.50."
+            },
+            {
+              "label": "Revision 2",
+              "detail": "3.00 hypothetical points; allocations: github:101=3.00."
+            },
+            {
+              "label": "Point status",
+              "detail": "Synthetic shadow movement. No award was issued."
+            }
+          ]
+        },
+        "earned": false
+      },
+      {
+        "id": "fixture-other",
+        "targetId": "fixture-target",
+        "title": "Example work",
+        "category": {
+          "id": "A02",
+          "title": "Example work"
+        },
+        "capturedAt": "2026-01-01T00:00:00Z",
+        "status": "recognized",
+        "provenance": "synthetic",
+        "contributors": [
+          {
+            "id": "github:101",
+            "handle": "fixture-prover",
+            "role": "Synthetic fixture beneficiary"
+          },
+          {
+            "id": "github:202",
+            "handle": "fixture-verifier",
+            "role": "Synthetic fixture beneficiary"
+          }
+        ],
+        "evidence": [],
+        "valuation": {
+          "amountMinor": 300,
+          "band": "standard",
+          "resultDigest": "08f0dfcbaea94ef0a054e2efb48efa390dd2630f4560b2ffbf111c7e3a86a724",
+          "allocations": [
+            {
+              "contributorId": "github:101",
+              "amountMinor": 150
+            },
+            {
+              "contributorId": "github:202",
+              "amountMinor": 150
+            }
+          ],
+          "explanation": [
+            {
+              "label": "Point status",
+              "detail": "Synthetic shadow movement. No award was issued."
+            }
+          ]
+        },
+        "earned": false
+      }
+    ],
+    "recordCount": 2,
+    "totalMinor": 600,
+    "movements": 4,
+    "balances": {
+      "github:101": 450,
+      "github:202": 150
+    },
+    "workId": "fixture-head",
+    "earned": false
+  },
+  {
+    "stage": 5,
+    "cut": {
+      "epoch": 5,
+      "generation": 5,
+      "digest": "726b0e36b96e0b37c36930365d1270bb396dd40658abe9edb8099573740e3424",
+      "expiresAt": "2026-12-07T10:00:00Z"
+    },
+    "records": [
+      {
+        "id": "fixture-head",
+        "targetId": "fixture-target",
+        "title": "Example work",
+        "category": {
+          "id": "A02",
+          "title": "Example work"
+        },
+        "capturedAt": "2026-01-01T00:00:00Z",
+        "status": "corrected",
+        "provenance": "synthetic",
+        "contributors": [
+          {
+            "id": "github:101",
+            "handle": "fixture-prover",
+            "role": "Synthetic fixture beneficiary"
+          },
+          {
+            "id": "github:202",
+            "handle": "fixture-verifier",
+            "role": "Synthetic fixture beneficiary"
+          }
+        ],
+        "evidence": [
+          {
+            "id": "f1ee44b46d8ff75e217ee68bbe4a02ba6bccddcdcdbf39b24830a3abc9b3531b",
+            "label": "Original hypothetical award",
+            "summary": "Exact movement f1ee44b46d8ff75e217ee68bbe4a02ba6bccddcdcdbf39b24830a3abc9b3531b; valuation 18dc65306e6230cafdb6e4a5b2499fbe385c693693a1dbb5813ade0559f2fa79.",
+            "url": null
+          },
+          {
+            "id": "60cc46527efc1816b227cf9b6cc041bbaf6bdd42e00e4be897ff4cf66c25cc5c",
+            "label": "Revision 1",
+            "summary": "Exact movement 60cc46527efc1816b227cf9b6cc041bbaf6bdd42e00e4be897ff4cf66c25cc5c; valuation 7e748551f1e5763b5a05769ecf6ada1d91c8acc6b2410ac1beb8c76e5f7b96c7.",
+            "url": null
+          },
+          {
+            "id": "05662049ecad31df77aa0911a5d6b75981a122455b5ce776d4493f65478a4d30",
+            "label": "Revision 2",
+            "summary": "Exact movement 05662049ecad31df77aa0911a5d6b75981a122455b5ce776d4493f65478a4d30; valuation 64c4a9ad93feb050d6648892ddae2e36857952f7e4e45d8231c3d56900da6bc6.",
+            "url": null
+          },
+          {
+            "id": "631c1d4aa1a1eb89581138ebf02fe813f78e828a1e1fa0e7f445b442fe43a057",
+            "label": "Revision 3",
+            "summary": "Exact movement 631c1d4aa1a1eb89581138ebf02fe813f78e828a1e1fa0e7f445b442fe43a057; valuation 26f33a0dc9df15aec0aa033745c1f7746f07b813d802ebfb1da1a639ea27a4cd.",
+            "url": null
+          }
+        ],
+        "valuation": {
+          "amountMinor": 1000,
+          "band": "major",
+          "resultDigest": "26f33a0dc9df15aec0aa033745c1f7746f07b813d802ebfb1da1a639ea27a4cd",
+          "allocations": [
+            {
+              "contributorId": "github:101",
+              "amountMinor": 1000
+            }
+          ],
+          "explanation": [
+            {
+              "label": "Original hypothetical award",
+              "detail": "10.00 hypothetical points; allocations: github:101=5.00, github:202=5.00."
+            },
+            {
+              "label": "Revision 1",
+              "detail": "3.00 hypothetical points; allocations: github:101=1.50, github:202=1.50."
+            },
+            {
+              "label": "Revision 2",
+              "detail": "3.00 hypothetical points; allocations: github:101=3.00."
+            },
+            {
+              "label": "Revision 3",
+              "detail": "10.00 hypothetical points; allocations: github:101=10.00."
+            },
+            {
+              "label": "Point status",
+              "detail": "Synthetic shadow movement. No award was issued."
+            }
+          ]
+        },
+        "earned": false
+      },
+      {
+        "id": "fixture-other",
+        "targetId": "fixture-target",
+        "title": "Example work",
+        "category": {
+          "id": "A02",
+          "title": "Example work"
+        },
+        "capturedAt": "2026-01-01T00:00:00Z",
+        "status": "recognized",
+        "provenance": "synthetic",
+        "contributors": [
+          {
+            "id": "github:101",
+            "handle": "fixture-prover",
+            "role": "Synthetic fixture beneficiary"
+          },
+          {
+            "id": "github:202",
+            "handle": "fixture-verifier",
+            "role": "Synthetic fixture beneficiary"
+          }
+        ],
+        "evidence": [],
+        "valuation": {
+          "amountMinor": 300,
+          "band": "standard",
+          "resultDigest": "08f0dfcbaea94ef0a054e2efb48efa390dd2630f4560b2ffbf111c7e3a86a724",
+          "allocations": [
+            {
+              "contributorId": "github:101",
+              "amountMinor": 150
+            },
+            {
+              "contributorId": "github:202",
+              "amountMinor": 150
+            }
+          ],
+          "explanation": [
+            {
+              "label": "Point status",
+              "detail": "Synthetic shadow movement. No award was issued."
+            }
+          ]
+        },
+        "earned": false
+      }
+    ],
+    "recordCount": 2,
+    "totalMinor": 1300,
+    "movements": 5,
+    "balances": {
+      "github:101": 1150,
+      "github:202": 150
+    },
+    "workId": "fixture-head",
+    "earned": false
+  },
+  {
+    "stage": 6,
+    "cut": {
+      "epoch": 6,
+      "generation": 6,
+      "digest": "fd0ef115a548262b141043a719ca4150b5feef07e4613f17194e3e7c0f14cb0d",
+      "expiresAt": "2026-12-07T10:00:00Z"
+    },
+    "records": [
+      {
+        "id": "fixture-head",
+        "targetId": "fixture-target",
+        "title": "Example work",
+        "category": {
+          "id": "A02",
+          "title": "Example work"
+        },
+        "capturedAt": "2026-01-01T00:00:00Z",
+        "status": "corrected",
+        "provenance": "synthetic",
+        "contributors": [
+          {
+            "id": "github:101",
+            "handle": "fixture-prover",
+            "role": "Synthetic fixture beneficiary"
+          },
+          {
+            "id": "github:202",
+            "handle": "fixture-verifier",
+            "role": "Synthetic fixture beneficiary"
+          }
+        ],
+        "evidence": [
+          {
+            "id": "f1ee44b46d8ff75e217ee68bbe4a02ba6bccddcdcdbf39b24830a3abc9b3531b",
+            "label": "Original hypothetical award",
+            "summary": "Exact movement f1ee44b46d8ff75e217ee68bbe4a02ba6bccddcdcdbf39b24830a3abc9b3531b; valuation 18dc65306e6230cafdb6e4a5b2499fbe385c693693a1dbb5813ade0559f2fa79.",
+            "url": null
+          },
+          {
+            "id": "60cc46527efc1816b227cf9b6cc041bbaf6bdd42e00e4be897ff4cf66c25cc5c",
+            "label": "Revision 1",
+            "summary": "Exact movement 60cc46527efc1816b227cf9b6cc041bbaf6bdd42e00e4be897ff4cf66c25cc5c; valuation 7e748551f1e5763b5a05769ecf6ada1d91c8acc6b2410ac1beb8c76e5f7b96c7.",
+            "url": null
+          },
+          {
+            "id": "05662049ecad31df77aa0911a5d6b75981a122455b5ce776d4493f65478a4d30",
+            "label": "Revision 2",
+            "summary": "Exact movement 05662049ecad31df77aa0911a5d6b75981a122455b5ce776d4493f65478a4d30; valuation 64c4a9ad93feb050d6648892ddae2e36857952f7e4e45d8231c3d56900da6bc6.",
+            "url": null
+          },
+          {
+            "id": "631c1d4aa1a1eb89581138ebf02fe813f78e828a1e1fa0e7f445b442fe43a057",
+            "label": "Revision 3",
+            "summary": "Exact movement 631c1d4aa1a1eb89581138ebf02fe813f78e828a1e1fa0e7f445b442fe43a057; valuation 26f33a0dc9df15aec0aa033745c1f7746f07b813d802ebfb1da1a639ea27a4cd.",
+            "url": null
+          },
+          {
+            "id": "2189cf567712168feafada3649371a940f3809b08ed44f6ff316943431c4ee99",
+            "label": "Revision 4",
+            "summary": "Exact movement 2189cf567712168feafada3649371a940f3809b08ed44f6ff316943431c4ee99; valuation bb18cbc557ce93f52e3ec9a3bd3da598d4bcaf8c715bc03e30b2c42f66c35918.",
+            "url": null
+          }
+        ],
+        "valuation": {
+          "amountMinor": 0,
+          "band": "reversed",
+          "resultDigest": "bb18cbc557ce93f52e3ec9a3bd3da598d4bcaf8c715bc03e30b2c42f66c35918",
+          "allocations": [],
+          "explanation": [
+            {
+              "label": "Original hypothetical award",
+              "detail": "10.00 hypothetical points; allocations: github:101=5.00, github:202=5.00."
+            },
+            {
+              "label": "Revision 1",
+              "detail": "3.00 hypothetical points; allocations: github:101=1.50, github:202=1.50."
+            },
+            {
+              "label": "Revision 2",
+              "detail": "3.00 hypothetical points; allocations: github:101=3.00."
+            },
+            {
+              "label": "Revision 3",
+              "detail": "10.00 hypothetical points; allocations: github:101=10.00."
+            },
+            {
+              "label": "Revision 4",
+              "detail": "0.00 hypothetical points; allocations: none."
+            },
+            {
+              "label": "Point status",
+              "detail": "Synthetic shadow movement. No award was issued."
+            }
+          ]
+        },
+        "earned": false
+      },
+      {
+        "id": "fixture-other",
+        "targetId": "fixture-target",
+        "title": "Example work",
+        "category": {
+          "id": "A02",
+          "title": "Example work"
+        },
+        "capturedAt": "2026-01-01T00:00:00Z",
+        "status": "recognized",
+        "provenance": "synthetic",
+        "contributors": [
+          {
+            "id": "github:101",
+            "handle": "fixture-prover",
+            "role": "Synthetic fixture beneficiary"
+          },
+          {
+            "id": "github:202",
+            "handle": "fixture-verifier",
+            "role": "Synthetic fixture beneficiary"
+          }
+        ],
+        "evidence": [],
+        "valuation": {
+          "amountMinor": 300,
+          "band": "standard",
+          "resultDigest": "08f0dfcbaea94ef0a054e2efb48efa390dd2630f4560b2ffbf111c7e3a86a724",
+          "allocations": [
+            {
+              "contributorId": "github:101",
+              "amountMinor": 150
+            },
+            {
+              "contributorId": "github:202",
+              "amountMinor": 150
+            }
+          ],
+          "explanation": [
+            {
+              "label": "Point status",
+              "detail": "Synthetic shadow movement. No award was issued."
+            }
+          ]
+        },
+        "earned": false
+      }
+    ],
+    "recordCount": 2,
+    "totalMinor": 300,
+    "movements": 6,
+    "balances": {
+      "github:101": 150,
+      "github:202": 150
+    },
+    "workId": "fixture-head",
+    "earned": false
+  },
+  {
+    "stage": 7,
+    "status": "withdrawn",
+    "earned": false
+  }
+]
