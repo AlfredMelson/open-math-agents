@@ -1,0 +1,7 @@
+# 45-category expansion (offline review snapshot)
+
+This archive snapshot covers 52 source categories: seven unchanged delegates and 45 new category-specific routes. Review the [original specification](docs/contribution-points/expansion-offline.md), [coverage register](docs/contribution-points/expansion-coverage.json), [evaluator source](lib/recognition/expansion/evaluator.mjs), and [test source](tests/recognition-expansion.test.mjs). These files are isolated under the research directory; they are not installed into the application, invoked in CI, or authorized for settlement.
+
+The source pins frozen revision `7b89561ebeec8b0fd1d224c8a0363128371f9de8`. All nine source entries match their [original SHA-256 manifest](SOURCE-SHA256.json). Archive: `lts-recognition-expansion.zip`, SHA-256 `0f1ef3909b5dcb430d71048d7f9e895d4ba26c00fd4950d19f340efb8eecc340`. The two raw TAP/log outputs and generated demo JSON were retained in the original archive, not copied into Git.
+
+The retained Node 22.16 qualification reports **218 synthetic checks passed, 0 failed, 0 skipped** and the synthetic demo reports **zero earned points** with issuance disabled. These are previous results, not tests run for this review. This offline expansion is separate from the native candidate and its V3 fixture qualification. Neither establishes production record admission, rate adoption, scoring activation, or issuance.

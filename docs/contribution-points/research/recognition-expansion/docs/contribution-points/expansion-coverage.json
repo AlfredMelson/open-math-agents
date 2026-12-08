@@ -1,0 +1,1152 @@
+{
+  "schemaVersion": 1,
+  "baseRevision": "7b89561ebeec8b0fd1d224c8a0363128371f9de8",
+  "sourceRoutingBlob": "d954f6b74e896bfbf42f5357a9e416a5a1241f4c",
+  "scope": "additive_offline_synthetic_candidate_only",
+  "earnedPointsEnabled": false,
+  "issuanceEnabled": false,
+  "counts": {
+    "total": 52,
+    "frozenDelegates": 7,
+    "newOfflineContracts": 45,
+    "newDurableIntegrated": 0,
+    "newStrictPostgresIntegrated": 0,
+    "newNativeIntegrated": 0,
+    "realEvidenceValuationQualified": 0
+  },
+  "testEvidence": {
+    "nodeVersion": "v22.16.0",
+    "testsPassed": 218,
+    "failed": 0,
+    "skipped": 0,
+    "sourceFactRoles": 182,
+    "routePredicates": 120,
+    "deliveryPermutations": 120,
+    "allocationCases": 250
+  },
+  "categories": [
+    {
+      "id": "A01",
+      "name": "Complete proof or disproof",
+      "family": "mathematical_effect",
+      "existingFrozenCoverage": "shadow_exercised",
+      "expansion": "delegate-frozen-not-retested",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "A02",
+      "name": "Formalization of known mathematical theorem",
+      "family": "knowledge_and_assurance",
+      "engine": "units",
+      "requiredFactIds": [
+        "pinned_literature_and_rights",
+        "original_mathematical_authorship",
+        "exact_source_to_formal_claim_mapping",
+        "authenticated_exact_verification",
+        "current_formalization_frontier",
+        "formalizer_ownership",
+        "first_or_additional_usable_formal_capability"
+      ],
+      "typedPredicates": [
+        "proof",
+        "source:prior-math",
+        "relation:equivalent",
+        "rights",
+        "authorship"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "A03",
+      "name": "Important partial theorem or breakthrough",
+      "family": "mathematical_effect",
+      "existingFrozenCoverage": "shadow_exercised",
+      "expansion": "delegate-frozen-not-retested",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "A04",
+      "name": "Nontrivial intermediate lemma",
+      "family": "mathematical_effect",
+      "existingFrozenCoverage": "shadow_exercised",
+      "expansion": "delegate-frozen-not-retested",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "A05",
+      "name": "Proof of registered reduction step",
+      "family": "mathematical_effect",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_registered_reduction_and_hypothesis",
+        "versioned_lineage",
+        "scoped_verification",
+        "constructive_or_refutation_effect",
+        "first_credit_and_hold_state",
+        "helper_and_closure_entitlements",
+        "independently_verified_discharged_obligation"
+      ],
+      "typedPredicates": [
+        "proof",
+        "lineage",
+        "relation:discharges-obligation"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "A06",
+      "name": "Verified useful special case",
+      "family": "mathematical_effect",
+      "existingFrozenCoverage": "shared_family",
+      "expansion": "delegate-frozen-not-retested",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "A07",
+      "name": "Improved bound or strengthened result",
+      "family": "mathematical_effect",
+      "engine": "bound",
+      "requiredFactIds": [
+        "exact_old_and_new_results",
+        "common_assumptions_and_domain",
+        "verified_strict_improvement_or_distinct_domain",
+        "independently_verified_previous_frontier",
+        "earlier_effect_and_entitlement_map"
+      ],
+      "typedPredicates": [
+        "proof",
+        "relation:strict-strengthening",
+        "bound"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "A08",
+      "name": "Counterexample to intermediate claim",
+      "family": "invalidity_and_negative_results",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_intermediate_claim_and_assumptions",
+        "verified_counterexample",
+        "identified_affected_obligation",
+        "independently_verified_consequence"
+      ],
+      "typedPredicates": [
+        "negative:counterexample"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "A09",
+      "name": "Useful equivalence or transformation",
+      "family": "mathematical_effect",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_implications_and_assumptions",
+        "scoped_verification",
+        "prior_formulation_scope",
+        "verified_obligation_or_tractability_change"
+      ],
+      "typedPredicates": [
+        "proof",
+        "relation:equivalent"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "A10",
+      "name": "Independent proof via a new technique",
+      "family": "mathematical_effect",
+      "engine": "units",
+      "requiredFactIds": [
+        "checked_alternative_proof",
+        "exact_target",
+        "prior_method_corpus",
+        "independently_verified_novel_capability_or_assurance"
+      ],
+      "typedPredicates": [
+        "proof",
+        "relation:equivalent",
+        "method"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "A11",
+      "name": "Generalization",
+      "family": "mathematical_effect",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_old_and_new_theorems",
+        "common_comparison_domain",
+        "verified_nonvacuous_strict_extension",
+        "independently_verified_new_usable_scope",
+        "earlier_effect_and_entitlement_map"
+      ],
+      "typedPredicates": [
+        "proof",
+        "relation:strict-extension"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "B01",
+      "name": "Faithful new formal statement",
+      "family": "knowledge_and_assurance",
+      "engine": "units",
+      "requiredFactIds": [
+        "authoritative_mathematical_source",
+        "exact_formal_statement",
+        "independently_verified_fidelity",
+        "new_checked_task_or_usable_access"
+      ],
+      "typedPredicates": [
+        "relation:faithful-statement",
+        "source:authoritative",
+        "rights"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "B02",
+      "name": "Sound reduction",
+      "family": "mathematical_effect",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_source_target_implication",
+        "scoped_verification",
+        "feasible_alternative_obligations",
+        "verified_new_path_benefit",
+        "legacy_step_and_closure_overlap"
+      ],
+      "typedPredicates": [
+        "proof",
+        "relation:sufficient-to-target",
+        "lineage"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "B03",
+      "name": "Adopted research plan",
+      "family": "transfer_and_reuse",
+      "engine": "units",
+      "requiredFactIds": [
+        "pinned_plan",
+        "dated_independent_adoption_change",
+        "alternative_path_baseline",
+        "independently_verified_changed_path_or_outcome"
+      ],
+      "typedPredicates": [
+        "transfer:adopted-plan"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "B04",
+      "name": "Identification of critical missing lemmas",
+      "family": "transfer_and_reuse",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_missing_obligation",
+        "independently_bound_research_path",
+        "verified_effect_of_identification",
+        "prior_frontier"
+      ],
+      "typedPredicates": [
+        "transfer:identified-obligation",
+        "lineage"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "B05",
+      "name": "Better mathematical strategy",
+      "family": "transfer_and_reuse",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_strategy_and_assumptions",
+        "comparable_prior_methods",
+        "checked_or_reproducibly_demonstrated_advance",
+        "independently_verified_path_or_scope_gain"
+      ],
+      "typedPredicates": [
+        "transfer:demonstrated-strategy",
+        "relation:enables-path"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "B06",
+      "name": "Integration or proof-assembly work",
+      "family": "transfer_and_reuse",
+      "engine": "units",
+      "requiredFactIds": [
+        "checked_assembled_output",
+        "component_attribution_and_dependency_graph",
+        "verified_integration_effect_beyond_component_capability",
+        "proof_and_helper_entitlements"
+      ],
+      "typedPredicates": [
+        "proof",
+        "assembly",
+        "relation:assembled-capability"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "B07",
+      "name": "Reusable definitions and formal interfaces",
+      "family": "transfer_and_reuse",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_interface_and_fidelity",
+        "comparable_consumer_baseline",
+        "independently_verified_new_consumer_scope_or_capability"
+      ],
+      "typedPredicates": [
+        "relation:faithful-interface",
+        "transfer:consumer-capability"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "C01",
+      "name": "Discovery that a problem was already solved",
+      "family": "transfer_and_reuse",
+      "engine": "units",
+      "requiredFactIds": [
+        "pinned_published_antecedent",
+        "prior_publication_chronology",
+        "exact_claim_equivalence",
+        "independently_verified_change_to_prior_art_knowledge"
+      ],
+      "typedPredicates": [
+        "source:prior-math",
+        "relation:equivalent",
+        "search"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "C02",
+      "name": "Identification of applicable published theorem",
+      "family": "transfer_and_reuse",
+      "existingFrozenCoverage": "shared_family",
+      "expansion": "delegate-frozen-not-retested",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "C03",
+      "name": "Identification of applicable Mathlib lemma",
+      "family": "transfer_and_reuse",
+      "engine": "units",
+      "requiredFactIds": [
+        "pinned_mathlib_declaration_and_version",
+        "independently_checked_applicable_instance",
+        "exact_removed_obligation",
+        "prior_available_library_capability"
+      ],
+      "typedPredicates": [
+        "source:versioned-library",
+        "proof",
+        "transfer:instantiation"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "C04",
+      "name": "Discovery of reusable existing formal proof",
+      "family": "transfer_and_reuse",
+      "engine": "units",
+      "requiredFactIds": [
+        "pinned_existing_proof_and_rights",
+        "original_attribution",
+        "independently_verified_transplant_or_applicability",
+        "prior_available_formal_capability"
+      ],
+      "typedPredicates": [
+        "source:formal-proof",
+        "rights",
+        "authorship",
+        "proof",
+        "transfer:transplant"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "C05",
+      "name": "Extraction of technique from research paper",
+      "family": "transfer_and_reuse",
+      "engine": "units",
+      "requiredFactIds": [
+        "pinned_paper_and_assumptions",
+        "independently_reproduced_derivation_or_instantiation",
+        "newly_transferable_technique"
+      ],
+      "typedPredicates": [
+        "source:published-paper",
+        "transfer:reproduced-technique"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "C06",
+      "name": "Useful negative result or dead end",
+      "family": "invalidity_and_negative_results",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_excluded_domain",
+        "independently_verified_impossibility_or_complete_bounded_search",
+        "completeness_constraints_and_controls",
+        "verified_outcome_relevance"
+      ],
+      "typedPredicates": [
+        "negative:excluded-domain"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "C07",
+      "name": "Research synthesis or handoff",
+      "family": "transfer_and_reuse",
+      "existingFrozenCoverage": "shadow_exercised",
+      "expansion": "delegate-frozen-not-retested",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "C08",
+      "name": "Related results that advance the work",
+      "family": "transfer_and_reuse",
+      "engine": "units",
+      "requiredFactIds": [
+        "pinned_related_result",
+        "independently_verified_target_relation",
+        "prior_available_capability",
+        "verified_new_path_or_result"
+      ],
+      "typedPredicates": [
+        "source:prior-math",
+        "transfer:checked-application"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "D01",
+      "name": "Statement fidelity check",
+      "family": "knowledge_and_assurance",
+      "engine": "units",
+      "requiredFactIds": [
+        "pinned_source_and_formal_version",
+        "independently_verified_scope_comparison",
+        "changed_assurance_or_exact_mismatch"
+      ],
+      "typedPredicates": [
+        "source:authoritative",
+        "fidelity"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "D02",
+      "name": "Novelty check",
+      "family": "knowledge_and_assurance",
+      "engine": "units",
+      "requiredFactIds": [
+        "reproducible_corpus_search_and_cutoff",
+        "ordered_authoritative_sources",
+        "independently_verified_novelty_delta",
+        "bounded_unsearched_scope"
+      ],
+      "typedPredicates": [
+        "search"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "D03",
+      "name": "Independent confirmation",
+      "family": "knowledge_and_assurance",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_claim_or_artifact",
+        "previously_available_verification",
+        "independent_methods_data_and_control",
+        "independently_verified_incremental_assurance"
+      ],
+      "typedPredicates": [
+        "confirmation"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "D04",
+      "name": "Upheld objection or correction",
+      "family": "invalidity_and_negative_results",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_objection_or_correction",
+        "authoritative_before_after_scope",
+        "independently_verified_invalid_premise_or_repair",
+        "independently_verified_consequence"
+      ],
+      "typedPredicates": [
+        "negative:upheld-objection",
+        "disposition"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "D05",
+      "name": "Identification of misstated problem",
+      "family": "invalidity_and_negative_results",
+      "engine": "units",
+      "requiredFactIds": [
+        "pinned_problem_source_and_statement",
+        "verifiable_scope_mismatch",
+        "independently_verified_material_consequence"
+      ],
+      "typedPredicates": [
+        "source:authoritative",
+        "fidelity:mismatch",
+        "negative:scope-mismatch"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "D06",
+      "name": "Identification of proof loophole or invalid claim",
+      "family": "invalidity_and_negative_results",
+      "engine": "units",
+      "requiredFactIds": [
+        "scoped_access_controlled_evidence",
+        "exact_proof_and_claim",
+        "independently_verified_invalidity",
+        "independently_verified_affected_mathematical_scope"
+      ],
+      "typedPredicates": [
+        "restricted",
+        "negative:invalid-proof"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "D07",
+      "name": "Corrected formalization",
+      "family": "knowledge_and_assurance",
+      "engine": "units",
+      "requiredFactIds": [
+        "pinned_source_prior_artifact_and_correction",
+        "exact_checked_fidelity",
+        "independently_verified_regained_scope",
+        "prior_diagnosis_or_repair_entitlement"
+      ],
+      "typedPredicates": [
+        "source:authoritative",
+        "proof",
+        "relation:faithful-statement",
+        "repair"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "D08",
+      "name": "Reproduction of material verification failure",
+      "family": "invalidity_and_negative_results",
+      "engine": "units",
+      "requiredFactIds": [
+        "pinned_checker_environment_and_workload",
+        "retained_independent_reproduction",
+        "compared_expected_behavior",
+        "independently_verified_assurance_or_availability_loss"
+      ],
+      "typedPredicates": [
+        "negative:reproduced-failure",
+        "reproduction"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "D09",
+      "name": "Resolution of checker discrepancy",
+      "family": "knowledge_and_assurance",
+      "engine": "units",
+      "requiredFactIds": [
+        "matching_controlled_checker_environments",
+        "exact_before_and_after_outputs",
+        "checked_equivalent_assurance",
+        "independently_verified_scope_of_restored_reliability"
+      ],
+      "typedPredicates": [
+        "reproduction",
+        "repair",
+        "assurance"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "D10",
+      "name": "Systemic integrity issue",
+      "family": "invalidity_and_negative_results",
+      "engine": "units",
+      "requiredFactIds": [
+        "scoped_access_controlled_evidence",
+        "independent_controlled_verification",
+        "independently_verified_systemic_impact"
+      ],
+      "typedPredicates": [
+        "restricted",
+        "negative:systemic-impact"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "E01",
+      "name": "Meaningfully shorter proof",
+      "family": "measured_efficiency_and_reliability",
+      "engine": "metric:normalized_chars:down",
+      "requiredFactIds": [
+        "exact_published_baseline_and_replacement",
+        "unchanged_statement",
+        "retained_acceptance_and_comparable_lineage",
+        "verified_normalized_length",
+        "independently_verified_practical_clean_delta"
+      ],
+      "typedPredicates": [
+        "proof",
+        "relation:same-claim",
+        "release",
+        "assurance",
+        "practical"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "E02",
+      "name": "Faster checking/elaboration",
+      "family": "measured_efficiency_and_reliability",
+      "existingFrozenCoverage": "shadow_exercised",
+      "expansion": "delegate-frozen-not-retested",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "E03",
+      "name": "Reduced memory usage",
+      "family": "measured_efficiency_and_reliability",
+      "engine": "metric:peak_memory_bytes:down",
+      "requiredFactIds": [
+        "repeated_peak_memory_measurements",
+        "comparable_released_baseline",
+        "workload_and_toolchain",
+        "verified_assurance_and_resource_guardrails"
+      ],
+      "typedPredicates": [
+        "release",
+        "assurance"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "E04",
+      "name": "Removal of unnecessary imports/dependencies",
+      "family": "measured_efficiency_and_reliability",
+      "engine": "metric:dependency_cost:down",
+      "requiredFactIds": [
+        "before_after_dependency_graph",
+        "supported_functionality",
+        "verified_assurance",
+        "representative_usage_and_operation_delta"
+      ],
+      "typedPredicates": [
+        "dependency",
+        "assurance",
+        "practical"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "E05",
+      "name": "More robust proof under supported toolchain",
+      "family": "measured_efficiency_and_reliability",
+      "engine": "metric:failed_supported_runs:down",
+      "requiredFactIds": [
+        "supported_toolchain_and_claim",
+        "reproducible_before_after_failures",
+        "representative_comparable_environments",
+        "verified_preserved_assurance"
+      ],
+      "typedPredicates": [
+        "proof",
+        "relation:same-claim",
+        "reproduction",
+        "assurance"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "E06",
+      "name": "Reusable technique or tooling adopted across targets",
+      "family": "measured_efficiency_and_reliability",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_reusable_artifact",
+        "independent_target_use_records",
+        "independently_verified_new_outcomes",
+        "comparable_unique_usage_cohort"
+      ],
+      "typedPredicates": [
+        "transfer:cross-target-reuse",
+        "unique-use"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "F01",
+      "name": "Valuable new problem proposal",
+      "family": "programme_and_project_outcomes",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_problem_source_and_rights",
+        "pinned_catalogue_frontier",
+        "verified_novelty",
+        "approved_problem_programme_scope",
+        "verified_research_capability"
+      ],
+      "typedPredicates": [
+        "programme",
+        "source:authoritative",
+        "rights",
+        "search",
+        "relation:faithful-statement"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "F02",
+      "name": "Duplicate or incorrect catalogue entry",
+      "family": "invalidity_and_negative_results",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_catalogue_records",
+        "verified_authoritative_identifier_or_claim_equivalence",
+        "accepted_repair",
+        "independently_verified_removed_harm"
+      ],
+      "typedPredicates": [
+        "relation:catalogue-equivalence",
+        "repair",
+        "negative:catalogue-harm"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "F03",
+      "name": "Catalogue references/metadata repair",
+      "family": "invalidity_and_negative_results",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_before_after_records",
+        "authoritative_metadata",
+        "independently_verified_removal_of_real_impediment"
+      ],
+      "typedPredicates": [
+        "source:authoritative",
+        "repair",
+        "negative:metadata-impediment"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "F04",
+      "name": "Mathematical exposition or write-up",
+      "family": "knowledge_and_assurance",
+      "engine": "metric:successful_tasks:up",
+      "requiredFactIds": [
+        "exact_exposition_and_faithful_source_mapping",
+        "independent_task_outcome",
+        "representative_audience_and_comparison"
+      ],
+      "typedPredicates": [
+        "source:authoritative",
+        "relation:faithful-statement",
+        "cohort"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "F05",
+      "name": "Substantive correction of write-up",
+      "family": "invalidity_and_negative_results",
+      "engine": "units",
+      "requiredFactIds": [
+        "pinned_before_after_write_up",
+        "independently_verified_error_and_repair",
+        "comparable_verified_mathematical_or_comprehension_outcome"
+      ],
+      "typedPredicates": [
+        "repair",
+        "negative:consequential-error"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "F06",
+      "name": "Mathematical tooling or reusable datasets",
+      "family": "programme_and_project_outcomes",
+      "engine": "units",
+      "requiredFactIds": [
+        "exact_runnable_tool_or_data",
+        "applicable_rights",
+        "pinned_scientific_workload_and_baseline",
+        "independently_verified_new_capability"
+      ],
+      "typedPredicates": [
+        "programme",
+        "rights",
+        "cohort"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "F07",
+      "name": "Checker, queue and infrastructure improvements",
+      "family": "programme_and_project_outcomes",
+      "engine": "metric:operational_cost:down",
+      "requiredFactIds": [
+        "held_matching_operational_baseline",
+        "authorized_outcome_measurement",
+        "independently_verified_resource_and_reliability_delta",
+        "equivalent_verification_assurance"
+      ],
+      "typedPredicates": [
+        "programme",
+        "cohort",
+        "assurance",
+        "practical"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "F08",
+      "name": "Important bug, security or integrity finding",
+      "family": "invalidity_and_negative_results",
+      "engine": "units",
+      "requiredFactIds": [
+        "scoped_access_controlled_evidence",
+        "independently_verified_consequence",
+        "authorized_repair_disposition",
+        "prior_integrity_entitlement_check"
+      ],
+      "typedPredicates": [
+        "restricted",
+        "negative:systemic-impact",
+        "disposition"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "F09",
+      "name": "Documentation, reproducibility or accessibility improvement",
+      "family": "programme_and_project_outcomes",
+      "engine": "metric:successful_tasks:up",
+      "requiredFactIds": [
+        "pinned_before_after_material",
+        "representative_cohort_and_comparable_task",
+        "independently_verified_access_or_reproduction_outcome"
+      ],
+      "typedPredicates": [
+        "programme",
+        "cohort"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    },
+    {
+      "id": "F10",
+      "name": "Other valuable work, including applicable non-Lean programmes",
+      "family": "programme_and_project_outcomes",
+      "engine": "units",
+      "requiredFactIds": [
+        "published_programme_and_scope",
+        "compensation_and_donation_disposition",
+        "authorized_independent_outcome",
+        "reproducible_cohort_and_baseline"
+      ],
+      "typedPredicates": [
+        "programme",
+        "cohort",
+        "compensation"
+      ],
+      "valuation": "offline_synthetic_contract_executed",
+      "receiptValidation": "offline_signed_fixtures",
+      "completeCutReview": "offline_synthetic",
+      "durableProcessingIntegration": "not_integrated",
+      "strictAccountingIntegration": "not_integrated",
+      "nativePublicationIntegration": "not_integrated",
+      "realEvidenceValuation": "unqualified"
+    }
+  ]
+}
