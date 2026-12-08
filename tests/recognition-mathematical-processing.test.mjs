@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { sha256 } from "../lib/recognition/automated/evaluate.mjs";
+import { sha256, signedFact } from "../lib/recognition/automated/evaluate.mjs";
+import { mathematicalPurpose, reviewMathematicalCut } from "../lib/recognition/processing/mathematical-effects.mjs";
 import { mathematicalLifecycle } from "./fixtures/recognition-mathematical-lifecycle.mjs";
 
 test("verified mathematics survives durable complete-cut review and yields one shadow handoff per achievement", async t => {
@@ -35,4 +37,26 @@ test("the open-outcome cut holds independently confirmed achievement overlap acr
   });
   assert.deepEqual(outcome.writes.map(row => row.name).sort(), ["disproof", "lemma", "transfer"]);
   assert.equal(sha256(outcome.achievementsWire), outcome.achievementsDigest);
+});
+
+test("equivalent accounting receipts bind the same mathematical handoff in either order", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const issuer = "fixture:math-cut-authority";
+  const workId = `mathematical:${sha256("verified mathematical work")}`;
+  const scopeDigest = sha256("independent accounting scope");
+  const address = { cutDigest: sha256("complete fixture cut"), targetId: "fixture:math", purposeId: mathematicalPurpose };
+  const frontier = signedFact(issuer, "mathematical-shadow-cut", { ...address, members: [[workId, scopeDigest]] }, privateKey);
+  const valuation = { amountMinor: 300, evidenceDigest: sha256("same valuation evidence") };
+  const base = { workId, scopeDigest, comparison: sha256("same verified incremental scope"),
+    authenticated: true, sourceActors: ["github:100"],
+    result: { status: "hypothetical", reasons: [], valuation, resultDigest: sha256(JSON.stringify(valuation)) } };
+  const rows = ["fixture:accounting-first", "fixture:accounting-second"].map(accountingIssuer => ({ ...base,
+    mathematicalBinding: { effectiveOrdinal: 13, decisionWire: JSON.stringify({ route: "partial-result", impactUnits: 2 }),
+      accountingIssuer, accountingDigest: sha256(accountingIssuer) } }));
+  const review = facts => reviewMathematicalCut(facts, frontier, { issuer, publicKey }, address);
+  const forward = review(rows);
+  assert.deepEqual(forward, review(rows.toReversed()));
+  assert.equal(forward[0].status, "hypothetical");
+  assert.equal(forward[0].mathematicalBinding.accountingDigest,
+    rows.map(row => row.mathematicalBinding.accountingDigest).sort()[0]);
 });
