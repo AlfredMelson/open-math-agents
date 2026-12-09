@@ -1,0 +1,3 @@
+# Recognition seals hash raw bytes; keep them byte-identical on Windows checkouts.
+lib/recognition/** -text
+docs/contribution-points/** -text

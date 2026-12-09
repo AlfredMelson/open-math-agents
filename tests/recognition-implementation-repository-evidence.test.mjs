@@ -6,8 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import {
-  adaptRepositoryEvidence, readLocalGitEvidence, verifyRetainedProjection,
+  adaptRepositoryEvidence, priorityAdmissionFromEvidence, readLocalGitEvidence, verifyRetainedProjection,
 } from "../lib/recognition/implementation/repository-evidence.mjs";
+import { evaluateTransfer } from "../lib/recognition/implementation/transfer.mjs";
+import { allPages, retainPullRequestEvidence } from "../scripts/recognition-automated/retain-pr-evidence.mjs";
 
 const repo = "lefttosolve2/open-math-agents";
 const api = "repos/" + repo;
@@ -49,9 +51,10 @@ function gitFixture(t) {
   return { directory, head, landing, base, checkedMerge, witness };
 }
 
-function pull(f, { id = 28, login = "fixture-actor", merged = true } = {}) {
+function pull(f, { id = 28, login = "fixture-actor", merged = true, createdAt } = {}) {
   return receipt(api + "/pulls/7", { number: 7, head_sha: f.head, merge_commit_sha: f.landing,
-    actor: { id, login, type: "User" }, merged, state: merged ? "closed" : "open", merged_at: merged ? observedAt : null });
+    actor: { id, login, type: "User" }, merged, state: merged ? "closed" : "open", merged_at: merged ? observedAt : null,
+    head_ref: "submission", head_repo: "fixture-actor/open-math-agents", ...(createdAt ? { created_at: createdAt } : {}) });
 }
 
 function ordinary(f, verdict = "accepted", runId = 123) {
@@ -161,4 +164,152 @@ test("replay deduplicates identical observations and preserves exact conflicts",
   assert.equal(conflict.verification.status, "conflict");
   assert.equal(conflict.verification.formalDeclaration, null);
   assert.deepEqual(conflict.verification.provenance.map(row => row.outcome).sort(), ["accepted", "rejected"]);
+});
+
+const openedAt = "2026-11-30T09:00:00Z";
+const timeline = events => receipt(api + "/issues/7/timeline?per_page=100", events);
+
+test("exact-revision admission comes from provider clocks: PR creation to the first server event on that head", t => {
+  const f = gitFixture(t);
+  const base = { repository, git: f.witness, ordinary: [ordinary(f)] };
+  const merged = adaptRepositoryEvidence({ ...base, pullRequest: pull(f, { createdAt: openedAt }) });
+  assert.deepEqual([merged.publication.admittedFrom, merged.publication.admittedThrough], [openedAt, observedAt]);
+  assert.ok(!merged.gaps.includes("exact_revision_admission_unresolved"));
+  // A review on the exact head narrows the upper bound; reviews on other commits and contributor-set commit dates do not.
+  const events = timeline([
+    { event: "committed", sha: f.head, author: { date: "2020-01-01T00:00:00Z" }, committer: { date: "2020-01-01T00:00:00Z" } },
+    { event: "reviewed", commit_id: f.base, submitted_at: "2026-11-30T09:30:00Z" },
+    { event: "reviewed", commit_id: f.head, submitted_at: "2026-11-30T11:00:00Z" },
+    { event: "reviewed", commit_id: f.head, submitted_at: "2026-11-30T12:00:00Z" },
+  ]);
+  const reviewed = adaptRepositoryEvidence({ ...base, pullRequest: pull(f, { createdAt: openedAt }), timeline: events });
+  assert.deepEqual([reviewed.publication.admittedFrom, reviewed.publication.admittedThrough], [openedAt, "2026-11-30T11:00:00Z"]);
+  assert.match(reviewed.provenance.timelineDigest, /^[a-f0-9]{64}$/);
+  // An open PR is admitted once a server event saw its head, even though it is not published.
+  const open = adaptRepositoryEvidence({ ...base, pullRequest: pull(f, { merged: false, createdAt: openedAt }), timeline: events });
+  assert.equal(open.publication.status, "unmerged");
+  assert.equal(open.publication.admittedThrough, "2026-11-30T11:00:00Z");
+});
+
+test("admission stays unresolved without server evidence, and unbound timelines are not trusted", t => {
+  const f = gitFixture(t);
+  const base = { repository, git: f.witness, ordinary: [ordinary(f)] };
+  const unresolved = r => { assert.ok(r.gaps.includes("exact_revision_admission_unresolved")); assert.equal(r.publication.admittedFrom, null); };
+  unresolved(adaptRepositoryEvidence({ ...base, pullRequest: pull(f) }));
+  unresolved(adaptRepositoryEvidence({ ...base, pullRequest: pull(f, { merged: false, createdAt: openedAt }) }));
+  unresolved(adaptRepositoryEvidence({ ...base, pullRequest: pull(f, { createdAt: "2026-12-02T00:00:00Z" }) }));
+  const review = [{ event: "reviewed", commit_id: f.head, submitted_at: "2026-11-30T11:00:00Z" }];
+  for (const bad of [structuredClone(timeline(review)), receipt(api + "/issues/8/timeline?per_page=100", review)]) {
+    const r = adaptRepositoryEvidence({ ...base, pullRequest: pull(f, { merged: false, createdAt: openedAt }), timeline: bad });
+    assert.ok(r.gaps.includes("timeline_receipt_unbound"));
+    unresolved(r);
+  }
+});
+
+test("adapter admission feeds transfer chronology: a later merge does not matter, a later submission does", t => {
+  const f = gitFixture(t);
+  const origin = adaptRepositoryEvidence({ repository, git: f.witness, ordinary: [ordinary(f)],
+    pullRequest: pull(f, { createdAt: openedAt, merged: true }), timeline: timeline([
+      { event: "reviewed", commit_id: f.head, submitted_at: "2026-11-30T10:00:00Z" }]) });
+  const sha = value => checksum(value);
+  const input = admittedFrom => ({
+    origin: { repository: { id: 1471973920 }, artifact: { sha256: origin.artifact.sha256 }, publication: origin.publication,
+      roles: { submitter: origin.roles.submitter } },
+    use: { repository: { id: 1471973920 }, artifact: { sha256: sha("use") },
+      publication: { status: "verified", mergedAt: "2026-11-30T23:00:00Z", admittedFrom, admittedThrough: "2026-11-30T22:00:00Z" },
+      roles: { submitter: { providerAccountId: "github:345", observedLogin: "downstream" } },
+      verification: { status: "accepted", problem: "lemma-one", polarity: "proof" } },
+    link: { protocol: "localized-quotient-remainder-v1", repositoryId: 1471973920, target: "lemma-one", effect: sha("effect"),
+      originDigest: origin.artifact.sha256, useDigest: sha("use"), attributedActor: origin.roles.submitter.providerAccountId,
+      originIsAncestorOfSubmittedUse: true, attribution: "explicit-bound-origin",
+      implementation: "corroborated-in-accepted-derivation", scope: "verified-local-proof-construction" },
+    review: { originPriority: "no_conflict_observed", independence: "different_source_actors", historicalOverlap: "unknown", conflictEvidenceDigest: null },
+  });
+  // The origin merged at 10:00 on 2026-12-01, after the downstream merged; it was submitted (and reviewed) first.
+  assert.equal(evaluateTransfer(input("2026-11-30T21:00:00Z")).status, "transfer-demonstrated");
+  assert.equal(evaluateTransfer(input("2026-11-30T09:30:00Z")).status, "held");
+});
+
+const activityRequest = "repos/fixture-actor/open-math-agents/activity?ref=refs%2Fheads%2Fsubmission&direction=asc&per_page=100";
+const zero = "0".repeat(40);
+const pushes = (data, request = activityRequest) => pin({ request, http: 200, data, complete: true });
+
+test("a complete push chain raises the lower bound to the first push of the exact head; a broken chain does not", t => {
+  const f = gitFixture(t);
+  const base = { repository, git: f.witness, ordinary: [ordinary(f)], pullRequest: pull(f, { createdAt: openedAt }) };
+  const other = "1".repeat(40);
+  const chain = [
+    { activity_type: "branch_creation", before: zero, after: other, timestamp: "2026-11-29T08:00:00Z" },
+    { activity_type: "push", before: other, after: f.head, timestamp: "2026-11-30T09:20:00Z" },
+    { activity_type: "force_push", before: f.head, after: other, timestamp: "2026-11-30T09:25:00Z" },
+    { activity_type: "force_push", before: other, after: f.head, timestamp: "2026-11-30T09:40:00Z" },
+  ];
+  const r = adaptRepositoryEvidence({ ...base, activity: pushes(chain) });
+  // The earliest push of these exact bytes counts, not the later re-push.
+  assert.deepEqual([r.publication.admittedFrom, r.publication.admittedThrough], ["2026-11-30T09:20:00Z", observedAt]);
+  assert.match(r.provenance.activityDigest, /^[a-f0-9]{64}$/);
+  // A push before the PR existed does not predate the PR.
+  const early = [{ ...chain[0], after: f.head, timestamp: "2026-11-29T08:00:00Z" }];
+  assert.equal(adaptRepositoryEvidence({ ...base, activity: pushes(early) }).publication.admittedFrom, openedAt);
+  // Dropping the push-and-revert pair (entries 1 and 2) still chains, so only an attested-complete listing may raise the
+  // bound. Without that attestation, with truncated history, a broken chain, the wrong branch or an unpinned copy, the
+  // bound falls back to PR creation.
+  for (const [activity, gap] of [
+    [receipt(activityRequest, [chain[0], chain[3]]), "push_activity_receipt_unbound"],
+    [receipt(activityRequest, chain), "push_activity_receipt_unbound"],
+    [pushes(chain.slice(1)), "push_activity_chain_incomplete"],
+    [pushes([chain[0], { ...chain[1], before: f.base }]), "push_activity_chain_incomplete"],
+    [pushes([chain[0], chain[1], { ...chain[3], before: f.head, timestamp: "2026-11-30T09:10:00Z" }]), "push_activity_chain_incomplete"],
+    [pushes(chain, activityRequest.replace("submission", "main")), "push_activity_receipt_unbound"],
+    [structuredClone(pushes(chain)), "push_activity_receipt_unbound"],
+  ]) {
+    const fallback = adaptRepositoryEvidence({ ...base, activity });
+    assert.equal(fallback.publication.admittedFrom, openedAt);
+    assert.ok(fallback.gaps.includes(gap), gap);
+  }
+});
+
+test("the adapter yields an unsigned github-pr priority admission only when every bound field is resolved", t => {
+  const f = gitFixture(t);
+  const evidence = adaptRepositoryEvidence({ repository, git: f.witness, ordinary: [ordinary(f)],
+    pullRequest: pull(f, { createdAt: openedAt }), timeline: timeline([{ event: "reviewed", commit_id: f.head, submitted_at: "2026-11-30T09:00:41Z" }]) });
+  const d = "d".repeat(64), options = { repositoryId: 1471973920, scopeDigest: d, claimDigest: d, clockDomain: { digest: d, epoch: "2026-11-30T08:59:30Z" } };
+  const body = priorityAdmissionFromEvidence(evidence, options);
+  assert.deepEqual({ ...body, revisionDigest: undefined, witnessDigest: undefined }, { repositoryId: 1471973920, scopeDigest: d,
+    channel: "github-pr", sourceId: "pr/7", revisionDigest: undefined, artifactDigest: evidence.artifact.sha256, claimDigest: d,
+    targetId: "fixture-target", actorId: "github:28", clockDomainDigest: d, admittedFrom: 30, admittedThrough: 71, witnessDigest: undefined, live: true });
+  assert.match(body.witnessDigest, /^[a-f0-9]{64}$/);
+  assert.equal(priorityAdmissionFromEvidence(adaptRepositoryEvidence({ repository, git: f.witness, pullRequest: pull(f) }), options), null);
+  assert.equal(priorityAdmissionFromEvidence(evidence, { ...options, clockDomain: { digest: d, epoch: "2026-12-30T00:00:00Z" } }), null);
+  assert.equal(priorityAdmissionFromEvidence(evidence, { ...options, claimDigest: "x" }), null);
+});
+
+test("retained live receipts round-trip into the adapter: native GitHub shapes, every page, no contributor clocks", async t => {
+  const f = gitFixture(t);
+  const user = { id: 28, login: "fixture-actor", type: "User", avatar_url: "dropped" };
+  const activityPath = "repos/fixture-actor/open-math-agents/activity?ref=refs%2Fheads%2Fsubmission&direction=asc&per_page=100";
+  const replies = {
+    [api]: { data: { id: 1471973920, full_name: repo, default_branch: "main", stargazers_count: 1 } },
+    [api + "/pulls/7"]: { data: { number: 7, head: { sha: f.head, ref: "submission", repo: { full_name: "fixture-actor/open-math-agents" } },
+      merge_commit_sha: f.landing, user, merged: true, state: "closed", merged_at: observedAt, created_at: openedAt } },
+    [api + "/commits/" + f.head]: { data: { sha: f.head, author: user, commit: { verification: { verified: true } } } },
+    [api + "/issues/7/timeline?per_page=100"]: { data: [{ event: "committed", sha: f.head, author: { date: "2020-01-01T00:00:00Z" } }],
+      next: api + "/issues/7/timeline?per_page=100&page=2" },
+    [api + "/issues/7/timeline?per_page=100&page=2"]: { data: [{ event: "reviewed", commit_id: f.head, submitted_at: "2026-11-30T11:00:00Z", body: "x" }] },
+    [activityPath]: { data: [{ id: 1, activity_type: "branch_creation", before: "0".repeat(40), after: f.head, timestamp: "2026-11-30T09:20:00Z", actor: user }] },
+  };
+  const fetchPage = async path => { if (!replies[path]) throw new Error("unexpected GET " + path); return { next: null, ...replies[path] }; };
+  const receipts = await retainPullRequestEvidence(7, fetchPage);
+  assert.equal(receipts.timeline.data.length, 2);
+  assert.deepEqual(receipts.timeline.data[0], { event: "committed" });
+  assert.equal(receipts.activity.complete, true);
+  const pinned = Object.fromEntries(Object.entries(receipts).map(([k, v]) => [k, pin(v)]));
+  const r = adaptRepositoryEvidence({ ...pinned, git: f.witness, ordinary: [ordinary(f)] });
+  assert.deepEqual([r.publication.admittedFrom, r.publication.admittedThrough], ["2026-11-30T09:20:00Z", "2026-11-30T11:00:00Z"]);
+  assert.equal(r.roles.submitter.providerAccountId, "github:28");
+  assert.equal(r.roles.commitSignature, "verified");
+  // A listing cut off at the page cap is not attested complete.
+  let n = 0;
+  const endless = await allPages("x", async () => ({ data: [n++], next: "x" }));
+  assert.equal(endless.complete, false);
 });

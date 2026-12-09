@@ -13,7 +13,7 @@ const BANDS=[50,300,1000,2000];
 const ordinal=x=>Number.isSafeInteger(x)&&x>=0;
 
 /** Measure exact UTF-8 bytes with the frozen repository's normalization, without checking proofs. */
-export function measureProofPair(metricPath,baseline,candidate,python='python3'){
+export function measureProofPair(metricPath,baseline,candidate,python=process.platform==='win32'?'python':'python3'){
   const script=readFileSync(metricPath);
   if(createHash('sha1').update(`blob ${script.length}\0`).update(script).digest('hex')!==PROOFLEN_BLOB)throw new Error('proof_length_metric_changed');
   if(![baseline,candidate].every(b=>Buffer.isBuffer(b)&&b.length>0&&b.length<=1024*1024))throw new Error('proof_bytes_out_of_scope');
@@ -21,7 +21,7 @@ export function measureProofPair(metricPath,baseline,candidate,python='python3')
   const input=JSON.stringify([decoder.decode(baseline),decoder.decode(candidate)]);
   const child=spawnSync(python,['-I','-B','-c',
     'import json,runpy,sys\nmetric=runpy.run_path(sys.argv[1])\nprint(json.dumps([len(metric["strip"](s)) for s in json.load(sys.stdin)]))',metricPath],
-    {input,encoding:'utf8',timeout:5000,maxBuffer:16384,env:{PATH:process.env.PATH??'/usr/bin:/bin'}});
+    {input,encoding:'utf8',timeout:5000,maxBuffer:16384,env:{PATH:process.env.PATH??'/usr/bin:/bin',...(process.env.SYSTEMROOT?{SYSTEMROOT:process.env.SYSTEMROOT}:{})}});
   if(child.error||child.status!==0)throw new Error('proof_length_measurement_failed');
   const [baselineChars,candidateChars]=JSON.parse(child.stdout);
   if(!positive(baselineChars)||!positive(candidateChars))throw new Error('empty_or_invalid_normalized_proof');

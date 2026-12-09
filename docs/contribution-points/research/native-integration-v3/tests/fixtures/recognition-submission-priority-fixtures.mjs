@@ -17,7 +17,8 @@ export function priorityWorld({asOf=100,through=80,channels=[...SUBMISSION_CHANN
     exceptionalFromBps:8000,exceptionalRateMinorPerChar:rate}):null;
   const old=policy?factDigest(policy):(policyDigestOverride??h('old prospective policy')),next=h('new prospective policy');
   const schedule=sign('schedule',{clockDomainDigest,intervals:policyChange?[{from:20,before:50,policyDigest:old},{from:50,before:101,policyDigest:next}]:[{from:20,before:101,policyDigest:old}]});
-  const config={trust,asOf,repositoryId,scopeDigest,clockDomainDigest,channels,expectedScheduleDigest:factDigest(schedule)};
+  const verificationContexts=[h('fixture accepted verifier context')];
+  const config={trust,asOf,repositoryId,scopeDigest,clockDomainDigest,channels,verificationContexts,expectedScheduleDigest:factDigest(schedule)};
   function entry(opts={}){
     const label=opts.label??'one',channel=opts.channel??'github-pr';
     const a={repositoryId,scopeDigest,channel,sourceId:opts.sourceId??`fixture/${h(label)}`,revisionDigest:opts.revisionDigest??h(label+' exact revision'),
@@ -28,7 +29,8 @@ export function priorityWorld({asOf=100,through=80,channels=[...SUBMISSION_CHANN
     const admission=sign('admit:'+channel,a);
     const status=opts.verification??'verified';
     const v={admissionDigest:factDigest(admission),artifactDigest:a.artifactDigest,claimDigest:a.claimDigest,status,
-      checkedAt:status==='unresolved'?null:opts.checkedAt??75,verificationDigest:status==='unresolved'?null:opts.verificationDigest??h(label+' existing exact check')};
+      checkedAt:status==='unresolved'?null:opts.checkedAt??75,verificationDigest:status==='unresolved'?null:opts.verificationDigest??h(label+' existing exact check'),
+      contextDigest:status==='unresolved'?null:opts.contextDigest??verificationContexts[0]};
     if(opts.verdict)opts.verdict(v);
     const verdict=sign('verdict',v);
     const e={admissionDigest:factDigest(admission),verdictDigest:factDigest(verdict),effectDigest:opts.effectDigest===undefined?h('canonical mathematical effect'):opts.effectDigest,
@@ -60,5 +62,5 @@ export function priorityWorld({asOf=100,through=80,channels=[...SUBMISSION_CHANN
     });
     return evaluateProofShortening({...census,policy,frontier,measurements},{trust,asOf,expectedPolicyDigest:factDigest(policy),expectedFrontierDigest:factDigest(frontier)});
   }
-  return {entry,review,input,sign,trust,config,old,next,policy,claimDigest,targetId,shorteningReview};
+  return {entry,review,input,sign,trust,config,verificationContexts,old,next,policy,claimDigest,targetId,shorteningReview};
 }
