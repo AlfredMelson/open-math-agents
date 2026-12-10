@@ -3,7 +3,7 @@
   "candidate": "TEAM-REVIEW-PUBLIC-20261210",
   "exactPaths": {
     "CAPSULE.json": "f7cc5fe8bf874ec03a5d718d673614f3a7f77c0d87386bee772bec9e14e75ae7",
-    "START-HERE.md": "62de7c34c0b33a65b2d8b125fa50d9de5f1c3382f6bccfdf73f43f208ebe4b65",
+    "START-HERE.md": "a1d179375818dad2ba016d21cc07605a7095004d8e6adbcc3d010261b39f0705",
     "checker-capture/START-HERE.md": "80d069a05aa644ba09790cd9a4a38215e0e00673f81400980f60f72bd3d9a9ec",
     "checker-capture/boundary.mjs": "f3c3f0cfd9fa7145ade6dcbe3301e2488025aad6ffc2514349265ed3d3c5e809",
     "checker-capture/qualification.test.mjs": "21ce6b8a731ce61ccad40e7c7ea3104d606cafd99e52ec7d7597f469f7bccc1d",
@@ -86,7 +86,7 @@
     "native-site/overlay/tests/research-handoff.test.mjs": "69f538d3151f9ce31b695853d613a725b25a12336c6f4a11e2b31535e6e41d14",
     "native-site/qualify-handoff-webkit.mjs": "a22ca1d8c2a1b42dbf62da40afe75690911c13d4e3b3e3832127c0611c345dcb",
     "native-site/qualify-webkit.mjs": "80658f8ae2411a3210b3c81ed97b7364d3c416376a26a9b1a2ab724dc1a0a581",
-    "native-site/stage-macos.sh": "e17498a085f4cc7c8c58cc3ddce6bbc44d54e1bf9fb915db9306408b41c95ec7",
+    "native-site/stage-macos.sh": "ff571672ecf0a33433e630bd5d4653cc111b24b64d4ac633c74762af7df41e10",
     "overlay-source/effects.sql": "772c14d5a3555083d7ef861eadbaa6a7f1426391a3f863655f5da7cd7151bb8e",
     "overlay-source/expansion.sql": "3606752d440d688646800820d87f96246159ea76e3614bb56b14f678bb460619",
     "overlay-source/overlay.py": "70c50b983cc765c140a8a942b86392420f3b2bdd969901792643645fcff5c8cd",

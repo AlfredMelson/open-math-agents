@@ -4,7 +4,7 @@ Contribution Points would recognize verified work across 52 contribution categor
 
 ## Start the website
 
-Use macOS, Git, Python 3, Node 22.18.0 or a compatible Node ≥22, and a complete PostgreSQL 16.16 installation. For PostgreSQL, the [Postgres.app 16.16 release](https://github.com/PostgresApp/PostgresApp/releases/tag/v2.9.7) provides the version-specific `Postgres-2.9.7-16.dmg` asset with SHA-256 `cdd4023c68cd0a21b8de6ac7c6e325097182a44e60ab037531ba5ac713274661`. The first run downloads pinned public native source, npm dependencies and WebKit and uses several GiB of scratch space.
+Use macOS, Git, Python 3.11 or newer, Node 22.18.0 or a compatible Node ≥22, and a complete PostgreSQL 16.16 installation. For PostgreSQL, the [Postgres.app 16.16 release](https://github.com/PostgresApp/PostgresApp/releases/tag/v2.9.7) provides the version-specific `Postgres-2.9.7-16.dmg` asset with SHA-256 `cdd4023c68cd0a21b8de6ac7c6e325097182a44e60ab037531ba5ac713274661`. Check that `python3 --version` selects the newer Python before launching. The first run downloads pinned public native source, npm dependencies and WebKit and uses several GiB of scratch space.
 
 ```bash
 git clone --depth 1 --branch review/contribution-points-team-20261210 https://github.com/AlfredMelson/open-math-agents.git contribution-points-review

@@ -10,6 +10,8 @@ fi
 pg_bin=$1
 node=$(command -v node)
 npm=$(command -v npm)
+python=$(command -v python3)
+"$python" -c 'import sys; sys.exit(sys.version_info < (3, 11))' || { echo "Python 3.11 or newer is required. Put it on PATH before Apple system Python." >&2; exit 2; }
 [[ $node = /* && $pg_bin = /* && -x "$pg_bin/postgres" ]]
 [[ $("$pg_bin/postgres" --version) = "postgres (PostgreSQL) 16.16"* ]] || {
   echo "A complete PostgreSQL 16.16 distribution is required." >&2
@@ -56,7 +58,7 @@ fi
 [[ -f "$deps/locked/node_modules/playwright/package.json" && -d "$deps/webkit" ]]
 
 db="$run/public-history.sqlite"
-python3 -B "$root/team-history/rebuild.py" "$db"
+"$python" -B "$root/team-history/rebuild.py" "$db"
 db_pin=$(shasum -a 256 "$db" | cut -d' ' -f1)
 native_pid=
 gateway_pid=
@@ -70,7 +72,7 @@ trap stop EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 env -u LTS_HISTORICAL_COVERAGE_FILE -u LTS_HISTORICAL_COVERAGE_SHA256 \
-  LTS_ENABLE_CONTRIBUTION_POINTS=1 LTS_RETAIN_FINAL_ACTIVATION=1 \
+  LTS_NATIVE_PYTHON="$python" LTS_ENABLE_CONTRIBUTION_POINTS=1 LTS_RETAIN_FINAL_ACTIVATION=1 \
   LTS_PUBLIC_RECONSTRUCTION_DB="$db" LTS_PUBLIC_RECONSTRUCTION_SHA256="$db_pin" \
   bash "$root/native-site/stage-macos.sh" "$deps/upstream" "$deps/locked/node_modules" "$node" "$port" - "$pg_bin" --exercise-integrated-launch \
   > "$run/native-stage.log" 2>&1 &

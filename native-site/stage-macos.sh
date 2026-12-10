@@ -10,6 +10,11 @@ here=$(cd -P -- "$(dirname -- "$0")" && pwd)
 source_git=$(cd -P -- "$1" && pwd)
 modules=$(cd -P -- "$2" && pwd)
 node=$3
+python=${LTS_NATIVE_PYTHON:-python3}
+if [[ $python != python3 && ( $python != /* || ! -x $python ) ]]; then
+  echo 'LTS_NATIVE_PYTHON must be an absolute executable path.' >&2
+  exit 2
+fi
 port=$4
 cohort=${5:-}
 if [[ $cohort = - ]]; then cohort=; fi
@@ -165,7 +170,7 @@ if [[ -n "$reconstruction_db" || -n "$reconstruction_sha" ]]; then
   [[ $reconstruction_db = /* && -f $reconstruction_db && ! -L $reconstruction_db && $reconstruction_sha =~ ^[a-f0-9]{64}$ ]]
   cp "$reconstruction_db" "$stage/reconstruction.sqlite"
   reconstruction_capability=$(clean "$node" -e 'console.log(require("node:crypto").randomBytes(32).toString("hex"))')
-  spawn_clean /usr/bin/env LTS_PUBLIC_RECONSTRUCTION_CAPABILITY="$reconstruction_capability" python3 -B "$here/../public-reconstruction/index.py" serve "$stage/reconstruction.sqlite" "$reconstruction_sha" > "$stage/reconstruction.log" 2>&1 &
+  spawn_clean /usr/bin/env LTS_PUBLIC_RECONSTRUCTION_CAPABILITY="$reconstruction_capability" "$python" -B "$here/../public-reconstruction/index.py" serve "$stage/reconstruction.sqlite" "$reconstruction_sha" > "$stage/reconstruction.log" 2>&1 &
   reconstruction_pid=$!
   for ((attempt=0; attempt<100; attempt++)); do
     reconstruction_origin=$(head -n 1 "$stage/reconstruction.log")
@@ -189,7 +194,7 @@ if [[ -n "$recognition_pg" ]]; then
     mkdir -m 700 "$control"
     recognition_args+=(--control-dir "$control")
   fi
-  spawn_clean python3 -B "$launcher" --pg-bin "$recognition_pg" --endpoint-file "$endpoint" ${recognition_args[@]+"${recognition_args[@]}"} > "$stage/recognition.log" 2>&1 &
+  spawn_clean "$python" -B "$launcher" --pg-bin "$recognition_pg" --endpoint-file "$endpoint" ${recognition_args[@]+"${recognition_args[@]}"} > "$stage/recognition.log" 2>&1 &
   recognition_pid=$!
   for ((attempt=0; attempt<240; attempt++)); do
     [[ -f $endpoint ]] && break
