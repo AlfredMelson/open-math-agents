@@ -5,7 +5,7 @@
 Use the source manifest checked against the exact local review commit. Use PostgreSQL 16.16 from a verified absolute binary directory with its matching share and library assets, Node 22.18.0 or a qualified equivalent, and Python 3.13 or newer for standalone accounting. The native sandbox uses its own interpreter for its fixed commands.
 
 ```bash
-sha256sum --strict -c SHA256SUMS
+shasum -a 256 --strict -c SHA256SUMS  # Linux with GNU coreutils: sha256sum --strict -c SHA256SUMS
 bash run-clean.sh score-components
 bash run-clean.sh mixed-ledger "$PG16_BIN"
 node --test activation/priority.test.mjs

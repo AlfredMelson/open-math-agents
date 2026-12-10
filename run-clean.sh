@@ -4,7 +4,12 @@ set -euo pipefail
 umask 077
 W=$(cd -P -- "$(dirname -- "$0")" && pwd)
 S='scoring-completion-rc/scoring'
-(cd "$W"; sha256sum --strict -c SHA256SUMS >/dev/null)
+if command -v sha256sum >/dev/null; then
+  sha256=(sha256sum)
+else
+  sha256=(shasum -a 256)
+fi
+(cd "$W"; "${sha256[@]}" --strict -c SHA256SUMS >/dev/null)
 case ${1:-} in
   smoke)
     [[ $# = 2 ]] || { echo 'usage: run-clean.sh smoke PG16.16_BIN' >&2; exit 2; }
@@ -50,7 +55,7 @@ case ${1:-} in
     exec python3 -B "$W/qualification/recognition-scale.py" --pg-bin "$2" ;;
   score-detached)
     [[ $# = 3 && $3 =~ ^[a-f0-9]{64}$ && -f $2 && ! -L $2 ]] || { echo 'HOLD: detached independently reviewed fictional input and exact SHA-256 required' >&2; exit 2; }
-    [[ $(sha256sum -- "$2" | cut -d' ' -f1) = "$3" ]] || { echo 'HOLD: detached fictional input differs' >&2; exit 2; }
+    [[ $("${sha256[@]}" -- "$2" | cut -d' ' -f1) = "$3" ]] || { echo 'HOLD: detached fictional input differs' >&2; exit 2; }
     T=$(mktemp -d)
     trap 'rm -fr -- "$T"' EXIT
     cp -R -- "$W/$S" "$T/scoring"
