@@ -1,0 +1,30 @@
+{
+  "mathematics": {
+    "verdict": {
+      "file": "proofs/synthetic-example.lean",
+      "ok": true,
+      "type": "proof",
+      "verdict": "accepted"
+    },
+    "pr": 1
+  },
+  "physics": {
+    "problem": "synthetic-bound",
+    "verify": "certified",
+    "outcome": "certified",
+    "by": ["fixture-reporter"],
+    "pr": 2,
+    "date": "2020-01-03",
+    "summary": "Fictional result for parser coverage",
+    "signed_off": true
+  },
+  "biology": {
+    "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "problem": "synthetic-observation",
+    "dir": "fixture",
+    "author": "fixture-submitter",
+    "contract": "certified",
+    "verdict": "reproducible",
+    "reason": "Fictional administrative record for parser coverage"
+  }
+}

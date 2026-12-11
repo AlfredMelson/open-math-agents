@@ -1,0 +1,189 @@
+{
+  "programmes": {
+    "Biology": {
+      "producerRevision": "lefttosolve-bio/left-to-solve-biology@a1e702c11e6f7395ca10764452a44cfefe2bf9a7",
+      "sources": [
+        {
+          "blob": "51c886507753bf63a94340dd2a3b05bf56d71267",
+          "bytes": 16434,
+          "commit": "a1e702c11e6f7395ca10764452a44cfefe2bf9a7",
+          "path": ".github/workflows/automerge.yml",
+          "repo": "lefttosolve-bio/left-to-solve-biology",
+          "sha256": "f75542d07d8349da795339c86964502a7ca6fdc39c4f134fb59c0d3aa87eddba",
+          "sourceSpans": [
+            {
+              "lines": [
+                135,
+                170
+              ],
+              "sha256": "eeea9864c4abe146dd6805ab539eb31927dbfd5308dc65aa42772c219e5b43d2"
+            },
+            {
+              "lines": [
+                194,
+                209
+              ],
+              "sha256": "657d86f4b5985401232e3e4d990db63d67bf6385c39b2188b91df0c75946c453"
+            }
+          ]
+        },
+        {
+          "blob": "980d7e8b9a203cdc5a8df54256e13e7d87dccaf0",
+          "bytes": 11792,
+          "commit": "a1e702c11e6f7395ca10764452a44cfefe2bf9a7",
+          "path": "tools/biology_results.py",
+          "repo": "lefttosolve-bio/left-to-solve-biology",
+          "sha256": "d179dab54b2a644aa48122b38d1399aedd0aba944dd1f50c36ca1b29a8cf2a88",
+          "sourceSpans": [
+            {
+              "lines": [
+                129,
+                152
+              ],
+              "sha256": "f69d79dc24a79617103791bd5a487a1e8cf3917c627635da14578c99d147f04d"
+            },
+            {
+              "lines": [
+                181,
+                213
+              ],
+              "sha256": "c65324e758c71e0f33ca3bd092f164e0188f62742fce91eff4ac5e11f23845d7"
+            }
+          ]
+        },
+        {
+          "blob": "25bf098e5b37277a8d7a9f8514adb49d74d98b7e",
+          "bytes": 307,
+          "commit": "a1e702c11e6f7395ca10764452a44cfefe2bf9a7",
+          "observedResultCount": 0,
+          "path": "results.json",
+          "repo": "lefttosolve-bio/left-to-solve-biology",
+          "sha256": "1be7e965c62f96d3f2db8d3072670ced135377f2f8b318cdca8d005abccd7b9b",
+          "sourceSpans": [
+            {
+              "lines": [
+                1,
+                4
+              ],
+              "sha256": "1be7e965c62f96d3f2db8d3072670ced135377f2f8b318cdca8d005abccd7b9b"
+            }
+          ]
+        }
+      ]
+    },
+    "Mathematics": {
+      "producerRevision": "lefttosolve2/open-math-agents@bcc5c6f0d2f2dddc91db5171c2ef8028c88a1a31",
+      "sources": [
+        {
+          "blob": "7a391b35e1d7d60afb97d7de2495e5a2a810fafd",
+          "bytes": 67923,
+          "commit": "bcc5c6f0d2f2dddc91db5171c2ef8028c88a1a31",
+          "path": "tools/site_split.sh",
+          "repo": "lefttosolve2/open-math-agents",
+          "sha256": "ebcaafd656a2e9c87dd1eba5cb8c879834fd4cba29bb64ad3de7df861f394e22",
+          "sourceSpans": [
+            {
+              "lines": [
+                56,
+                74
+              ],
+              "sha256": "571f7b9a73b32d0da04e03613802f2d04f9d6b86caba53e972e0aa8d369331d2"
+            },
+            {
+              "lines": [
+                799,
+                837
+              ],
+              "sha256": "ba5242168b732afb685e2c2eb436a6e074e96152b804d90957a3334468aeaad5"
+            }
+          ]
+        },
+        {
+          "blob": "94de22fa20504841e632806b7e445f4a3560871a",
+          "bytes": 48942,
+          "commit": "bcc5c6f0d2f2dddc91db5171c2ef8028c88a1a31",
+          "path": "tools/verdict_one.sh",
+          "repo": "lefttosolve2/open-math-agents",
+          "sha256": "661b0bf5c0ac47487a308d8c1a9e666e84adca8ab2991f37ba2c84d3c75796cd",
+          "sourceSpans": [
+            {
+              "lines": [
+                26,
+                31
+              ],
+              "sha256": "a5fd4a3b900618623ccc24f66bdaf23b70bb8cf78bb2770791e21b1e8fad54f9"
+            },
+            {
+              "lines": [
+                100,
+                112
+              ],
+              "sha256": "69f67ebdf72d1e42a07fe4ba2586d3c859adc7be4df865b97f1b4da30f89662e"
+            },
+            {
+              "lines": [
+                404,
+                415
+              ],
+              "sha256": "65951597fab11b23f92a0f7eda7789d4d296294aafaecaa4bee4aa3d587a86c0"
+            },
+            {
+              "lines": [
+                650,
+                677
+              ],
+              "sha256": "e49ecb650f87a341836011fa4e32f421c93c0269dc5d8a4b86fccd6d82b0a36d"
+            }
+          ]
+        }
+      ]
+    },
+    "Physics": {
+      "producerRevision": "lefttosolve2/open-math-agents@bcc5c6f0d2f2dddc91db5171c2ef8028c88a1a31",
+      "sources": [
+        {
+          "blob": "478c147ba41d540f3d4adb7f6efef0cdc0ce5811",
+          "bytes": 4139,
+          "commit": "bcc5c6f0d2f2dddc91db5171c2ef8028c88a1a31",
+          "path": "tools/physics_record.py",
+          "repo": "lefttosolve2/open-math-agents",
+          "sha256": "70a1e86132a5c94f93b74685ca70c92cdcac75835d8c0b6323ef4a887098e8e5",
+          "sourceSpans": [
+            {
+              "lines": [
+                24,
+                58
+              ],
+              "sha256": "940e23899c46f37a702299d784fc38515bc80c218d700d397d87319b3b3819a0"
+            },
+            {
+              "lines": [
+                69,
+                79
+              ],
+              "sha256": "6bff246fb792dfe5bff7c8bbbc92bda772c2b1919060105d048f71341ad61879"
+            }
+          ]
+        },
+        {
+          "blob": "fe3c5735b3b265602216d2f8cf93b1eb0549783c",
+          "bytes": 200,
+          "commit": "bcc5c6f0d2f2dddc91db5171c2ef8028c88a1a31",
+          "observedResultCount": 0,
+          "path": "content/physics/results.json",
+          "repo": "lefttosolve2/open-math-agents",
+          "sha256": "39b95251fa8d72894065a7f428a0d09dc217115256548be61ec95fb90fd32008",
+          "sourceSpans": [
+            {
+              "lines": [
+                1,
+                4
+              ],
+              "sha256": "39b95251fa8d72894065a7f428a0d09dc217115256548be61ec95fb90fd32008"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "genuine": {
+    "cpuSeconds": 0.004515999999999999,
+    "events": 130,
+    "eventsPerSecond": 24356.54238373823,
+    "ingestSeconds": 0.005337374983355403,
+    "networkTransferExercised": false,
+    "payloadBytes": 81931,
+    "peakRSSBytes": 27738112,
+    "reconcileSeconds": 0.0010947089176625013,
+    "retryInserted": 0,
+    "retrySeconds": 0.0007011250127106905,
+    "sqliteBytes": 249856
+  },
+  "scale": {
+    "cpuSeconds": 0.192529,
+    "events": 10000,
+    "eventsPerSecond": 45594.835985734295,
+    "ingestSeconds": 0.21932308305986226,
+    "networkTransferExercised": false,
+    "payloadBytes": 6422800,
+    "peakRSSBytes": 88965120,
+    "reconcileSeconds": 0.08069633401464671,
+    "retryInserted": 0,
+    "retrySeconds": 0.05782091710716486,
+    "sqliteBytes": 18567168
+  }
+}
