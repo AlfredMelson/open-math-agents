@@ -384,7 +384,7 @@ html, body { overflow-x: clip; }
 .hype-link { color: var(--accent); font-weight: 600; text-decoration: none; }
 .prize-banner { border-radius: var(--radius); padding: 16px 18px; background: linear-gradient(135deg, #0b1f4d, #1452b8); color: #fff; margin: 0 0 16px; }
 .prize-banner b { font-size: 1.15rem; }
-.prize-banner a { color: #9cc2ff; }
+.prize-banner a { color: #dbe6ff; }
 .first-banner { border: 1px solid var(--accent); background: var(--accent-tint); color: var(--text); border-radius: var(--radius); padding: 12px 16px; margin: 0 0 16px; }
 /* An announced, unverified result (content/announced_claims.json): neutral, existing tokens only */
 .badge.announced { color: var(--muted); border-color: var(--line-2); border-style: dashed; text-decoration: none; }
