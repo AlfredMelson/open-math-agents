@@ -724,7 +724,49 @@ assert ld["if"] == "${{ !cancelled() && needs.site_claim.result == 'success' && 
 # (a claim that got nothing: work=0, so site-land runs and starts the lane's next run, empties counted)
 clr = [s for s in J["site_claim"]["steps"] if s.get("id") == "claim"][0]["run"]
 assert "if (( rc == 0 )) && ! grep -qE '^(work|emptynote)=' \"$SITE_SPLIT_OUT\" 2> /dev/null; then printf 'claimed=0\\nwork=0\\n' >> \"$GITHUB_OUTPUT\"; fi" in clr, clr
-assert "(( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 75 * 60 )) || break" in clr and cl["timeout-minutes"] == 75, clr
+# (both empty-response paths share a single retry decision: check the actual shell guard, not the old inline form)
+assert cl["timeout-minutes"] == 75, cl["timeout-minutes"]
+assert 'more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 75 * 60 )) && more=1' in clr, clr
+assert '(( more )) || break' in clr, clr
+# Exercise the real retry suffix in isolation, without running a claim, contacting the site or sleeping.
+from pathlib import Path
+import os, tempfile
+start = clr.index("if (( rc != 0 )) || grep -qE '^work=' \"$SITE_SPLIT_OUT\"; then break; fi")
+end = clr.index("sleep 300", start) + len("sleep 300")
+retry = clr[start:end]
+script = r'''
+set -o pipefail
+date() { [[ $# == 1 && $1 == +%s ]] || return 2; printf '%s\n' "$NOW"; }
+sleep() { [[ $# == 1 && $1 == 300 ]] || return 2; printf '%s\n' TEST-RETRY; }
+for try in "$TRY"; do
+''' + retry + '\ndone\n'
+# 75 minutes minus a 55-minute claim budget and 300-second backoff = 900 seconds inclusive.
+for attempt, elapsed, rc, out, again in (
+        (1, 0, 0, '', True), (3, 899, 0, '', True), (3, 900, 0, '', True),
+        (3, 901, 0, '', False), (4, 0, 0, '', False),
+        (1, 0, 1, '', False), (1, 0, 0, 'work=1\n', False),
+        (3, 900, 0, 'emptynote=uncertain\n', True),
+        (3, 901, 0, 'emptynote=uncertain\n', False),
+        (4, 0, 0, 'emptynote=uncertain\n', False),
+        (1, 0, 6, 'emptynote=uncertain\n', False)):
+    with tempfile.TemporaryDirectory() as tmp:
+        result, acquired = Path(tmp) / 'out', Path(tmp) / 'acquired'
+        result.write_text(out)
+        has_note = out.startswith('emptynote=')
+        original_claim = 'claim=c123456789012345\n'
+        if has_note:
+            acquired.write_text(original_claim)
+        env = dict(PATH=os.environ['PATH'], LC_ALL='C', TRY=str(attempt), rc=str(rc),
+                   NOW=str(1000000000 + elapsed), CLAIM_T0='1000000000',
+                   SITE_SPLIT_OUT=str(result), SITE_SPLIT_ACQUIRED=str(acquired))
+        p = subprocess.run(['bash', '-e', '-c', script], env=env, text=True, capture_output=True, timeout=5)
+        case = (attempt, elapsed, rc, out, again)
+        assert p.returncode == 0 and p.stdout.splitlines().count('TEST-RETRY') == int(again), (case, p.stdout, p.stderr)
+        fresh = has_note and again
+        assert result.read_text() == ('' if fresh else out), case
+        assert acquired.exists() == (has_note and not fresh), case
+        if acquired.exists():
+            assert acquired.read_text() == original_claim, case
 assert '"$SITE_SPLIT_OUT" || (( $? == 1 )); } >> "$GITHUB_OUTPUT"' in clr and '"$GITHUB_OUTPUT" || true' not in clr, clr
 assert cl["steps"][0]["run"] == 'echo "CLAIM_T0=$(date +%s)" >> "$GITHUB_ENV"', cl["steps"][0]
 dl = [s for s in ld["steps"] if str(s.get("uses", "")).startswith("actions/download-artifact@")]
