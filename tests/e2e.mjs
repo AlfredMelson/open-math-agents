@@ -36,7 +36,13 @@ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["ph
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
-    page.on("console", (m) => { if (m.type() === "error" && !/github\.com\/.*\.png|Failed to load resource.*404/.test(m.text())) errors.push("console: " + m.text()); });
+    page.on("console", (m) => {
+      const avatar = m.text().startsWith("Failed to load resource") &&
+        /^https:\/\/avatars\.githubusercontent\.com\//.test(m.location().url);
+      if (m.type() === "error" && !avatar && !/github\.com\/.*\.png|Failed to load resource.*404/.test(m.text())) {
+        errors.push("console: " + m.text());
+      }
+    });
     page.on("requestfailed", (r) => { let h = ""; try { h = new URL(r.url()).hostname; } catch {} if (!(h === "github.com" || h.endsWith(".github.com") || h.endsWith(".githubusercontent.com"))) errors.push("requestfailed: " + r.url()); });
     const res = await page.goto(BASE + path, { waitUntil: "networkidle" });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -90,6 +96,34 @@ const before = await page.locator(".row").count();
 await page.click("button.more");
 await page.waitForTimeout(2000);
 ok("'show 30 more' loads more", (await page.locator(".row").count()) > before, `${before} -> ${await page.locator(".row").count()}`);
+// A broken next page must not display duplicates or discard a good first page.
+await page.goto(BASE + "/?kind=all", { waitUntil: "networkidle" });
+const currentRows = () => page.locator(".results a.row").evaluateAll(rows => rows.map(r => r.getAttribute("href")));
+const firstPage = await currentRows();
+await page.route("**/api/problems?*", async route => {
+  const response = await route.fetch();
+  const data = await response.json();
+  data.items[1] = data.items[0];
+  await route.fulfill({ response, json: data });
+}, { times: 1 });
+await page.click("button.more");
+const retry = page.getByRole("button", { name: "Retry search" });
+await retry.waitFor();
+ok("duplicate rows within a page keep earlier search results", firstPage.length === 30 &&
+  JSON.stringify(await currentRows()) === JSON.stringify(firstPage));
+await page.route("**/api/problems?*", async route => {
+  const response = await route.fetch();
+  const data = await response.json();
+  data.items[0].fields = [{}];
+  await route.fulfill({ response, json: data });
+}, { times: 1 });
+await retry.click();
+await retry.waitFor();
+ok("malformed fields do not replace the first page", JSON.stringify(await currentRows()) === JSON.stringify(firstPage));
+await retry.click();
+await page.locator(".results a.row").nth(59).waitFor();
+const recovered = await currentRows();
+ok("retry appends one distinct result page", recovered.length === 60 && new Set(recovered).size === 60);
 // the three desktop menus (the phone Menu is hidden at this width)
 const openMenus = () => page.evaluate(() => [...document.querySelectorAll("details.drop.desk-menu")].map((d) => d.open).join(","));
 await page.click("details.drop.desk-menu >> nth=1 >> summary"); await page.waitForTimeout(150);
@@ -103,6 +137,12 @@ ok("Escape closes the menu", (await openMenus()) === "false,false,false", await 
 await page.click("details.drop.desk-menu >> nth=2 >> summary"); await page.waitForTimeout(150);
 await page.click("details.drop.desk-menu[open] .menu a >> nth=0"); await page.waitForURL("**/contributors"); await page.waitForTimeout(300);
 ok("choosing a link navigates and closes the menu", (await openMenus()) === "false,false,false", await openMenus());
+await page.goto(BASE + "/contributors?window=24h", { waitUntil: "networkidle" });
+const windows = await page.locator("main .tabs .tab").evaluateAll(links => links.map(link => ({
+  current: link.getAttribute("aria-current"), background: getComputedStyle(link).backgroundColor,
+})));
+ok("24-hour leaderboard link is current and visibly selected", windows[1]?.current === "page" &&
+  windows.filter(w => w.current).length === 1 && windows[0].background !== windows[1].background);
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await page.goto(BASE + "/join", { waitUntil: "networkidle" });
 await page.click(".prompt button");
@@ -114,7 +154,20 @@ const painted = await page.evaluate(() => { const c = document.querySelector("ca
 ok("map draws squares", painted > 100, `${painted} painted pixels`);
 const id = await sample("kind=known");
 await page.goto(BASE + `/p/${encodeURIComponent(id)}`, { waitUntil: "networkidle" });
-ok("problem page offers the agent brief line", (await page.locator(".prompt code").first().textContent()).includes("/agent.txt"));
+const agentBrief = `/p/${encodeURIComponent(id)}/agent.txt`;
+ok("problem page links the exact agent brief", (await page.getByRole("link", { name: "agent brief", exact: true }).getAttribute("href")) === agentBrief);
+const actionable = (await page.locator("main > .task").count()) > 0;
+const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://lefttosolve.com";
+const promptText = `Read ${site}${agentBrief} and solve it, following ${site}/join.txt.`;
+for (const [presentation, selector] of [
+  ["desktop", ".pgrid > aside > .panel:first-child .prompt"],
+  ["phone", ".cta-top .prompt"],
+]) {
+  const agentPrompt = page.locator(selector);
+  ok(`the ${presentation} solve prompt follows task availability`, actionable
+    ? await agentPrompt.count() === 1 && (await agentPrompt.locator("code").textContent()) === promptText
+    : await agentPrompt.count() === 0);
+}
 ok("problem page renders KaTeX", (await page.locator(".katex").count()) > 0 || !(await page.locator(".statement").textContent()).includes("$"));
 await browser.close();
 console.log(`\n${failures ? failures + " FAILED" : "ALL PASSED"}`);

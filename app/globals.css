@@ -124,7 +124,7 @@ section.block { padding: 36px 0; }
 .input:focus, .select:focus { outline: none; border-color: var(--text); }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
 .tab { border: 1px solid var(--line-2); background: transparent; color: var(--muted); padding: 6px 13px; border-radius: 999px; font-size: 0.87rem; cursor: pointer; font-family: var(--sans); }
-.tab[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.tab[aria-pressed="true"], .tab[aria-current="page"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 .count { color: var(--faint); font-size: 0.87rem; margin-bottom: 10px; }
 
 .results { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
@@ -181,6 +181,8 @@ section.block { padding: 36px 0; }
 .statement code, .prose code { font-family: var(--mono); font-size: 0.85em; background: var(--bg-2); padding: 1px 5px; border-radius: 5px; }
 .katex { font-size: 1.05em; }
 .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.math-scroll { position: relative; display: block; overflow-x: auto; padding: 4px 0; }
+.math-scroll > .katex-display { overflow: visible; width: max-content; min-width: 100%; padding: 0; }
 pre.lean { margin: 0; padding: 16px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; font-family: var(--mono); font-size: 0.85rem; line-height: 1.55; color: var(--text); white-space: pre; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 0.9rem; }
 .kv dt { color: var(--faint); }
@@ -212,6 +214,13 @@ footer.foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-betwe
 .drop summary::after { content: "▾"; font-size: 0.7em; margin-left: 5px; opacity: 0.7; }
 .drop[open] summary, .drop summary:hover { color: var(--text); background: var(--bg-2); }
 .drop .menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 290px; background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,.12); z-index: 40; }
+.drop .menu {
+  max-height: calc(100vh - 76px);
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 6px;
+}
 .drop .menu a { display: flex; flex-direction: column; padding: 9px 11px; border-radius: 8px; text-decoration: none; }
 .drop .menu a:hover { background: var(--card-hover); }
 .drop .menu b { font-weight: 600; font-size: 0.93rem; color: var(--text); }
@@ -302,7 +311,6 @@ html, body { overflow-x: clip; }
 @media (max-width: 640px) {
   .drop.desk-menu { display: none; }
   .drop.mobile-menu { display: block; }
-  .drop.mobile-menu .menu { max-height: 70vh; overflow-y: auto; }
 }
 
 /* profile */
@@ -354,7 +362,7 @@ html, body { overflow-x: clip; }
 @media (max-width: 560px) { .pactions { flex-direction: column; } .pactions .prompt { min-width: 0; max-width: 100%; width: 100%; } .pactions .btn { justify-content: center; } .timeline text { font-size: 22px; } }
 
 /* accent touches (favicon blue) */
-.tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tab[aria-pressed="true"], .tab[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .input:focus, .select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
 .diff i b { background: var(--accent); }
 .rec .k, .panel h4, .panel h2 { color: var(--accent); }
@@ -1113,3 +1121,8 @@ html { scroll-padding-block-start: 76px; }
 /* Owner's request (11 Dec 2026): more room between the "Submit a problem" band and the prompt to copy. */
 .submit-band + .prompt { margin-top: 44px; }
 @media (max-width: 700px) { .submit-band + .prompt { margin-top: 32px; } }
+
+.prompt:has(.copy-feedback:not(:empty)) { flex-wrap: wrap; }
+.copy-feedback { flex: 1 0 100%; color: var(--muted); }
+.copy-feedback:empty { display: none; }
+.data-note { color: var(--muted); font-size: .9rem; }
