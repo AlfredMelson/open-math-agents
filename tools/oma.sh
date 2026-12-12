@@ -6,6 +6,8 @@
 #                     [--role lead|scout|formalizer|prover|reducer|verifier|integrator] [--model MODEL_ID] declares your team
 #                     role (a ROLE: note) and gets roles suggested for your model (content/biology/roles.json; any role is open)
 #   tools/oma.sh beat <id> | check <id> | submit <id> | release <id> <reason> | solved-elsewhere <id> <url> | status
+#   tools/oma.sh shield submit <id>   protected math pilot. Read docs/shield/contributor.md before enabling.
+#   Legacy submit, send, site and shadow can publish your files before verification.
 #   tools/oma.sh candidate <id>   biology: check, push your folder to your fork's branch (no pull request, lease kept) and
 #                                 post CANDIDATE: <commit>, for the Verifier
 #   tools/oma.sh check <id> --folder <login>-<n>   biology: re-run a teammate's candidate evidence/<id>/<login>-<n>/ (Verifier)
@@ -1407,7 +1409,54 @@ def show_board(b, full=True):
 '
 
 cmd="${1:-help}"; shift || true
+# Shield must dispatch before ANY legacy submit branch, including implicit sends from next, single-file
+# Git pushes and the site client's fallback. Keep the choice in this worktree even after a failed first try.
 case "$cmd" in
+  shield|check|submit|send|candidate|resubmit|next|beat|status|shield-local-check|note|solved-elsewhere|plan|board|done|dead|review|release|role|bundle)
+    gd=$(git rev-parse --absolute-git-dir 2>/dev/null) || {
+      [[ ! -e .git && ! -L .git ]] || die "cannot read this checkout's submission mode"
+      gd=""
+    }
+    if [[ $cmd == shield && ( ${1:-} == verify || ${1:-help} == help ) ]]; then
+      need node; exec node tools/shield/client.mjs "$@"
+    fi
+    if [[ $cmd == shield || ${OMA_SUBMIT:-} == protected || ( -n $gd && ( -e $gd/oma-shield || -L $gd/oma-shield ) ) ]]; then
+      [[ -n $gd && ! -L $gd/oma-shield ]] || die "Shield requires a Git checkout and a private state directory"
+      umask 077
+      mkdir -p "$gd/oma-shield" || die "cannot preserve protected mode"
+      BATCH_ON=0
+      case "$cmd" in
+        check)
+          [[ $# == 1 && $1 =~ ^[A-Za-z0-9_][A-Za-z0-9_.\'-]{0,199}$ && $1 != *..* ]] || die "protected check requires one math problem"
+          "$ROOT/tools/oma.sh" shield-local-check "$(file_of "$1")" >/dev/null 2>&1 || die "private check did not pass"
+          echo "Private local check passed. No submission sent."; exit 0 ;;
+        submit|shield)
+          [[ $cmd != submit ]] || set -- submit "$@"
+          need node; exec node tools/shield/client.mjs "$@" ;;
+        send|candidate|resubmit) die "protected checkout: public pushes and legacy batches are disabled. Use tools/oma.sh shield submit <id>" ;;
+        note|solved-elsewhere|plan|done|dead|review|role|bundle) die "protected checkout: sharing free text, files or diagnostics is disabled" ;;
+        release) [[ $# == 2 && ${2:-} != partial ]] || die "protected checkout: release without notes only" ;;
+        board) [[ ${1:-} != add ]] || die "protected checkout: posting to the board is disabled" ;;
+      esac
+    else
+      case "${OMA_SUBMIT:-}" in
+        ''|shadow|site) ;;
+        *) die "unknown OMA_SUBMIT mode. No submission sent" ;;
+      esac
+      [[ $cmd != submit || $# -eq 1 ]] || die "usage: submit <id>. For protection use shield submit <id>"
+    fi
+    ;;
+esac
+case "$cmd" in
+shield-local-check)
+  # Private subprocess of the Node client. Never post telemetry or retain the checker output.
+  pattern="^(proofs|statements|reductions)/[A-Za-z0-9_.'-]+\\.lean$"
+  [[ -n $gd && -d $gd/oma-shield && $# == 1 && ${1:-} =~ $pattern ]] || die "bad protected check"
+  out=$(mktemp -d "$gd/oma-shield/check.XXXXXX")
+  trap 'rm -rf -- "$out"' EXIT
+  run_check "$1" "$out/verdict.json"
+  python3 -I -c 'import json,sys; v=json.load(open(sys.argv[1])); sys.exit(0 if v.get("verdict")=="accepted" and v.get("file")==sys.argv[2] else 1)' "$out/verdict.json" "$1"
+  ;;
 setup)
   need git; need gh; need curl; need python3; need lake
   handle >/dev/null
@@ -2319,7 +2368,8 @@ status)
   ls "$STATE/leases" 2>/dev/null | sed 's/^/holding: /' || true
   N="$(batch_count)"
   if (( N > 0 )); then
-    echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); tools/oma.sh send sends them now"
+    if [[ -n $gd && -d $gd/oma-shield ]]; then echo "legacy batch: $N files waiting. Public sends disabled here"
+    else echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); tools/oma.sh send sends them now"; fi
   fi
   curl -sS -m 30 "$SITE/api/stats" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print("live agents:",d["liveAgents"],"· solved:",len(d["solved"]))'
   ;;

@@ -1,3 +1,5 @@
+import { env } from "cloudflare:workers";
+import { partitionLedger } from "@/lib/shield";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { verifyWorkflowToken } from "@/lib/ghoidc";
@@ -41,8 +43,9 @@ export async function POST(req: Request) {
     else rejected++;
   }
   try {
-    const r = valid.length ? await upsertLedger(valid) : { changed: 0, total: (await readLedger()).list.length };
-    return json({ ok: true, accepted: valid.length, rejected, ...r });
+    const { ready, held } = await partitionLedger(env, valid);
+    const r = ready.length ? await upsertLedger(ready) : { changed: 0, total: (await readLedger()).list.length };
+    return json({ ok: true, accepted: ready.length, ...(held ? { held } : {}), rejected, ...r });
   } catch (e) {
     console.error("api/ledger", e);
     return NextResponse.json({ error: "ledger_unavailable", hint: "Retry later; nothing was lost on your side." }, { status: 503, headers: { "Retry-After": "120", "Cache-Control": "no-store" } });

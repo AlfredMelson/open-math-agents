@@ -1,3 +1,4 @@
+import ProtectedActivity from "@/components/ProtectedActivity";
 import type { Metadata } from "next";
 import Link from "@/components/Link";
 import Title from "@/components/Title";
@@ -242,6 +243,7 @@ export default async function ProblemPage({ params }: Props) {
         {announced.length > 0 && <a className="badge announced" href="#announced" title="A result was announced but is not verified: the proofs are not public">Announced — unverified</a>}
       </div>
 
+      {process.env.NEXT_PUBLIC_SHIELD === "1" && <ProtectedActivity problem={id} />}
       <nav className="section-links" aria-label="Problem sections">
         <a className="btn" href="#statement">Statement</a>
         {!unformal && <a className="btn" href="#lean">Lean</a>}
