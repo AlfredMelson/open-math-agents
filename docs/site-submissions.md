@@ -16,24 +16,28 @@ can publish on failure. Both `OMA_SUBMIT=public` and `OMA_SUBMIT=shadow` deliber
 The problem path, handle, submission ID, receipt number, filing time, chain links and status are public. Use the
 problem identifier for the filename. Keep the work out of filenames and public messages. The site keeps the signed
 manifest, source and checker details in restricted storage. Only files that pass the existing checks and land on
-main become public. Public mirrors must tolerate missing receipt lines until each file lands.
+main become public.
+
+`GET /api/receipts` retains `head`, `after`, `limit`, sequence order and entry hashes. A row has a canonical
+`line` only after that file lands. Update mirrors that require a line on every row **before** deploying.
+Advance by `seq`, retain `entryHash` and revisit pending rows by sequence. Only a restricted backup can
+verify the complete chain while any lines are withheld.
 
 ### Maintainer rollout
 
-1. Before deploying, close intake as below and drain outstanding claims. Update the Worker, client and batch job
-   together. Claim restrictions apply to the **whole** queue even with new private intake off. Ensure a GitHub-hosted
-   `batch-pr.yml` job on main can run the standard local sandbox with `SITE_LANE_SPLIT=0`, `SITE_REMOTE_WAVES=0`,
-   `SITE_NO_LOCAL_LEAN=0` and tracing off. Other lanes cannot fetch files. Keep work directories out of
-   [workflow artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
-   and caches. The Worker checks the [runner identity](https://docs.github.com/en/actions/reference/security/oidc)
-   and trusts the reviewed workflow on main to enforce local checking.
-2. Restrict D1, backups and runner access to authorized operators. Disable body capture and debug logging, clear
-   old cached responses and review prior artifacts. Test a synthetic rejection and landing in isolation and inspect
-   public pages, API responses, logs, artifacts and Git before enabling contributors.
-3. `SUBMIT_PRIVATE` defaults to `0` in `cloudflare.config.ts`. After approval set it to `1` on a live deployment,
-   reopen and check that `GET /api/submit` reports `private` and `receipts.open`. Private POSTs pair `X-OMA-Private: 1`
-   with `privateFiles` so older deployments reject them. To pause, close intake and set the flag back to `0`.
-   Keep the claim and public response protections in place while any unpublished data remains.
+1. Before merging, ensure a regular GitHub-hosted shard can run the standard local sandbox. Keep
+   `SITE_NO_LOCAL_LEAN=0`, tracing off, a current PR list, an active shard in `SHARD_SITE_SHARDS`, and positive
+   `SITE_CLAIMS_PER_PASS` and `SHARD_SITE_BATCH_MAX`. Ordinary shards handle small queues too. Set
+   `SITE_LANE_SPLIT=0` for the dedicated lanes. Hosted claims disable remote waves even when configured.
+2. Close intake with `submit:closed:v1` and let existing claims finish or expire. This pauses claims too.
+   Deploy the Worker, batch job and client together. Limit D1, backups and runners to authorized personnel.
+   Disable body capture, purge legacy caches, and keep scratch files out of logs, artifacts and shared caches.
+3. Keep `SUBMIT_PRIVATE=0` initially. Test a synthetic rejection and landing in isolation. Reopen the existing
+   queue and verify a regular shard actually processes receipts before enabling private clients. The claim guard
+   applies to the whole queue. If it stalls, restore local checking and keep private intake off.
+4. Only after approval, set `SUBMIT_PRIVATE=1` in `cloudflare.config.ts` and verify `GET /api/submit` reports
+   `private` and `receipts.open`. To stop new private filings, set it back to `0`. Keep claim and read protections
+   in place. Reserve the global close switch for pauses that must also stop the queue.
 
 ## Keys, body and paths at the door
 
@@ -262,9 +266,8 @@ reconstruct unpublished receipts. Verify each restored blob against its receipt'
    times: requests land on different isolates): `receipts.open` is false and `closed` true; a submission (shadow or
    live) answers `503 receipts_closed`. Wait until the batch job holds no claim (its current run ends, or its lease
    lapses: an hour at most), so nothing lands while the log is rewritten.
-2. **Record the checkpoint**: the last receipt issued, now frozen. If the database can still be read, its head
-   (`receipts.head` on `GET /api/submit`, or the last line of `GET /api/receipts`); in any case the highest of that, of a
-   mirror of `/api/receipts` and of the `Receipt:` lines on main, and its entry hash (the SHA-256 of its receipt line).
+2. **Record the checkpoint.** Read `receipts.head` from `GET /api/submit`. Compare its sequence and entry hash
+   with the highest mirrored receipt and main's `Receipt:` records. Resolve gaps or mismatches before restoring.
    If it can still be read, export the database as it is now (`wrangler d1 export`): it holds the contents received
    since the last backup, and the queue states, claims and credit as they were.
 3. **Install and verify the checkpoint, before restoring.** Put `submit:checkpoint:v1` =
@@ -299,14 +302,11 @@ reconstruct unpublished receipts. Verify each restored blob against its receipt'
         rejected receipt (delete the one the restore brought back).
       A `Receipt:` line on main that names a number under another entry hash (or another path, bytes or author) than
       the rebuilt log is not this receipt: stop and find out how before reopening (the batch job stops on it too).
-   If records or bytes are missing, keep issuance closed and recover the original filing from restricted copies.
-6. **Verify, then reopen.** `GET /api/submit` shows `state: holds` AND `checkpoint.seq` equal to `head.seq` (the log
-   holds the checkpoint receipt again, number and hash, and nothing was added past it). Spot-check a few rebuilt
-   receipts' `/api/submissions/<id>` against the mirror. Then delete `submit:closed:v1` (or put `{"closed":false}`);
-   keep `submit:checkpoint:v1`.
-
-If the chain cannot be rebuilt to the checkpoint, keep issuance closed. Preserve the checkpoint and high-water
-mark. Never reassign a receipt number.
+6. **Verify, then reopen.** Check the restricted backup against the restored records, including original
+   attribution, timestamps, file bytes and the full chain. Verify `checkpoint.state` is `holds` and
+   `checkpoint.seq` equals `head.seq` on `GET /api/submit`. If anything is missing or inconsistent, keep
+   issuance closed. Otherwise remove only `submit:closed:v1`. Preserve the checkpoint and high-water mark.
+   Never reassign a receipt number.
 
 ## Landings recognised on main
 
@@ -368,9 +368,8 @@ after two more.
 
 ## The site's own lane (claims back to back while the queue is long)
 
-The batch loop claims from the site once per pass in each of its six shards (`tools/batch_pr.sh` `site_pass`), after
-that pass's batches; a pass can take the whole run, so the queue got about two claims an hour (4 Dec: ~12,000 receipts
-queued, ~480 received and ~56 landed an hour). batch-pr.yml therefore also runs two site lanes, `site-0` and `site-1`
+The batch loop claims through the shards selected by `SHARD_SITE_SHARDS` (default `0,1`).
+For larger queues, batch-pr.yml also runs two site lanes, `site-0` and `site-1`
 (`tools/site_lane.sh`): each claims again as soon as a claim ends, for 200 minutes, while the public count
 `counts.queued` is at least `SITE_LANE_MIN_QUEUED` (500); under it, the lane looks again every
 `SITE_LANE_IDLE_SECONDS` (300) and stops after `SITE_LANE_IDLE_EXIT_MINUTES` (30). Every claim is `tools/site_batch.sh`

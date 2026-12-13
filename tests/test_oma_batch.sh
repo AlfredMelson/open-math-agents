@@ -422,6 +422,8 @@ OUT="$(TEST_OWNER=another OMA_SSH_KEY="$T/sshkey" tools/oma.sh send 2>&1)"; RC=$
 check "a retry cannot transfer work to another account" '[ $RC -ne 0 ] && [[ "$OUT" == *"original attribution"* ]] && [ "$(site_calls)" = 0 ]'
 OUT="$(OMA_BATCH=0 OMA_SUBMIT=public tools/oma.sh submit s-i 2>&1)"; RC=$?
 check "single-file mode cannot bypass a private batch" '[ $RC -ne 0 ] && [[ "$OUT" == *"site-only batch pending"* ]] && [ ! -s "$GH_LOG" ]'
+OUT="$(OMA_SUBMIT=public tools/oma.sh check s-canary 2>&1)"; RC=$?
+check "a public check cannot print diagnostics during a private batch" '[ $RC -ne 0 ] && [[ "$OUT" == *"site-only batch pending"* && "$OUT" != *SOURCE_CANARY* ]]'
 for mode in public shadow typo; do
   OUT="$(OMA_SUBMIT=$mode OMA_SSH_KEY="$T/sshkey" tools/oma.sh send 2>&1)"; RC=$?
   check "site-only intent prevents a $mode retry" '[ $RC -ne 0 ] && ! test -s "$GH_LOG" && grep -q proofs/s-i.lean .oma/batch/sending.tsv'
@@ -580,11 +582,11 @@ check "OMA_SUBMIT=site: an already_on_main hint is never confirmed by the not_sh
 site_files m n; : > "$MOCK_LOG"; : > "$GH_LOG"; echo live-queued > "$T/submit_mode"
 OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=104 tools/oma.sh send 2>&1)"; RC=$?
 check "OMA_SUBMIT=site: a copy of another author's queued receipt is kept and sent again later, not lost" \
-  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"proofs/s-m.lean is identical to receipt 7 of another author, still queued"*"1 files wait"* ]] && awk -F"\t" "\$2 == \"proofs/s-m.lean\" && \$5 == \"none\"" .oma/batch/queue.tsv | grep -q . && ! grep -q s-n .oma/batch/queue.tsv && grep -q "proofs/s-m.lean" .oma/batch/site-wait.tsv && [ ! -e .oma/batch/sending.tsv ] && grep -q "/api/desk/release" "$MOCK_LOG"'
+  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"proofs/s-m.lean is identical to receipt 7 of another author, still queued"*"1 files wait"* ]] && awk -F"\t" "\$2 == \"proofs/s-m.lean\" && \$5 == \"none\"" .oma/batch/queue.tsv | grep -q . && ! grep -q s-n .oma/batch/queue.tsv && [ -d .git/oma-site-only ] && [ ! -e .oma/batch/sending.tsv ] && grep -q "/api/desk/release" "$MOCK_LOG"'
 : > "$GH_LOG"; echo live-all > "$T/submit_mode"
 OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=105 tools/oma.sh send 2>&1)"; RC=$?
 check "OMA_SUBMIT=site: the kept copy, sent again after that receipt was rejected, is receipted" \
-  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"the site receipted 1 files"*"Batch: 1 files sent to the site"* ]] && ! grep -q s-m .oma/batch/queue.tsv 2>/dev/null && [ ! -e .oma/batch/site-wait.tsv ]'
+  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"the site receipted 1 files"*"Batch: 1 files sent to the site"* ]] && ! grep -q s-m .oma/batch/queue.tsv 2>/dev/null && [ ! -e .git/oma-site-only ]'
 site_files o; : > "$GH_LOG"; echo live-queued > "$T/submit_mode"
 OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" tools/oma.sh send > /dev/null 2>&1
 OUT="$(OMA_SUBMIT=site OMA_SITE_WAIT_DAYS=0 OMA_SSH_KEY="$T/sshkey" PR_NUMBER=106 tools/oma.sh send 2>&1)"; RC=$?

@@ -327,8 +327,8 @@ export function kvSeqMark(
         const stored = await fetchMark();
         if (stored < want) await kv()?.put(SEQ_MARK_KEY, JSON.stringify({ seq: want, at: new Date(clock()).toISOString() }));
         mem = { at: clock(), mark: Math.max(stored, want, mem?.mark ?? 0) };
-      } catch (e) {
-        log(`receipt mark: KV ${SEQ_MARK_KEY} not written (${want}): ${String((e as Error)?.message ?? e).slice(0, 200)}; written at the next submission`);
+      } catch {
+        log(`receipt mark: KV ${SEQ_MARK_KEY} not written (${want}), retrying on the next submission`);
       }
     },
   };

@@ -212,4 +212,4 @@ async function teamHelps(id: string, src: string, body: string, before: string |
     return [];
   }
 }
-export const POST = guarded(post);
+export const POST = guarded(post, { sensitive: true });

@@ -2579,7 +2579,8 @@ test("the door: a high-water mark of receipt numbers outside D1 (KV) detects a r
   await blind.seen(200);
   assert.deepEqual([puts2, JSON.parse(st2.get(SEQ_MARK_KEY)).seq], [0, 300]);
   assert.equal(logged.length, 1);
-  assert.match(logged[0], /submit:seqmark:v1 not written \(200\): kv down/);
+  assert.match(logged[0], /submit:seqmark:v1 not written \(200\)/);
+  assert.doesNotMatch(logged[0], /kv down/);
   getFails = false;
   await blind.seen(350);
   assert.deepEqual([puts2, JSON.parse(st2.get(SEQ_MARK_KEY)).seq], [1, 350]);
@@ -3218,11 +3219,12 @@ test("the purge fails open: main_files unreadable, or a store without it, leaves
   const r = await purgeCandidatesAction(s, {}, new Date(), rule, async () => true);
   assert.equal(r.status, 200);
   assert.deepEqual([r.body.candidates, r.body.skipped], [[], "failed"]);
-  assert.match(r.body.error, /main_files/);
+  assert.equal(r.body.error, undefined, "database diagnostics stay out of the workflow response");
   assert.equal(db.prepare("SELECT state FROM sub_queue WHERE seq = ?").get(q).state, "queued");
   db.exec("DROP TABLE sub_lapses");   // (a confirmation that fails: its transaction writes nothing)
   const c = await purgeConfirmAction(s, conf, new Date(), rule, async () => true);
   assert.deepEqual([c.status, c.body.rejected, c.body.skipped], [200, [], "failed"]);
+  assert.equal(c.body.error, undefined);
   assert.equal(db.prepare("SELECT state FROM sub_queue WHERE seq = ?").get(q).state, "queued");
   assert.equal((await purgeCandidatesAction({}, {}, new Date(), rule, async () => true)).body.skipped, "unsupported");
   assert.equal((await purgeConfirmAction({}, conf, new Date(), rule, async () => true)).body.skipped, "unsupported");

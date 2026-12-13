@@ -1642,6 +1642,7 @@ claim <<'EOF'
 EOF
 cat > "$fx/repo/tools/batch_check.sh" <<'EOF'
 #!/usr/bin/env bash
+[[ ${SITE_REMOTE_WAVES:-0} == 0 && -z ${LEANFAST_URL:-}${LEANFAST_KEY_ID:-}${LEANFAST_SECRET:-} ]] || exit 1
 f=$(git -C "$WS" diff --name-only "$4^" "$4")
 if [[ $f == proofs/old.lean ]]; then
   c=$(git -C "$WS" show "$4:$f")
@@ -1656,12 +1657,13 @@ hosted() (
   export WS="$fx/ws" BC="$fx/bc" SITE_MAIN_SYNC=0
   env "$@" bash "$fx/repo/tools/site_batch.sh" > "$fx/out" 2> "$fx/err"
 )
-for bad in SITE_SPLIT=claim SITE_REMOTE_WAVES=1 OMA_NO_LOCAL_CHECKS=1 SITE_NO_LOCAL_LEAN=1 \
+for bad in SITE_SPLIT=claim OMA_NO_LOCAL_CHECKS=1 SITE_NO_LOCAL_LEAN=1 \
            RUNNER_ENVIRONMENT=self-hosted RUNNER_DEBUG=1 GIT_TRACE=1 CHECK="$fx/check.sh"; do
   hosted "$bad" && fail "an ineligible checker ran ($bad)"
   [[ -f $MOCK_SITE/claim.json ]] || fail "an ineligible checker claimed ($bad)"
 done
-hosted || fail "private claim failed"
+hosted SITE_REMOTE_WAVES=1 LEANFAST_URL=http://127.0.0.1:1 LEANFAST_KEY_ID=test LEANFAST_SECRET=test ||
+  fail "hosted shard did not check locally with remote waves configured"
 jq -se '[.[] | select(.action == "claim") | .private] == [true]' "$MOCK_SITE/requests.log" > /dev/null ||
   fail "the private claim capability was absent or used by an ineligible runner"
 ! grep -q 'private-rejected-canary' "$fx/out" "$fx/err" || fail "private checker diagnostic in public job log"

@@ -16,13 +16,12 @@
 #   tools/oma.sh bio-status       biology: one JSON line per pull request of yours: merged, queued, left for a maintainer
 #                                 (with the reason), superseded, or which check failed. OMA_BUILDS_ON="#12, alice-1" on
 #                                 submit credits the work yours builds on.
-#   release reasons: submitted (your pull request is open and waiting), out_of_time, statement_seems_false, missing_lemma,
+#   release reasons: submitted (filed), out_of_time, statement_seems_false, missing_lemma,
 #                    does_not_elaborate, too_hard, other (reduced: after tools/oma.sh reduce)
 #   tools/oma.sh send             send your checked math batch to the live site (also at 20 files or 60 minutes).
 #   OMA_SUBMIT=site              default for math. Unconfirmed files stay local. Use the same command to retry.
 #   OMA_SUBMIT=public            intentional public Git submission. A branch exposes work before verification.
-#   tools/oma.sh resubmit [--label L] [--days N] [--no-check]   your closed, unmerged pull requests' files, checked
-#                                 again and sent back as ONE batch (after a reset closed them)
+#   OMA_SUBMIT=public tools/oma.sh resubmit [--label L] [--days N] [--no-check]   retry closed public PRs as a batch
 #   OMA_SUBMIT=shadow            intentional PUBLIC Git submission plus a signed copy to the site
 #   tools/oma.sh note <id> <file|->   talk to your teammates and the next agents: start with PLAN:, TAKING:, DONE: or DEAD END:
 #   (beat prints your role, your teammates and their new notes: run it every 7 minutes and read what it prints)
@@ -162,7 +161,7 @@ statement_batched() {
 }
 submission_hash() {
   # A clean filter could transform the checked bytes or send them elsewhere.
-  if [[ ${OMA_SUBMIT:-site} == site ]]; then git hash-object ${2:+"$2"} --no-filters -- "$1"
+  if [[ ${OMA_SUBMIT:-} != public && ${OMA_SUBMIT:-} != shadow ]]; then git hash-object ${2:+"$2"} --no-filters -- "$1"
   else git hash-object ${2:+"$2"} --path="$1" -- "$1"; fi
 }
 # The lease as written in public (pull request bodies): its first 8 characters, "none" without one. A whole lease is a
@@ -663,7 +662,7 @@ site_send() (
   if [ ! -r "$key" ] || ! command -v ssh-keygen > /dev/null 2>&1; then
     echo "oma: OMA_SUBMIT: no SSH key (set OMA_SSH_KEY to a key on your GitHub account)"; exit 1
   fi
-  rm -f "$BATCH_DIR/site.last" "$BATCH_DIR/site.later" "$BATCH_DIR/site.hints"
+  rm -f "$BATCH_DIR/site.last" "$BATCH_DIR/site.hints"
   d=$(mktemp -d "$STATE/site.XXXXXX") || exit 1
   trap 'rm -rf "$d"' EXIT
   headers=()
@@ -719,8 +718,8 @@ json.dump({"manifest": open(d + "/manifest", encoding="utf-8", newline="").read(
   python3 -I -c 'import hashlib, json, re, sys, time
 o = json.load(open(sys.argv[1]))
 if o.get("ok") is not True: sys.exit(1)
-if sys.argv[7] == "site":
-    lines = open(sys.argv[8], encoding="utf-8").read().splitlines()
+if sys.argv[6] == "site":
+    lines = open(sys.argv[7], encoding="utf-8").read().splitlines()
     identity = lines[1][7:] + " " + lines[5][6:]
     if (o.get("private") is not True or o.get("mode") != "live" or
         o.get("submission") != hashlib.sha256(identity.encode()).hexdigest()[:24]): sys.exit(1)
@@ -737,30 +736,24 @@ with open(sys.argv[2], "a", encoding="utf-8") as f:
     for r in o.get("rejected", []): f.write("%d\t%s\t%s\t%s%s\n" % (time.time(), o["submission"], r["path"], r["reason"], " (receipt %s)" % r["receipt"] if r.get("receipt") else ""))
 print("oma: the site receipted %d files (submission %s, %s mode)%s" % (len(o.get("receipts", [])), o["submission"], o.get("mode"),
       "; %d left out: %s" % (len(o["rejected"]), ", ".join("%s %s" % (r["path"], r["reason"]) for r in o["rejected"])) if o.get("rejected") else ""))
-# taken for good (live): a file with a receipt; one identical to an earlier receipt of it by someone else at that path
-# that LANDED ("identical_to_an_earlier_receipt": theirs came first and is on main); or "already_received", your own
-# earlier receipt of it, still queued or landed. One identical to a receipt by someone else that is only QUEUED
-# ("identical_to_a_queued_receipt") is not taken yet: that receipt may still be rejected, which frees the file, so it
-# waits here and is sent again later (site.later: path and receipt). The site counts only live receipts that are queued
-# or landed: a shadow-mode receipt, or a rejected one, takes nothing (sent again, a file the site rejected gets a new
-# receipt). Anything else (no answer for it) waits locally. The mainHints of the answer (advisory: receipted files
-# that the copy of main at the site says cannot land) change none of this: those files are receipted like any other; their hints
-# (site.hints: path, reason, mainCommit) are printed by batch_send only once upstream main confirms them (site_hints).
-sent = [l.split("\t")[0] for l in open(sys.argv[4], encoding="utf-8") if l.strip()]
-rej = o.get("rejected", [])
-done = {r["path"] for r in o.get("receipts", [])} | {r["path"] for r in rej if r.get("reason") in ("identical_to_an_earlier_receipt", "already_received")}
-later = {r["path"]: r.get("receipt", "") for r in rej if r.get("reason") == "identical_to_a_queued_receipt" and r["path"] not in done}
-# A retry after a lost response may have no new receipts. Keep the original links.
+# Keep original links on retry. A bare receipt number means another author
+# has the same bytes queued. That file and any missing paths must wait.
 with open(sys.argv[3], "w", encoding="utf-8") as f:
     for r in o["receipts"]: f.write("%s\t/api/submissions/%s\n" % (r["path"], o["submission"]))
-    for r in rej:
-        if r["path"] in done: f.write("%s\t/r/%s\n" % (r["path"], r["receipt"]))
-open(sys.argv[5], "w", encoding="utf-8").write("".join("%s\t%s\n" % (p, later[p]) for p in sent if p in later))
-got = {r["path"] for r in o.get("receipts", [])}
+    for r in o["rejected"]:
+        prefix = "" if r["reason"] == "identical_to_a_queued_receipt" else "/r/"
+        f.write("%s\t%s%s\n" % (r["path"], prefix, r["receipt"]))
+# Only independently confirmed hints are printed, after recording live receipts.
+sent = [l.split("\t")[0] for l in open(sys.argv[4], encoding="utf-8") if l.strip()]
+got = {r["path"] for r in o["receipts"]}
 hints = {h["path"]: h for h in (o.get("mainHints") if isinstance(o.get("mainHints"), list) else []) if isinstance(h, dict)
          and h.get("path") in got and h.get("reason") in ("already_on_main", "not_shorter")}
-open(sys.argv[6], "w", encoding="utf-8").write("".join("%s\t%s\t%s\n" % (p, hints[p]["reason"], hints[p].get("mainCommit") if isinstance(hints[p].get("mainCommit"), str) else "") for p in sent if p in hints))
-sys.exit(0 if o.get("mode") == "live" else 10)' "$d/out.json" "$BATCH_DIR/site.tsv" "$BATCH_DIR/site.last" "$d/list" "$BATCH_DIR/site.later" "$BATCH_DIR/site.hints" "$OMA_SUBMIT" "$d/manifest" 2>/dev/null
+with open(sys.argv[5], "w", encoding="utf-8") as f:
+    for p in sent:
+        if p in hints:
+            mc = str(hints[p].get("mainCommit"))
+            f.write("%s\t%s\t%s\n" % (p, hints[p]["reason"], mc if re.fullmatch("[0-9a-f]{40}", mc) else ""))' \
+    "$d/out.json" "$BATCH_DIR/site.tsv" "$BATCH_DIR/site.last" "$d/list" "$BATCH_DIR/site.hints" "$OMA_SUBMIT" "$d/manifest" 2>/dev/null
 )
 # The site's hints (site.hints: path, reason, mainCommit) on files of a batch ($1) it receipted, against upstream main as
 # fetched AFTER the site answered ($2: batch_send's refs/oma/confirm-main, its tree read locally: a shallow clone has
@@ -935,7 +928,7 @@ open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r
   [ -s "$BATCH_DIR/queue.tsv" ] || rm -f "$BATCH_DIR/queue.tsv"
   n=$(grep -c . "$sending" || true)
   if (( n == 0 )); then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; site_finished; echo "oma: nothing left to send in your batch"; exit 0; fi
-  if [[ ${OMA_SUBMIT:-} == site || ${OMA_SUBMIT:-} == shadow ]]; then
+  if [[ $OMA_SUBMIT == site || $OMA_SUBMIT == shadow ]]; then
     rc=0; site_send "$sending" || rc=$?
     [[ $OMA_SUBMIT != site || $rc == 0 ]] || die "site-only batch unconfirmed. Keep your files local and retry tools/oma.sh send. No pull request."
     # the site's hints (advisory: the files are receipted, nothing changes for them), printed only once confirmed
@@ -943,24 +936,21 @@ open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r
     # files are recorded as sent and their leases released (below): a hint step that hangs or is stopped never sends
     # them again. (A shadow site's receipts take nothing: those files go by pull request anyway.)
     hints=""; hl="$BATCH_DIR/site.hintlist"
-    if [[ $rc == 0 || $rc == 10 ]] && [ -s "$BATCH_DIR/site.hints" ] && cp "$sending" "$hl" 2>/dev/null; then hints=1
+    if [[ $rc == 0 ]] && [ -s "$BATCH_DIR/site.hints" ] && cp "$sending" "$hl" 2>/dev/null; then hints=1
     else rm -f "$BATCH_DIR/site.hints"; fi
-    if [[ -n $hints ]] && ! [[ $rc == 0 && ${OMA_SUBMIT} == site ]]; then hint_step "$hl"; hints=""; fi
-    if [[ $rc == 0 && ${OMA_SUBMIT} == site ]]; then   # the site lands what it took itself: no pull request for those
+    if [[ -n $hints && $OMA_SUBMIT == shadow ]]; then hint_step "$hl"; fi
+    if [[ $OMA_SUBMIT == site ]]; then   # the site lands what it took itself: no pull request for those
       url=""
       : > "$sending.rest" && : > "$sending.taken" && : > "$sending.wait" || die "could not write your batch"
       now=$(date +%s)
       while IFS=$'\t' read -r at file blob problem lease; do
-        theirs=$(awk -F'\t' -v f="$file" '$1 == f { print $2; exit }' "$BATCH_DIR/site.later" 2>/dev/null) || true
-        first=$(awk -F'\t' -v f="$file" -v b="$blob" '$2 == f && $3 == b { print $1; exit }' "$BATCH_DIR/site-wait.tsv" 2>/dev/null) || true
         link=$(awk -F'\t' -v f="$file" '$1 == f { print $2; exit }' "$BATCH_DIR/site.last") || die "cannot read site receipts"
-        if [[ -z $link && -z $theirs ]]; then
+        if [[ -z $link ]]; then
           printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$file" "$blob" "$problem" "$lease" >> "$sending.rest" || die "could not write your batch"
-        elif [[ -n $theirs ]]; then
+        elif [[ $link =~ ^[0-9]+$ ]]; then
           # identical to another author's receipt that is only queued: if it is rejected, the file is yours to send; kept
           # here and sent again later (its problem's lease released: the file is out, as theirs)
-          [[ $first =~ ^[0-9]+$ ]] || { first=$now; printf '%s\t%s\t%s\t%s\n' "$now" "$file" "$blob" "$theirs" >> "$BATCH_DIR/site-wait.tsv"; }
-          echo "oma: $file is identical to receipt $theirs of another author, still queued at the site: kept, sent again later (yours if that one is rejected)"
+          echo "oma: $file is identical to receipt $link of another author, still queued at the site: kept, sent again later (yours if that one is rejected)"
           printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$file" "$blob" "$problem" "$lease" >> "$sending.wait" || die "could not write your batch"
         else
           if [[ $link == /r/* ]]; then echo "oma: $file has an earlier receipt at $SITE$link"
@@ -977,13 +967,6 @@ open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r
           awk -F'\t' -v now="$now" 'FILENAME == ARGV[1] { q[$2] = 1; next } !($2 in q) { print now "\t" $2 "\t" $3 "\t" $4 "\tnone" }' \
             <(cat "$BATCH_DIR/queue.tsv" 2>/dev/null) "$sending.wait"; } > "$BATCH_DIR/queue.tmp" &&
           mv -f "$BATCH_DIR/queue.tmp" "$BATCH_DIR/queue.tsv" || die "could not write your batch"
-      fi
-      # site-wait.tsv (<since> <file> <blob> <their receipt>): a wait ends once the site takes the file
-      if [ -s "$BATCH_DIR/site-wait.tsv" ]; then
-        awk -F'\t' 'FILENAME == ARGV[1] { done[$2] = 1; next } FILENAME == ARGV[2] { w[$2] = $3; next }
-          !($2 in done) && (!($2 in w) || w[$2] == $3)' <(cat "$sending.taken" "$sending") "$sending.wait" "$BATCH_DIR/site-wait.tsv" \
-          > "$BATCH_DIR/site-wait.tmp" && mv -f "$BATCH_DIR/site-wait.tmp" "$BATCH_DIR/site-wait.tsv"
-        [ -s "$BATCH_DIR/site-wait.tsv" ] || rm -f "$BATCH_DIR/site-wait.tsv"
       fi
       release_sent "$sending.taken"; release_sent "$sending.wait"
       taken=$(grep -c . "$sending.taken" || true); waiting=$(grep -c . "$sending.wait" || true)
@@ -1689,6 +1672,7 @@ json.dump({k:d[k] for k in ("file","verdict","prerequisite") if k in d},sys.stdo
     echo "ACCEPTED: private local check passed"
     exit 0
   fi
+  math_mode  # a public check can print source, so respect any pending private batch
   run_check "$(file_of "$1")" "$STATE/verdict.json" || true
   read -r CATEGORY < <(python3 -I -c '
 import json,sys

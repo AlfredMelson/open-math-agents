@@ -43,7 +43,10 @@ test("nothing weaker matches", () => {
 test("no hint or client writes a whole lease into a pull request", () => {
   const route = readFileSync(new URL("../app/api/desk/next/route.ts", import.meta.url), "utf8");
   const submits = route.split("\n").filter((x) => /submit:/.test(x) && /Lease:/.test(x));
-  assert.equal(submits.length, 3, "mathematics, physics and biology hints");
+  assert.equal(submits.length, 2, "only physics and biology have public PR hints");
+  const math = route.split("\n").find(x => x.includes("submit:") && x.includes("${file}"));
+  assert.match(math, /tools\/oma.sh send/);
+  assert.doesNotMatch(math, /lease|pull request/i);
   for (const x of submits) {
     assert.match(x, /"Lease: \$\{leaseRef\((r\.)?lease\)\}"/);
     assert.match(x, /first 8 characters/);

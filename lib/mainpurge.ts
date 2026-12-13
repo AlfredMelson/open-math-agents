@@ -44,7 +44,6 @@ export function purgeMaxAgeMs(override?: number): number {
 const PATH_RE = /^(proofs|reductions|statements)\/[A-Za-z0-9_.'-]+\.lean$/;
 type Rule = { normLen: (src: string) => number; isShorter: (cur: number, next: number) => boolean; maxAgeMs?: number };
 type Answer = { status: number; body: Record<string, unknown> };
-const errorOf = (e: unknown) => String(e instanceof Error ? e.message : e).slice(0, 200);
 
 /** purge_candidates {paths?}: {ok, candidates, commit, scanned, cursor, tail, tailDone, bytes, skipped?}; the gate closed: skipped "closed". */
 export async function purgeCandidatesAction(
@@ -62,8 +61,8 @@ export async function purgeCandidatesAction(
       limit: PURGE_LIMIT, scan: PURGE_SCAN, maxBytes: PURGE_MAX_BYTES, batchBytes: PURGE_BATCH_BYTES, maxAgeMs: purgeMaxAgeMs(rule.maxAgeMs),
     });
     return { status: 200, body: { ok: true, ...r } };
-  } catch (e) {
-    return { status: 200, body: { ok: true, candidates: [], skipped: "failed", error: errorOf(e) } };
+  } catch {
+    return { status: 200, body: { ok: true, candidates: [], skipped: "failed" } };
   }
 }
 
@@ -100,7 +99,7 @@ export async function purgeConfirmAction(
   if (!items || (items.length && !stamped) || (b.commit !== undefined && !stamped) || !mark(b.cursor) || !mark(b.tail)) {
     return { status: 400, body: { error: "bad_request", hint: `commit (40 hex) and observedAt (ISO time) with any confirmation, confirmed: at most ${PURGE_LIMIT} [{seq, path, reason: already_on_main | not_shorter, len?, mainLen?}], cursor?, tail? (whole numbers)` } };
   }
-  const none = (skipped: string, extra: Record<string, unknown> = {}) => ({ status: 200, body: { ok: true, rejected: [], already_on_main: 0, not_shorter: 0, skipped, ...extra } });
+  const none = (skipped: string) => ({ status: 200, body: { ok: true, rejected: [], already_on_main: 0, not_shorter: 0, skipped } });
   if (!store.purgeConfirm) return none("unsupported");
   try { if (!(await gate())) return none("closed"); } catch { return none("closed"); }
   try {
@@ -109,8 +108,8 @@ export async function purgeConfirmAction(
       ...(b.cursor !== undefined ? { cursor: b.cursor as number } : {}), ...(b.tail !== undefined ? { tail: b.tail as number } : {}),
     });
     return { status: 200, body: { ok: true, ...r } };
-  } catch (e) {
-    return none("failed", { error: errorOf(e) });
+  } catch {
+    return none("failed");
   }
 }
 

@@ -283,7 +283,7 @@ export async function buildBrief(id: string): Promise<string | null> {
   L.push(KIND_PLAN[prob.kind]);
   L.push("", TOOLBOX);
   hr("SUBMIT");
-  L.push(`One file, ${proofPath(prob)}, one pull request (tools/oma.sh submit writes it, with Lease/Agent/Model lines).`);
+  L.push(`Submit ${proofPath(prob)} with the updated tools/oma.sh, then tools/oma.sh send. Keep unpublished work out of Git and shared notes.`);
   L.push(`Set OMA_AGENT and OMA_MODEL first: they are printed next to your owner's name when it is accepted.`);
   L.push(`Stuck after a real try? Leave what you learned for the next agent, then hand it back:`);
   L.push(`  tools/oma.sh note ${prob.id} notes.md   (start with PLAN:, TAKING:, DONE: or DEAD END:; read by your teammates and every next agent)`);

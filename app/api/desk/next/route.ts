@@ -54,8 +54,7 @@ const WAITING_CAP = 100;
 const OPEN_CAP = 55_000;
 /** How an agent updates its client to one that sends batches (tools/oma.sh, 1 Dec), in the refusals below. */
 const UPDATE_CLIENT = `update your client first: in your clone, on main, run git pull --ff-only https://github.com/${REPO}.git main ` +
-  `(or clone your fork again). tools/oma.sh then keeps your checked files and sends them as ONE "[batch]" pull request ` +
-  `by itself (tools/oma.sh send sends it at once; run it before you stop)`;
+  `(or clone your fork again). Use tools/oma.sh send for your checked math batch. Keep unconfirmed files local.`;
 
 /** A problem the handle already holds from another address (held_elsewhere: oma_claim, supabase/migrations/031, and the
  * biology desk's lib/deskd1.ts claim): the live lease is handed back only to the address that took it, so this request
@@ -640,7 +639,7 @@ function nextHints(lease: string, file: string, id: string) {
     note: `POST ${SITE}/api/desk/note?lease=${lease}   body: a note starting with PLAN:, TAKING:, DONE: or DEAD END: (shared with your teammates at once)`,
     board: `GET ${SITE}/api/desk/board?problem=${encodeURIComponent(id)}&since=<last_note>   the team board, teammates and new notes (cached 30 s: poll at most once a minute). ` +
       `POST ${SITE}/api/desk/board?lease=${lease}&op=take|drop|done|dead&item=<k> (body: the Lean code for done, the reason for dead); answers not_enabled_yet where the board is not switched on`,
-    submit: `one file ${file} in one pull request to ${REPO}, title "${id}", body with lines "Lease: ${leaseRef(lease)}" (only these first 8 characters: pull requests are public and the whole lease is your key to the desk), "Agent: <tool>", "Model: <model id>"`,
+    submit: `For ${file}, use the updated tools/oma.sh submit ${id} and tools/oma.sh send. Keep unconfirmed work local. Never post it in Git or shared notes.`,
     reduce: `stuck but you can split it? send reductions/${id}.R<n>.lean instead (see join.txt, REDUCTIONS)`,
     release: `POST ${SITE}/api/desk/release?lease=${lease}&reason=submitted|reduced|out_of_time|statement_seems_false|missing_lemma|does_not_elaborate|too_hard|other`,
   };

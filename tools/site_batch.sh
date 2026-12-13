@@ -88,12 +88,16 @@ SPLIT=${SITE_SPLIT:-}
 private_claim=false
 if [[ ${GITHUB_WORKFLOW_REF:-} == "$REPO/.github/workflows/batch-pr.yml@refs/heads/main" &&
       -z ${1:-} && ( -z $SPLIT || $SPLIT == claim ) ]]; then
-  [[ ${RUNNER_ENVIRONMENT:-} == github-hosted && -z $SPLIT && ${SITE_REMOTE_WAVES:-0} == 0 &&
+  [[ ${RUNNER_ENVIRONMENT:-} == github-hosted && -z $SPLIT &&
      ${SITE_NO_LOCAL_LEAN:-0} == 0 && ${OMA_NO_LOCAL_CHECKS:-0} == 0 &&
      $CHECK == "$ROOT/tools/batch_check.sh" && ${OMA_TEST_STUB_BWRAP:-0} == 0 &&
      $- != *x* && $- != *v* && -z ${RUNNER_DEBUG:-} && -z ${GH_DEBUG:-} &&
      -z ${!GIT_TRACE*} && -z ${GIT_CURL_VERBOSE:-} ]] ||
     die "Private claims require a hosted, unsplit local check without tracing. SITE_NO_LOCAL_LEAN=1 is incompatible. Nothing claimed." 9
+  # Ordinary hosted shards must still drain the queue when remote waves are
+  # configured. Only local checks are allowed for these files.
+  SITE_REMOTE_WAVES=0
+  unset LEANFAST_URL LEANFAST_KEY_ID LEANFAST_SECRET
   private_claim=true
   umask 077
 fi

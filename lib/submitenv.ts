@@ -105,11 +105,8 @@ export function mainIndexMaxAgeMs(): number {
   return Number.isSafeInteger(v) && v > 0 && v <= 86_400_000 ? v : MAIN_INDEX_MAX_AGE_MS;
 }
 /**
- * The receipt log's high-water mark in DESK_KV (lib/submitcore.ts kvSeqMark): written after each submission that
- * receipted files (SUBMIT_SEQ_MARK_EVERY, 1: or at most once per that many receipts; a variable kept, like the ones
- * above, in cloudflare.config.ts); while D1's last receipt number is below it, no receipt is issued (a restored
- * database). After a restore whose lost receipts are deliberately not put back, delete the key submit:seqmark:v1 and
- * redeploy the Worker (each running isolate also keeps the highest number it has seen, in memory).
+ * Preserve submit:seqmark:v1 and the checkpoint across restores. Keep issuance closed until the
+ * original receipts and chain are recovered from restricted backups (docs/site-submissions.md).
  */
 const markEvery = () => {
   const v = Number((env as unknown as { SUBMIT_SEQ_MARK_EVERY?: string }).SUBMIT_SEQ_MARK_EVERY ?? 1);

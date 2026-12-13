@@ -139,7 +139,10 @@ export default {
     try {
       res = await route(req, env, ctx);
     } catch (e) {
-      console.error("worker: uncaught", req.method, new URL(req.url).pathname, e);
+      const path = new URL(req.url).pathname;
+      if (/^\/(?:api\/(?:submit|submissions|queue|receipts|verdict)|r|track)(?:\/|$)/.test(path))
+        console.error("worker: submission request failed", req.method);
+      else console.error("worker: uncaught", req.method, path, e);
       return unavailable(req);
     }
     if (res.status === 500) {
@@ -241,7 +244,9 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
     const cache = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
     if (!cache || !eligible(req, url)) return inner.fetch(req, env, ctx);
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");
-    const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : "__html"}/${BUILD}${url.pathname}${url.search}`);
+    // Exclude older receipt pages with diagnostics even when client assets haven't changed.
+    const version = /^\/(track|r)(\/|$)/.test(url.pathname) ? `${BUILD}-receipts` : BUILD;
+    const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : "__html"}/${version}${url.pathname}${url.search}`);
     const found = await cache.match(key).catch(() => undefined);
     const expired = (r: Response) => { const t = Number(r.headers.get(FRESH_UNTIL) ?? 0); return t > 0 && Date.now() > t; };
     // a NO_STALE page past its TTL is rendered again while the visitor waits, never served from the old copy

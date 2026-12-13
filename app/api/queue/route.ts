@@ -170,5 +170,5 @@ async function post(req: Request) {
       return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm" }, 400);
   }
 }
-export const GET = guarded(get);
+export const GET = guarded(get, { sensitive: true });
 export const POST = guarded(post, { sensitive: true });

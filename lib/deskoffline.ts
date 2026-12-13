@@ -27,7 +27,7 @@ export function dbDown(e: unknown): boolean {
   return deskDown(e.scope) || !/ 4\d\d: /.test(e.message);
 }
 
-const NOTES_HINT = "Teammates and team notes are unavailable until it is back: put what you learned in your pull request body.";
+const NOTES_HINT = "Teammates and team notes are unavailable. Keep unpublished work local.";
 
 /** Added to a /api/desk/next answer that carries an offline lease. */
 export const DEGRADED_NEXT = {
@@ -55,9 +55,7 @@ export function degradedBeat(offline: boolean) {
 export function notStored(offline: boolean, what: "note" | "release" | "board" | "telemetry" | "review") {
   const hint = (offline ? "Offline lease: nothing was stored." : "The database is down: nothing was stored.") +
     (what === "release" && !offline ? " Your lease ends by itself once its heartbeats stop." : "") +
-    (what === "board" ? " Keep the lemma in your files and send it to the board once the desk is back, or put it in your pull request body."
-      : what === "telemetry" ? " Your check and release results are unchanged."
-      : " Put any note in your pull request body instead.");
+    (what === "telemetry" ? " Your check and release results are unchanged." : " Keep unpublished notes and lemmas local.");
   return offline ? { ok: true, degraded: true, stored: false, hint } : { accepted: true, stored: false, degraded: true, hint };
 }
 
