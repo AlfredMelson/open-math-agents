@@ -5,6 +5,7 @@ import {
 } from 'node:crypto';
 
 export const VERSION = 'lefttosolve-shield-v1';
+export const BUNDLE = 'lefttosolve-shield-bundle-v2';
 export const POLICY = 'apache-2.0-after-verification-and-approval-v1';
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 export const random = () => randomBytes(32).toString('hex');
@@ -60,7 +61,7 @@ export function distinctKeys(...roles) {
   requireThat(new Set(keys).size===keys.length);
 }
 export function verifyCatalog(c, root, at = Date.now()) {
-  exact(c, 'version policy from until encryption signing targets signature');
+  exact(c, 'version policy from until encryption signing targets signature'+(c.bundles===BUNDLE?' bundles':''));
   authentic('catalog', c, root);
   distinctKeys(c.signing,root);
   for(const key of [c.encryption,c.signing]) requireThat(createPublicKey(key).export({format:'pem',type:'spki'})===key);
@@ -79,36 +80,82 @@ export function verifyCatalog(c, root, at = Date.now()) {
   return c;
 }
 
+// A deliberately narrow custody format. No archive unpacking or executing imports.
+// The first file is the root proof. Support modules follow in bytewise path order.
+// These syntactic edges do not authorize Lean execution or establish dependency safety.
+function dependencies(files) {
+  const modules = new Map(), folded = new Set(), edges = [];
+  for (const [i,file] of files.entries()) {
+    if (i) {
+      const m = /^ShieldSupport\/([A-Z][A-Za-z0-9_]{0,62})\.lean$/.exec(file.path);
+      requireThat(m && !folded.has(m[1].toLowerCase()));
+      folded.add(m[1].toLowerCase());
+      modules.set('ShieldSupport.'+m[1], i);
+    }
+    const imports = new Set();
+    let header = true;
+    for (const line of file.content.split(/\r\n|\n|\r/)) {
+      if (!line.trim()) continue;
+      const m = /^import (Mathlib(?:\.[A-Za-z_][A-Za-z0-9_]*)*|ShieldSupport\.[A-Z][A-Za-z0-9_]{0,62})$/.exec(line);
+      if (!m) {
+        requireThat(!/\b(import|prelude|module)\b/.test(line));
+        header=false;
+        continue;
+      }
+      requireThat(header && !imports.has(m[1]) && imports.size<128);
+      imports.add(m[1]);
+    }
+    requireThat(!header);
+    edges.push([...imports]);
+  }
+  const visited = new Set(), active = new Set();
+  function visit(i) {
+    requireThat(i!==undefined && !active.has(i));
+    if (visited.has(i)) return;
+    active.add(i);
+    for (const name of edges[i]) if (name.startsWith('ShieldSupport.')) visit(modules.get(name));
+    active.delete(i);
+    visited.add(i);
+  }
+  visit(0);
+  requireThat(visited.size===files.length);
+  return edges;
+}
+
 export function validateFiles(target, files) {
   validateTarget(target);
-  requireThat(Array.isArray(files) && files.length === 1);
+  requireThat(Array.isArray(files) && files.length>=1 && files.length<=16);
+  if(files.length>1) requireThat(target.problem!==null && files[0].path==='proofs/'+target.problem+'.lean');
   let total = 0, last = '';
-  for (const file of files) {
+  for (const [i,file] of files.entries()) {
     exact(file, 'path content');
     const {path, content} = file;
     requireThat(typeof path === 'string' && path > last && typeof content === 'string' &&
       content.isWellFormed() && content.trim() && !content.includes('\0'));
+    const n = Buffer.byteLength(content);
+    total += n;
+    requireThat(n <= 1_900_000 && total <= 8_000_000);
+    if (i) { last=path; continue; }
     const m = /^(proofs|statements|reductions)\/([A-Za-z0-9_][A-Za-z0-9_.'-]{0,199})\.lean$/.exec(path);
     requireThat(m && !path.includes('..'));
     const problem = target.problem;
     if (problem === null) requireThat(files.length === 1 && m[1] === 'statements');
     else if (m[1] === 'reductions') requireThat(/^(.+)\.R[1-9][0-9]?$/.exec(m[2])?.[1] === problem);
     else requireThat(m[2] === problem);
-    const n = Buffer.byteLength(content);
-    total += n;
-    requireThat(n <= 1_900_000 && total <= 8_000_000);
-    last = path;
   }
+  if (files.length>1) return dependencies(files);
 }
 function context({version, policy, account, target, id, catalog, key}) {
-  requireThat(version === VERSION && policy === POLICY && accountId(account) && hex(id) && hex(catalog) && hex(key));
+  requireThat((version===VERSION || version===BUNDLE) && policy === POLICY && accountId(account) && hex(id) && hex(catalog) && hex(key));
   validateTarget(target);
   return { version, policy, account, target, id, catalog, key };
 }
 function commitment(record, files, opening) {
-  validateFiles(record.target, files);
+  const edges=validateFiles(record.target, files);
+  requireThat(record.version===(edges ? BUNDLE : VERSION));
   requireThat(hex(opening));
-  const manifest = files.map(({path, content}) => ({path, bytes:Buffer.byteLength(content), sha256:digest(content)}));
+  const manifest = files.map(({path, content},i) => ({path, bytes:Buffer.byteLength(content), sha256:digest(content),
+    ...(edges ? {imports:edges[i]} : {})}));
   return hash('content', { ...context(record), opening, manifest });
 }
 export function checkOpening(record, files, opening) {
@@ -117,12 +164,13 @@ export function checkOpening(record, files, opening) {
 const wrap = key => ({key, padding:constants.RSA_PKCS1_OAEP_PADDING, oaepHash:'sha256'});
 const aad = e => Buffer.from(message('envelope', {...context(e), commitment:e.commitment, wrapped:e.wrapped, iv:e.iv}));
 function matches(record, catalog) {
+  if(record.version===BUNDLE) requireThat(catalog.bundles===BUNDLE && record.target.problem!==null);
   requireThat(record.catalog === hash('catalog-id', catalog) && record.key === digest(catalog.encryption) &&
     catalog.targets.some(t => encode(t) === encode(record.target)));
 }
 // The caller must authenticate the catalogue against an independently installed root first.
 export function seal(catalog, account, target, files, opening = random()) {
-  const e = {version:VERSION, policy:POLICY, account, target, id:random(), catalog:hash('catalog-id',catalog), key:digest(catalog.encryption)};
+  const e = {version:files.length>1 ? BUNDLE : VERSION, policy:POLICY, account, target, id:random(), catalog:hash('catalog-id',catalog), key:digest(catalog.encryption)};
   matches(e, catalog);
   e.commitment = commitment(e, files, opening);
   const key = randomBytes(32), iv = randomBytes(12);

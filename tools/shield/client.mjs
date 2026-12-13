@@ -5,17 +5,17 @@ import * as fs from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import {
-  checkOpening, digest, encode, exact, hash, hex, POLICY, random, requestText, seal, validateFiles, verifyCatalog, verifyLog, verifyReceipt,
+  BUNDLE, checkOpening, digest, encode, exact, hash, hex, POLICY, random, requestText, seal, validateFiles, verifyCatalog, verifyLog, verifyReceipt,
 } from './protocol.mjs';
 
 const url = 'https://lefttosolve.com/api/shield';
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-const pathPattern = /^(proofs|statements|reductions)\/[A-Za-z0-9_][A-Za-z0-9_.'-]{0,199}\.lean$/;
-const usage = 'See docs/shield/contributor.md for enable, submit, history, status, withdraw, verify and audit.';
+const pathPattern = /^(proofs|statements|reductions|ShieldSupport)\/[A-Za-z0-9_][A-Za-z0-9_.'-]{0,199}\.lean$/;
+const usage = 'See docs/shield/contributor.md for enable, submit, history, status, withdraw, verify, witness and audit.';
 const states = new Map([
   ['queued', 'awaiting verification'], ['checking', 'verification in progress'],
   ['retry', 'verification interrupted, awaiting retry'], ['review', 'maintainer review required'],
-  ['verified', 'verified, publication and recognition separate'], ['invalid', 'verification unsuccessful'],
+  ['verified', 'certificate checked, independent source review required before publication or recognition'], ['invalid', 'verification unsuccessful'],
   ['withdrawn', 'withdrawn'], ['publishing', 'publication in progress'], ['published', 'published'],
 ]);
 
@@ -76,12 +76,35 @@ function anchor() {
     const stat = fs.lstatSync(file);
     if (!stat.isFile() || stat.uid !== process.getuid() || (stat.mode & 0o022) ||
         fs.realpathSync(file).startsWith(process.cwd() + sep)) throw new Error();
-    const { root } = readJSON(file);
+    const trust = readJSON(file);
+    const {root,minimumCatalogFrom=0,revoked=[]}=trust;
     if (typeof root !== 'string' || !root.startsWith('-----BEGIN PUBLIC KEY-----')) throw new Error();
-    return root;
+    if(!Number.isSafeInteger(minimumCatalogFrom) || minimumCatalogFrom<0 ||
+      !Array.isArray(revoked) || !revoked.every(hex)) throw new Error();
+    return {root,minimumCatalogFrom,revoked,witness:trust.witness};
   } catch {
     throw new Message('Install the approved Shield trust file outside your checkout before continuing.');
   }
+}
+function trustedHistory(catalog,root) {
+  const trust=anchor();
+  requireThat(root===trust.root && [root,catalog.signing,catalog.encryption].every(k=>!trust.revoked.includes(digest(k))),
+    'Revoked historical trust material. Preserve the receipt for independent review.');
+}
+async function currentCatalog(root,dir) {
+  const c=verifyCatalog(await request(),root);
+  const trust=anchor();
+  requireThat(root===trust.root && c.from>=trust.minimumCatalogFrom &&
+    [root,c.signing,c.encryption].every(k=>!trust.revoked.includes(digest(k))),
+    'Retired trust material. Preserve existing receipts and contact maintainers.');
+  // Persist the highest signed epoch observed by this checkout, including failed attempts.
+  const name='catalog-'+c.from+'.epoch';
+  const record=retain(dir,name,{id:hash('catalog-id',c)});
+  requireThat(record.id===hash('catalog-id',c) && fs.readdirSync(dir).every(n=>{
+    const m=/^catalog-(\d+)\.epoch$/.exec(n);
+    return !m || Number(m[1])<=c.from;
+  }), 'Catalogue rollback or conflicting signature. No protected upload attempted.');
+  return c;
 }
 function identity() {
   try {
@@ -133,6 +156,7 @@ async function request(query = '', body) {
 async function audit(file, root, dir) {
   const saved = readJSON(file);
   const receipt = verifyReceipt(saved.receipt, saved.catalog, root);
+  trustedHistory(saved.catalog,root);
   const prior = { seq: receipt.seq - 1, chain: receipt.prev };
   let page = await request('?after=' + prior.seq);
   const { checkpoint } = page;
@@ -140,6 +164,7 @@ async function audit(file, root, dir) {
     checkpoint.seq >= receipt.seq && Math.abs(Date.now() - checkpoint.at) <= 300_000);
   const catalog = receipt.catalog === checkpoint.catalog ? saved.catalog :
     await request('?catalog=' + checkpoint.catalog);
+  trustedHistory(catalog,root);
   // Authenticate the advertised end before chasing any further pages.
   verifyLog([], checkpoint, catalog, root, checkpoint);
   requireThat(checkpoint.seq - prior.seq <= 100_000, 'Long log. Request an archival inclusion check from maintainers.');
@@ -162,6 +187,7 @@ async function audit(file, root, dir) {
 function confirm({ receipt, state, catalog }, account, root, dir, id, job, files) {
   const signed = catalog ?? job?.catalog;
   verifyReceipt(receipt, signed, root, job?.envelope);
+  trustedHistory(signed,root);
   requireThat(receipt.id === id && hex(id) && receipt.account === account &&
     states.has(state), 'Unexpected receipt or status. Check your Shield history.');
   if (files) checkOpening(receipt, files, job.opening);
@@ -174,8 +200,9 @@ function confirm({ receipt, state, catalog }, account, root, dir, id, job, files
     id + ' — ' + states.get(state) + '. Saved under the Git directory in oma-shield/' + name);
 }
 
-async function submit(path, who, root, dir, confidentialTarget) {
-  const files = source(path);
+async function submit(path, who, root, dir, confidentialTarget, modules=[]) {
+  const paths=[path,...modules.map(m=>'ShieldSupport/'+m+'.lean')];
+  const files = paths.flatMap(source);
   const name = jobName(who.account, files);
   let job;
   if (fs.existsSync(join(dir, name))) {
@@ -192,7 +219,7 @@ async function submit(path, who, root, dir, confidentialTarget) {
     requireThat(!fs.existsSync(join(dir, id + '.receipt.json')),
       'An earlier receipt is missing from the service. Preserve your receipt and contact maintainers.');
   } else {
-    const catalog = verifyCatalog(await request(), root);
+    const catalog = await currentCatalog(root,dir);
     const [kind, file] = path.split('/');
     const id = file.slice(0, -5);
     const problem = kind === 'reductions' ? id.replace(/\.R\d+$/, '') : id;
@@ -200,21 +227,23 @@ async function submit(path, who, root, dir, confidentialTarget) {
     requireThat(!confidentialTarget || !known, 'This target is public. Use --statement for an improvement.');
     const target = confidentialTarget ? catalog.targets.find(t => t.problem === null) : known;
     requireThat(target, 'Missing signed target. Check your checkout and pilot eligibility.');
+    if(modules.length) requireThat(catalog.bundles===BUNDLE,
+      'Private bundle custody is unavailable. Keep all files local.');
     validateFiles(target, files);
     try {
       run('git', ['merge-base', '--is-ancestor', target.base, 'HEAD']);
     } catch { throw new Message('The signed target base is missing. Update your trusted checkout.'); }
-    try {
+    if(!modules.length) try {
       execFileSync('tools/oma.sh', ['shield-local-check', path], { stdio: 'ignore' });
     } catch { throw new Message('Local check failed. Run the checker privately and correct the file.'); }
-    requireThat(source(path)[0].content === files[0].content, 'The file changed during checking. Retry.');
+    requireThat(paths.every((p,i)=>source(p)[0].content===files[i].content), 'A file changed during checking. Retry.');
     const opening = random();
     const envelope = seal(catalog, who.account, target, files, opening);
     job = retain(dir, name, { catalog, envelope, opening });
   }
   // The key may have changed during a long check or after an interrupted POST.
   // Historical receipts remain recoverable, but never resend using a retired key.
-  const live = verifyCatalog(await request(), root);
+  const live = await currentCatalog(root,dir);
   exact(job.envelope, 'version policy account target id catalog key commitment wrapped iv ciphertext tag');
   requireThat(hash('catalog-id', live) === job.envelope.catalog && encode(live) === encode(job.catalog),
     'Shield keys or targets changed. Keep the saved package and check your history before contacting maintainers.');
@@ -226,18 +255,31 @@ async function submit(path, who, root, dir, confidentialTarget) {
 
 async function main(action, ...args) {
   if (!action || action === 'help') return console.log(usage);
-  const root = anchor();
+  const {root,witness,revoked} = anchor();
+  if(action==='witness') {
+    requireThat((args.length===3 || args.length===4) && typeof witness==='string' && !revoked.includes(digest(witness)));
+    const {receipt,catalog}=readJSON(args[0]);
+    verifyReceipt(receipt,catalog,root);
+    trustedHistory(catalog,root);
+    const {inclusion}=await import('./witness.mjs');
+    const prior=args.length===4 ? readJSON(args[3]).stamp : undefined;
+    requireThat(args.length===3 || prior);
+    inclusion(receipt,readJSON(args[2]),readJSON(args[1]).stamp,root,witness,prior);
+    console.log('Receipt included at the independently witnessed head. This check establishes neither authorship nor priority entitlement.');
+    return;
+  }
   if (action === 'verify') {
-    requireThat(args.length === 1 || args.length === 2);
+    requireThat(args.length >= 1 && args.length<=17);
     const { receipt, catalog } = readJSON(args[0]);
     verifyReceipt(receipt, catalog, root);
-    if (args.length === 2) {
-      const files = source(args[1]);
+    trustedHistory(catalog,root);
+    if (args.length >= 2) {
+      const files = [args[1],...args.slice(2).sort()].flatMap(source);
       const { opening, envelope } = readJSON(join(stateDir(), jobName(receipt.account, files)));
       verifyReceipt(receipt, catalog, root, envelope);
       checkOpening(receipt, files, opening);
     }
-    console.log('Valid signed receipt #' + receipt.seq + (args.length === 2 ? ', exact source matches.' : '.'));
+    console.log('Valid signed receipt #' + receipt.seq + (args.length >= 2 ? ', exact source matches.' : '.'));
     return;
   }
   requireThat(!process.env.OMA_SITE || process.env.OMA_SITE === 'https://lefttosolve.com',
@@ -261,6 +303,14 @@ async function main(action, ...args) {
       requireThat(!args.length);
       console.log('Protected submissions enabled for this checkout. Legacy sends and public notes are disabled.');
       return;
+    }
+    if(args[0]==='--bundle') {
+      const [,id,...modules]=args;
+      requireThat(typeof id==='string' && /^[A-Za-z0-9_][A-Za-z0-9_.'-]{0,199}$/.test(id) &&
+        !id.includes('..') && modules.length>=1 && modules.length<=15 &&
+        modules.every(m=>/^[A-Z][A-Za-z0-9_]{0,62}$/.test(m)));
+      console.error('Encrypted bundle custody only. Files receive structural checks and are held for review. No automatic Lean verification or publication.');
+      return submit('proofs/'+id+'.lean',who,root,dir,false,modules.sort());
     }
     const confidentialTarget = args[0] === '--new-statement';
     const statement = confidentialTarget || args[0] === '--statement';

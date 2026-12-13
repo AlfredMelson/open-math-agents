@@ -51,7 +51,10 @@ export async function handle(request,store,lookup=github,reserved=true) {
     if(url.pathname!=='/api/shield') throw new Refusal(404,'unknown');
     const query=[...url.searchParams];
     if(request.method==='GET') {
-      if(!query.length) return reply(store.catalog());
+      if(!query.length) {
+        if(store.config.witnessUntil!==undefined && !(Date.now()<=store.config.witnessUntil)) throw new Refusal(503,'suspended');
+        return reply(store.catalog());
+      }
       requireThat(query.length===1);
       const [[key,value]]=query;
       if(key==='catalog' && hex(value)) {
@@ -69,7 +72,8 @@ export async function handle(request,store,lookup=github,reserved=true) {
     const session=await authenticate(request,store,lookup);
     const {action,account,data,requestDigest}=session;
     if(action==='submit') {
-      if(!reserved) throw new Refusal(503,'suspended');
+      if(!reserved || (store.config.witnessUntil!==undefined && !(Date.now()<=store.config.witnessUntil)))
+        throw new Refusal(503,'suspended');
       requireThat(data.account===account);
       return reply(store.admit(data,requestDigest,session));
     }

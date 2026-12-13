@@ -5,7 +5,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {identityLookup} from '../tools/shield/host.mjs';
-import {fixture} from './shield-fixture.mjs';
+import {fixture,pair} from './shield-fixture.mjs';
+import {attest} from '../tools/shield/witness.mjs';
+import {hash} from '../tools/shield/protocol.mjs';
 
 test('private operator initialization, health and checkpoint outputs',t=>{
   const dir=mkdtempSync(join(tmpdir(),'shield-ops-'));
@@ -27,6 +29,12 @@ test('private operator initialization, health and checkpoint outputs',t=>{
   run('checkpoint',1,checkpoint);
   assert.equal(statSync(checkpoint).mode & 0o777,0o600);
   config.floor=JSON.parse(readFileSync(checkpoint));
+  assert.equal(JSON.parse(run('health',2)).witnessed,false);
+  const witness=pair(),packet=join(dir,'packet');
+  config.witness=witness.public;
+  run('propose',0,packet);
+  config.stamp=attest(JSON.parse(readFileSync(packet)),null,config.root,witness.public,witness.private);
+  config.last=hash('witness-id',config.stamp);
   assert.equal(JSON.parse(run('health',0)).ready,true);
   assert.equal(JSON.parse(run('audit',0)).errors,0);
   config.enabled=false;

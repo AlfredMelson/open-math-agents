@@ -470,6 +470,7 @@ export const claimTimeBad = (col: string) =>
 /** tools/site_batch.sh defer_dependents: a file deferred only because its statement or reduction waits. */
 export const DEPENDENT_WAIT_RE = /^its ((?:statements|reductions)\/[A-Za-z0-9_.'-]+\.lean) waits$/;
 export const ORDER_HOLD_SECONDS = 3600, ORDER_HOLD_SCAN = 5000, ORDER_HOLD_WEEK_MARGIN = 2 * 3600, HOLD_CHUNK = 500;
+type CreditHolds = (rows: { seq: number; path: string }[]) => Promise<Set<number>>;
 export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private ready: Promise<void> | null = null;
   private countsMem: { at: number; counts: Record<string, number> } | null = null;
@@ -479,8 +480,10 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private maxHours: number;
   private mainMaxAgeMs: number | undefined;
   private prereqDeps: PrereqHoldDeps | null;
-  constructor(db: D1Like, opts: { keepLoneHours?: number; keepMaxHours?: number; mainIndexMaxAgeMs?: number; prereqHold?: PrereqHoldDeps } = {}) {
+  private creditHolds?: CreditHolds;
+  constructor(db: D1Like, opts: { keepLoneHours?: number; keepMaxHours?: number; mainIndexMaxAgeMs?: number; prereqHold?: PrereqHoldDeps; creditHolds?: CreditHolds } = {}) {
     this.db = db;
+    this.creditHolds = opts.creditHolds;
     this.mainMaxAgeMs = opts.mainIndexMaxAgeMs && opts.mainIndexMaxAgeMs > 0 ? opts.mainIndexMaxAgeMs : undefined;   // (mainSnapshot's default)
     this.prereqDeps = opts.prereqHold ?? null;
     this.loneHours = opts.keepLoneHours && opts.keepLoneHours > 0 ? opts.keepLoneHours : KEEP_LONE_HOURS;
@@ -1815,8 +1818,17 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
   async credit(results: CreditState[], now: Date) {
     await this.init();
+    let held: Set<number> | undefined;
+    if (this.creditHolds && results.length) {
+      const seq = [...new Set(results.map(r => r.seq))];
+      const rows = await this.db.prepare("SELECT seq, path FROM sub_receipts WHERE seq IN (SELECT value FROM json_each(?))")
+        .bind(JSON.stringify(seq)).all<{ seq: number; path: string }>();
+      if (rows.results.length !== seq.length) throw Error("missing credit receipt");
+      held = await this.creditHolds(rows.results);
+    }
     let n = 0;
-    for (const r of results) {
+    for (const result of results) {
+      const r: CreditState = held?.has(result.seq) ? { seq: result.seq, credit: "owed" } : result;
       // held: its due time; owed or withheld: tried again in two hours (so entries that keep failing yield to others);
       // ok, or refused (the ledger's answer is final): none, and owed() never selects them
       const due = r.credit === "held" ? (r.due ?? null) : r.credit === "ok" || r.credit === "refused" ? null : (r.due ?? new Date(now.getTime() + 2 * 3600_000).toISOString());

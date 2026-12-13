@@ -1,4 +1,5 @@
 """Generate pins from trusted Git objects, or run one check inside the private image."""
+import base64
 import hashlib
 import json
 import os
@@ -60,6 +61,28 @@ def git_pins(base, paths):
     return [pin for pin, _, _ in pins(base, paths, read)]
 
 
+def contract(verdict, path, module, goal):
+    if (verdict.get("file") != path or verdict.get("problem") != Path(path).stem or
+            verdict.get("imports") != module or verdict.get("target") != goal or
+            verdict.get("ok") is not True or verdict.get("errors") != [] or verdict.get("skipAxiomsOf") or
+            (module.startswith("OMAReductions.") and verdict.get("polarity") != "proof")):
+        return False
+    if path.startswith("reductions/"):
+        theorem = "OMA.R_" + re.sub("[^a-zA-Z0-9]", "_", Path(path).stem) + ".main"
+        hypotheses = verdict.get("hypotheses")
+        if (verdict.get("type") != "reduction" or verdict.get("theorem") != theorem
+                or verdict.get("module") != "OMAReductions." + theorem.split(".")[1]
+                or verdict.get("polarity") != "proof" or not isinstance(hypotheses, list)
+                or not 2 <= len(hypotheses) <= 4 or not all(isinstance(h, str) and h.strip() for h in hypotheses)):
+            return False
+    else:
+        theorem = {"proof": "OMA.solution", "disproof": "OMA.disproof"}.get(verdict.get("polarity"))
+        kind = "step" if module.startswith("OMAReductions.") else "proof"
+        if not theorem or verdict.get("type") != kind or verdict.get("theorem") != theorem:
+            return False
+    return True
+
+
 def classify(verdict, code, path, module, goal):
     if verdict.get("file") != path or verdict.get("problem") != Path(path).stem:
         return "retry"
@@ -77,19 +100,8 @@ def classify(verdict, code, path, module, goal):
         return "retry"
     if verdict.get("ok") is not True or verdict.get("errors") != []:
         return "retry"
-    if path.startswith("reductions/"):
-        theorem = "OMA.R_" + re.sub("[^a-zA-Z0-9]", "_", Path(path).stem) + ".main"
-        hypotheses = verdict.get("hypotheses")
-        if (verdict.get("type") != "reduction" or verdict.get("theorem") != theorem
-                or verdict.get("module") != "OMAReductions." + theorem.split(".")[1]
-                or verdict.get("polarity") != "proof" or not isinstance(hypotheses, list)
-                or not 2 <= len(hypotheses) <= 4 or not all(isinstance(h, str) and h.strip() for h in hypotheses)):
-            return "retry"
-    else:
-        theorem = {"proof": "OMA.solution", "disproof": "OMA.disproof"}.get(verdict.get("polarity"))
-        kind = "step" if module.startswith("OMAReductions.") else "proof"
-        if not theorem or verdict.get("type") != kind or verdict.get("theorem") != theorem:
-            return "retry"
+    if not contract(verdict, path, module, goal):
+        return "retry"
     if rejected:
         return "invalid" if verdict.get("reason", "").startswith("uses forbidden axioms: ") else "retry"
     if verdict.get("reason") != "kernel accepted; axioms within propext, Classical.choice, Quot.sound":
@@ -97,7 +109,7 @@ def classify(verdict, code, path, module, goal):
     return "verified"
 
 
-def verify(job, trusted, fc, tmp, path_env):
+def verify(job, trusted, fc, tmp, path_env, *, proof=None, export=False):
     # All trusted directories must come from the approved immutable image. tmp is a fresh tmpfs directory.
     path = job["path"]
     base = (trusted / "BASE").read_text().strip()
@@ -140,6 +152,23 @@ def verify(job, trusted, fc, tmp, path_env):
             return "retry"
         if not re.fullmatch(rb"shorter \d+ \d+\n", result.stdout):
             return "review"
+    # Independently re-derive the exact job contract. The replay container
+    # never runs submitted code, lake build, or the producer's lint/verdict.
+    lint = subprocess.run(["python3", "-I", "tools/lint.py", path, "data/catalog.json"],
+                          stdout=subprocess.PIPE, timeout=120, **options)
+    if lint.returncode:
+        return "review" if lint.returncode == 1 and lint.stdout else "retry"
+    spec = json.loads(lint.stdout)
+    if not contract(spec, path, module, goal):
+        return "review"
+    env.update(SHIELD_THEOREM=spec["theorem"], SHIELD_DATA=str(tmp / "certificate"))
+    if proof is not None:
+        result = replay(proof, spec, trusted, fc, tmp, env)
+        # Replay binds a goal, not the source of the term. Never infer the
+        # exact reduction premises or a length improvement from a producer.
+        if result == "verified" and (old.exists() or spec["type"] == "reduction"):
+            return "review"
+        return result
     # Private project for lake, immutable shared packages. check.sh verifies the FC commit before compiling.
     shutil.copytree(fc, build, symlinks=True, ignore=lambda directory, _: {"packages"}
                     if Path(directory) == fc / ".lake" else set())
@@ -152,14 +181,81 @@ def verify(job, trusted, fc, tmp, path_env):
             return "retry"
         result.seek(0)
         verdict = json.loads(result.read(262145))
-    return classify(verdict, run.returncode, path, module, goal)
+    decision = classify(verdict, run.returncode, path, module, goal)
+    if not export or decision != "verified":
+        return decision
+    # Even a successful checker is untrusted. Emit proof data for a new
+    # container, never a compiled module, executable or producer-supplied path.
+    source = build / "ShieldExport.lean"
+    source.write_bytes(content + b"\n" + Path(__file__).with_name("worker-export.lean").read_bytes())
+    flags = ["-DautoImplicit=false", "-DrelaxedAutoImplicit=false"] if spec["type"] == "reduction" else []
+    run = subprocess.run(["lake", "env", "lean", *flags, source.name], env=env, cwd=build, timeout=1800,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if run.returncode:
+        return "review" if run.returncode == 1 else "retry"
+    with (tmp / "certificate").open("rb") as f:
+        data = f.read(MAX_PROOF + 1)
+    return data if 0 < len(data) <= MAX_PROOF else "review"
 
 
-def constrained(root=Path("/")):
+MAX_PROOF = 8 * 1024 * 1024
+
+
+def replay(proof, spec, trusted, fc, tmp, env):
+    """The trusted invocation reads source only as data for lint and prooflen."""
+    if not 0 < len(proof) <= MAX_PROOF:
+        return "review"
+    module = spec["imports"]
+    thm = spec["theorem"]
+    goal = spec["target"].replace("type_of% @", "@", 1)
+    hypotheses = []
+    kind = spec["polarity"]
+    if spec["type"] == "reduction":
+        kind = "reduction"
+        hypotheses = [thm.removesuffix(".main") + f".H{i + 1}" for i in range(len(spec["hypotheses"]))]
+    # A strict identifier subset of check.sh. No untrusted syntax can
+    # enter the trusted Lean program, including comments and command names.
+    if not all(re.fullmatch(r"[a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*)*", n)
+               for n in [module, thm, goal.removeprefix("@"), *hypotheses]):
+        return "review"
+    upstream = json.loads((trusted / "data/catalog.json").read_bytes())["meta"]["upstreamCommit"]
+    have = subprocess.check_output(["git", "-c", f"safe.directory={fc}", "-C", fc, "rev-parse", "HEAD"],
+                                   env=env, stderr=subprocess.DEVNULL, timeout=10)
+    if have.strip() != upstream.encode():
+        return "retry"
+    library = fc / ".lake/build/lib/lean"
+    rel = module.replace(".", "/")
+    if not (library / (rel + ".olean")).is_file():
+        return "retry"
+    for prefix, directory in (("OMAStatements.S_", "statements"), ("OMAReductions.R_", "reductions")):
+        if module.startswith(prefix):
+            source, = [p for p in (trusted / directory).glob("*.lean")
+                       if prefix + re.sub("[^a-zA-Z0-9]", "_", p.stem) == module]
+            if (fc / (rel + ".lean")).read_bytes() != source.read_bytes():
+                return "retry"
+    # Only immutable image paths. No current directory, scratch or producer cache.
+    paths = [library, *sorted((fc / ".lake/packages").glob("*/.lake/build/lib/lean"))]
+    env["LEAN_PATH"] = os.pathsep.join(map(str, paths))
+    env["SHIELD_FORBIDDEN"] = goal[1:] if goal.startswith("@") else ""
+    env["SHIELD_HYPOTHESES"] = " ".join(hypotheses)
+    (tmp / "certificate").write_bytes(proof)
+    script = tmp / "ShieldReplay.lean"
+    guard = (trusted / "tools/oma_guard.lean").read_text()
+    decoder = Path(__file__).with_name("worker-replay.lean").read_text()
+    command = " ".join(["#oma_guard", kind, thm, goal, *hypotheses])
+    script.write_text(f"import {module}\n{guard}\n{decoder}\n{command}\n")
+    result = subprocess.run(["lean", "-DElab.async=false", script], cwd=fc, env=env, timeout=400,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    if result.returncode:
+        return "review" if result.returncode == 1 else "retry"
+    return "verified" if result.stdout.splitlines().count(b"OMA guard: ok") == 1 else "retry"
+
+
+def constrained(root=Path("/"), uid=65534):
     """Refuse a runtime that silently discarded requested limits. Also checked at provisioning."""
     status = dict(line.split(":", 1) for line in (root / "proc/self/status").read_text().splitlines())
     if (int(status["NoNewPrivs"]) != 1 or int(status["Seccomp"]) != 2 or
-            int(status["CapEff"], 16) != 0 or int(status["Uid"].split()[1]) != 65534):
+            int(status["CapEff"], 16) != 0 or int(status["Uid"].split()[1]) != uid):
         return False
     if {p.name for p in (root / "sys/class/net").iterdir()} != {"lo"}:
         return False
@@ -170,8 +266,18 @@ def constrained(root=Path("/")):
         return False
     cgroup = root / "sys/fs/cgroup"
     quota, period = map(int, (cgroup / "cpu.max").read_text().split())
+    swap = (cgroup / "memory.swap.max").read_text().strip()
+    # Docker can omit the cgroup setting entirely on a swapless kernel.
+    # Require independent kernel evidence in that case, never infer from a flag.
+    if swap == "max":
+        swaps = (root / "proc/swaps").read_text().splitlines()
+        if (len(swaps) != 1 or not swaps[0].startswith("Filename") or
+                not re.search(r"^SwapTotal:\s+0 kB$", (root / "proc/meminfo").read_text(), re.M) or
+                int((cgroup / "memory.swap.current").read_text()) != 0):
+            return False
+    elif swap != "0":
+        return False
     return (0 < quota <= 2 * period and 0 < int((cgroup / "memory.max").read_text()) <= 8 * 1024**3 and
-            int((cgroup / "memory.swap.max").read_text()) == 0 and
             0 < int((cgroup / "pids.max").read_text()) <= 128)
 
 
@@ -179,18 +285,31 @@ def main():
     if len(sys.argv) > 3 and sys.argv[1] == "targets":
         print(json.dumps(git_pins(sys.argv[2], sys.argv[3:])))
         return 0
-    if sys.argv[1:] != ["run"]:
+    if sys.argv[1:] not in (["run"], ["replay"]):
         return 2
-    if not constrained():
+    validating = sys.argv[1] == "replay"
+    if not constrained(uid=65533 if validating else 65534):
         return 74
     os.umask(0o077)
-    payload = sys.stdin.buffer.read(12 * 1024 * 1024 + 1)
-    if len(payload) > 12 * 1024 * 1024:
+    limit = (24 if validating else 12) * 1024 * 1024
+    payload = sys.stdin.buffer.read(limit + 1)
+    if len(payload) > limit:
         return 74
+    job, proof = json.loads(payload), None
+    if validating:
+        proof = base64.b64decode(job["proof"], validate=True)
+        challenge, job = job["challenge"], job["input"]
     with tempfile.TemporaryDirectory(dir="/tmp") as work:
-        result = verify(json.loads(payload), Path("/opt/oma"), Path("/opt/fc"), Path(work),
-                        "/opt/lean/bin:/usr/bin:/bin")
-    return {"verified": 71, "invalid": 72, "review": 73}.get(result, 74)
+        result = verify(job, Path("/opt/oma"), Path("/opt/fc"), Path(work),
+                        "/opt/lean/bin:/usr/bin:/bin", proof=proof, export=not validating)
+    if validating and result == "verified":
+        response = hashlib.sha256((challenge + hashlib.sha256(proof).hexdigest()).encode()).hexdigest()
+        sys.stdout.write(response)
+        return 71
+    if not validating and isinstance(result, bytes):
+        sys.stdout.buffer.write(result)
+        return 71
+    return {"invalid": 72, "review": 73}.get(result, 74)
 
 
 if __name__ == "__main__":

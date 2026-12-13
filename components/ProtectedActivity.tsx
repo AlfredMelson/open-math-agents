@@ -26,8 +26,8 @@ export default function ProtectedActivity({ problem }: { problem: string }) {
   if (!Object.values(c).some(Boolean)) return null;
   return <section aria-label="Protected submissions">
     <p role="status"><strong>Protected submissions</strong> · {c.pending} awaiting review · {c.checking} checking ·{" "}
-      {c.verified} verified and unpublished · {c.published} published</p>
-    <p>Pending files are private. Verification order does not decide priority.</p>
+      {c.verified} passed automated checks · {c.published} published</p>
+    <p>Pending files are private. Publication requires independent source review. Check order does not decide priority.</p>
     {c.published > data.ids.length && <p>Showing the latest {data.ids.length} releases.</p>}
     {data.ids.length > 0 && <ul>{data.ids.map((id,i) => <li key={id}>
       <a href={`/api/shield?published=${id}`}>Published package {i+1} (JSON)</a>

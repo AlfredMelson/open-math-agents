@@ -298,8 +298,9 @@ test('signed sessions, owner-only actions, projected public metadata and placeho
 
 test('legacy hold is durable before cursor advance, nested closure, disabled bypass and error suppression', async t=>{
   const {s}=setup(t);
-  const rows=['mo-1','mo-1.R1','mo-1.R1.H2.R3.H1','mo-10','mo-2'].map((id,i)=>({pr:i+1,path:'proofs/'+id+'.lean',id}));
-  const env={SHIELD_SCOPES:'mo-1',SHIELD:{fetch:req=>gateway(req,s)}};
+  const rows=['mo-1','mo-1.R1','mo-1.R1.H2.R3.H1','mo-10','mo-3'].map((id,i)=>({pr:i+1,path:'proofs/'+id+'.lean',id}));
+  const env={SHIELD_SCOPES:'mo-1,mo-2',SHIELD:{fetch:req=>gateway(req,s)}};
+  await assert.rejects(partitionLedger({...env,SHIELD_SCOPES:'mo-1'},rows));
   assert.ok(reserved(scopes(env),'mo-1.R1.H1.R2.H3.R4'));
   for(let i=0;i<2;i++) assert.deepEqual(await partitionLedger(env,rows),{ready:rows.slice(3),held:3});
   assert.equal(health(s).held,3);

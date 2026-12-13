@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import childProcess from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
+import { digest, hash } from '../tools/shield/protocol.mjs';
 import { check, invocation } from '../tools/shield/worker.mjs';
 
 const target = { problem: 'synthetic', statement: '1'.repeat(64), proposition: '2'.repeat(64), base: '3'.repeat(40) };
@@ -24,20 +25,31 @@ test('only an immutable offline image with private scratch and capped resources'
   assert.ok(!args.some(x => /^(-v|--mount|--volume|--env|--privileged|--pid=host)/.test(x)));
 });
 
-test('broker forwards one pinned file via stdin, ignores logs, and requires a specific process result', async t => {
+test('broker forwards one pinned file via stdin, ignores logs, and requires an independent replay', async t => {
   const descriptor = Object.getOwnPropertyDescriptor(process, 'platform');
   const previous = process.env.OMA_NO_LOCAL_CHECKS;
-  let exit, sent;
+  let exit, sent, replayExit = 71, challengeValid = true, certificate = 'synthetic data';
   const mock = t.mock.method(childProcess, 'spawn', (exe, args, options) => {
     assert.equal(exe, '/usr/bin/docker');
-    assert.deepEqual(args, invocation(image));
-    assert.deepEqual(options.stdio, ['pipe', 'ignore', 'ignore']);
+    const replay = args.at(-1) === 'replay';
+    assert.deepEqual(args, invocation(image, replay));
+    assert.deepEqual(options.stdio, ['pipe', 'pipe', 'ignore']);
     assert.deepEqual(Object.keys(options.env).sort(), ['DOCKER_CONFIG', 'HOME', 'PATH']);
     assert.ok(options.timeout > 0);
     const child = new EventEmitter();
     child.stdin = new EventEmitter();
+    child.stdout = new EventEmitter();
     child.stdin.end = input => {
+      if (replay) {
+        const request = JSON.parse(input);
+        assert.deepEqual(request.input, sent);
+        assert.equal(Buffer.from(request.proof, 'base64').toString(), certificate);
+        const reply = challengeValid ? digest(request.challenge + digest(certificate)) : '0'.repeat(64);
+        child.stdout.emit('data', Buffer.from(reply));
+        return child.emit('close', replayExit);
+      }
       sent = JSON.parse(input);
+      child.stdout.emit('data', Buffer.from(certificate));
       if (exit === 'error') child.emit('error', new Error(file.content));
       else child.emit('close', exit);
     };
@@ -59,13 +71,29 @@ test('broker forwards one pinned file via stdin, ignores logs, and requires a sp
     assert.equal(await check(job, { ...policy, targets: [...policy.targets, ...policy.targets] }), 'review');
     assert.equal(await check(job, { ...policy, image: 'untrusted' }), 'retry');
     assert.equal(mock.mock.callCount(), 0);
-    for (const [status, answer] of [[71, 'verified'], [72, 'invalid'], [73, 'review'],
+    for (const [status, answer] of [[72, 'review'], [73, 'review'],
         ...[0, 1, 74, 124, 125, 137, null, 'error'].map(code => [code, 'retry'])]) {
       exit = status;
       sent = null;
       assert.equal(await check(job, policy), answer);
       assert.deepEqual(sent, { ...file, ...target });
     }
+    exit = 71;
+    assert.deepEqual(await check(job, policy), { result: 'verified', validation:
+      hash('validation', { image, target, files: [file], certificate: digest(certificate) }) });
+    challengeValid = false;
+    assert.equal(await check(job, policy), 'review');
+    challengeValid = true;
+    replayExit = 137;
+    assert.equal(await check(job, policy), 'retry');
+    replayExit = 73;
+    assert.equal(await check(job, policy), 'review');
+    const before = mock.mock.callCount();
+    certificate = '';
+    assert.equal(await check(job, policy), 'review');
+    certificate = 'a'.repeat(8 * 1024 * 1024 + 1);
+    assert.equal(await check(job, policy), 'review');
+    assert.equal(mock.mock.callCount(), before + 2);
   } finally {
     mock.mock.restore();
     syncBuiltinESMExports();

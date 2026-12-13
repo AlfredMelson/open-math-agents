@@ -2,7 +2,7 @@
 
 **Review only. No pilot or production activation.** Nothing in this branch provisions service bindings, a gateway, keys, an image, a pilot scope or a production database. Existing submissions are still public or subject to legacy disclosure. Never submit unpublished work to evaluate this branch. Use synthetic examples only.
 
-[Contributor guide and FAQ](contributor.md) · [Protocol and design decisions](protocol.md) · [Verification](verification.md) · [Operating and migration guide](operations.md) · [Risks and privacy](assurance.md) · [Budgets](budget.md) · [Measurements](performance.md)
+[Contributor guide and FAQ](contributor.md) · [Protocol and design decisions](protocol.md) · [Recognition](recognition.md) · [Witness and recovery drills](custody.md) · [Verification](verification.md) · [Operating and migration guide](operations.md) · [Risks and privacy](assurance.md) · [Budgets](budget.md) · [Measurements](performance.md)
 
 ## Review the whole change
 
@@ -39,7 +39,7 @@ sequenceDiagram
 
 ## Verification commands
 
-From a clean checkout with Node 24, OpenSSH, Python 3, Git and Bash. Only the browser and TypeScript checks require site dependencies. Use normal site data preparation for the full type check. The protected tests generate their own material. They neither contact GitHub nor use contributor credentials.
+From a clean checkout with Node 22.23.5 (or a compatible maintained runtime), OpenSSH, Python 3, Git and Bash. Only the browser and TypeScript checks require site dependencies. Use normal site data preparation for the full type check. The protected tests generate their own material. They neither contact GitHub nor use contributor credentials.
 
 ```sh
 node --test tests/shield*.test.mjs
@@ -51,7 +51,7 @@ node tests/shield-browser.mjs
 node_modules/.bin/tsc --noEmit --incremental false
 ```
 
-The Python Lean test requires the pinned Lean and Lake tools on PATH and uses a small fixture. The browser test requires matching Playwright Chromium. It bundles the component with the installed site toolchain and mocks every request. Neither test runs a hosted worker. Repeat relevant existing suites, particularly tests/test_oma.sh, tests/test_oma_batch.sh, tests/submit.test.mjs, tests/mainindex.test.mjs, tests/ledger*.test.mjs and tests/verdictcaller.test.mjs. Never use public Actions to check a real sealed job.
+The Python Lean test requires the pinned Lean and Lake tools on PATH and uses a small fixture. The browser test requires matching Playwright Chromium. It bundles the component with the installed site toolchain and mocks every request. Neither test runs a hosted worker. The separate Linux rehearsal in [verification.md](verification.md) requires an isolated, credential-free host. Use the site lockfile and an engine-compatible runtime for integration tests. Repeat relevant existing suites, particularly tests/test_oma.sh, tests/test_oma_batch.sh, tests/submit.test.mjs, tests/mainindex.test.mjs, tests/ledger*.test.mjs and tests/verdictcaller.test.mjs. Never use public Actions to check a real sealed job.
 
 ## Approval boundary
 

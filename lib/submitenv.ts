@@ -4,6 +4,7 @@ import { githubKeyLookup, kvSeqMark, LIMITS, liveStrict, restoreGuardReader, res
 import { D1SubmitStore, type D1Like } from "@/lib/submitstore";
 import { MAIN_GEN_GUARD, MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
 import { prerequisiteOf } from "@/lib/prereq";
+import { queueHolds } from "@/lib/shield";
 
 /**
  * Bindings for submissions through the site. The D1 database is optional: without the SUBMISSIONS binding the
@@ -20,6 +21,7 @@ export function submitStore(): D1SubmitStore | null {
     keepLoneHours: hours(e.SUBMIT_KEEP_LONE_HOURS), keepMaxHours: hours(e.SUBMIT_KEEP_MAX_HOURS),   // 72, 96
     mainIndexMaxAgeMs: mainIndexMaxAgeMs(),   // (the claim's filed-early rule uses the door's freshness window)
     prereqHold: { prerequisiteOf, mainGenGuard: MAIN_GEN_GUARD },
+    creditHolds: env.SHIELD_SCOPES === undefined && !env.SHIELD ? undefined : rows => queueHolds(env, rows),
   }) : null;
   return store;
 }

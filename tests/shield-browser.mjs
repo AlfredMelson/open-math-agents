@@ -26,6 +26,8 @@ for(const width of [320,1280]){
   const section=page.getByRole('region',{name:'Protected submissions'});
   await section.waitFor({timeout:3000});
   assert.match(await page.getByRole('status').innerText(),/3 awaiting review/);
+  assert.match(await page.getByRole('status').innerText(),/1 passed automated checks/);
+  assert.match(await section.innerText(),/Publication requires independent source review/);
   assert.ok(!(await page.content()).includes(canary));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.keyboard.press('Tab');

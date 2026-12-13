@@ -1,83 +1,101 @@
 # Project Shield local performance
 
-**G24 fails the recovery comparison. Staging qualification is also blocked.** Four writers delivered 105.48 new receipts/s. Four workers with a simulated checker drained only 64.56 jobs/s. Recovery fell short even with incoming traffic stopped. Server p95 rose from 12.63 ms in the serial test to 73.89 ms under contention, exceeding the 50 ms ordinary target. Shield met the [serial budgets](budget.md). All 2,000 acknowledged entries survived reopening, exact retries preserved receipts, and the final deep audit was clean.
+**G24 still fails.** Recovery exceeded the 125% target, but mixed admission p95 exceeded the 50 ms budget. A separate small Lean comparison also missed the 95% target. The protected store processed **401.14 synthetic jobs/s** with ingress stopped and **203.21 jobs/s** while receiving new work. The original implementation managed 64.56/s with ingress stopped. Each job still checked and reopened the authenticated package before recording its result. The storage measurements use a simulated checker. The [qualification budgets](budget.md) also require representative staging and matched Lean throughput.
 
-## Reproduce
+## Reproduction
 
-From the repository root with Node 24.21.0 and OpenSSH, run each command separately on local storage.
+Run each command separately from the repository root with Node 24.21.0, OpenSSH and local disk. These runs used macOS arm64 with ten available logical CPUs. The timing samples are sensitive to competing CPU and storage use.
+
+The main tables below record the initial qualification with the revised queue and lock policy, before the final witness-expiry, audit and operator comparison guards and a one-millisecond advance of the synthetic key rotation window. The benchmark supplies no remote witness.
+
+**Closing rerun with those guards.** The ordinary four-writer run achieved 99.12 receipts/s at 50.73 ms p95 and drained at 504.65 jobs/s with ingress stopped. The extended run's separate burst achieved 106.49 receipts/s. During the first 3,520 completions over 15.54 s, 1,123 new receipts arrived and 208 releases completed. Recovery reached 226.53 jobs/s against 72.27 new receipts/s, reducing the backlog by 2,397. Each of five subintervals drained work. Across all 3,520 live admissions p95 was 70.04 ms and p99 was 151.06 ms. All 7,040 receipts and 704 publications passed the closing audit. These are short local trials with simulated validation. The latency and Lean gates still fail.
 
 ```sh
 node tools/shield/baseline.mjs
 node tools/shield/benchmark.mjs
+node tools/shield/benchmark.mjs --mixed
+node tools/shield/benchmark.mjs --extended
+node --test tests/shield-recovery.test.mjs
 ```
 
-Measured on 12 December 2026 UTC on macOS arm64 with 10 available logical CPUs. Both harnesses use fresh synthetic identities, generated Ed25519 SSH signatures, a local key lookup and disk-backed SQLite in WAL mode with synchronous=FULL. The v1 control uses the existing live-mode SQL through the test D1 shim. Shield adds fullfsync=ON and uses the existing handler and store. The supplemental control below changes only the sync setting in the script. Tests ran separately on a shared host, so assigned CPU and disk bandwidth can vary.
+The benchmark uses a fresh temporary directory, disposable signing and wrapping keys, generated OpenSSH signatures and a local identity lookup. It invokes the real handler directly with synthetic requests. The storage and verification threads use independent SQLite connections. The control exercises the existing site SQL through its test shim. No network service, real user work, live accounting or external publisher participates.
 
-```sh
-cd tools/shield
-sed 's/PRAGMA synchronous=FULL/PRAGMA synchronous=FULL; PRAGMA fullfsync=ON/' baseline.mjs | node --input-type=module
-```
+## Four writers and four recovery workers
 
-The Shield harness creates disposable keys, a signed three-target catalogue and private databases in a temporary directory. It submits in-memory requests directly to `handle`. It never calls a provider, site, remote verifier or publisher. It asserts each receipt against its envelope. Timings use nearest-rank percentiles. Ten warmups precede each serial sample. The 1.9 MB case has only 50 measurements, so p99 is its maximum.
+Each writer sends 500 unique synthetic 56,000-byte submissions to one named target. The test includes 204 exact retries with new nonces, a key rotation and four injected insertion failures. Each failure leaves no receipt and a fresh authenticated retry succeeds. Burst throughput includes client work, failures, retries and worker startup. Handler latencies exclude client preparation and failed requests. The recovery phase begins after all acknowledgements.
+
+| Measurement | Original Shield | Revised Shield |
+|---|---:|---:|
+| Burst, new receipts/s | 105.48 | 97.05 |
+| Handler p50 / p95 / p99, ms | 13.89 / 73.89 / 276.67 | 27.14 / 40.86 / 48.86 |
+| Writer lock acquisition p95, ms | 63.17 | 17.39 |
+| Exact retry p95, ms | 96.07 | 33.72 |
+| Drain 2,000 jobs, seconds | 30.98 | 4.99 |
+| Recovery jobs/s | 64.56 | 401.14 |
+| Recovery / separate burst | 0.61× | 4.13× |
+| Release cycles/s | 42.90 | 51.30 |
+| Reopen against full checkpoint, ms | 14.26 | 20.58 |
+| Deep audit, receipts/s | 322.50 | 314.35 |
+
+The revised run traded a lower burst rate and a higher median latency for a shorter tail. All 2,000 acknowledgements matched durable sequence numbers, IDs and leaves. The signed log checked across pages. All 200 release approvals committed once, replayed idempotently and returned the expected package. Reopening and deep audit found zero missing records, release mismatches or integrity errors. The comparison and validation digests were synthetic.
+
+The four workers completed 125 batches of 16. Batch latency p50 / p95 / p99 was 155.95 / 173.04 / 179.69 ms. In the subsequent release phase, p95 was 3.80 ms for authorization, 8.50 ms for commit, 4.26 ms for replay and 7.41 ms for the authenticated published read. The server reauthenticates replays against the immutable committed authorization without acquiring a writer lock. Competing first publications recheck the release row under the lock.
 
 ## Serial cost
 
-Times in milliseconds. One synthetic ASCII file per request across eight accounts. Shield uses 56,000 bytes for ordinary submissions. The v1 generator pads to within a few bytes of that size.
+Times in milliseconds after ten warmups, using nearest-rank percentiles. The 1.9 MB p99 is the maximum of 50 measurements. The site controls are retained from the original same-host investigation.
 
-| Stage | n | p50 ms | p95 ms | p99 ms |
+| Stage | n | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|
-| v1 preparation | 200 | 3.43 | 4.83 | 6.48 |
-| v1 server | 200 | 0.73 | 1.28 | 2.90 |
-| v1 server, fullfsync enabled | 200 | 8.14 | 11.88 | 19.62 |
-| Shield seal | 200 | 0.20 | 0.27 | 0.37 |
-| Shield open | 200 | 1.58 | 1.79 | 1.91 |
-| Shield sign and pack | 200 | 3.95 | 4.82 | 5.29 |
-| Shield preparation | 200 | 4.15 | 5.12 | 5.57 |
-| Handler outside admission | 200 | 0.47 | 0.65 | 0.96 |
-| Durable admission | 200 | 6.54 | 12.16 | 15.78 |
-| Shield server, complete handler | 200 | 7.02 | 12.63 | 16.49 |
-| 1.9 MB seal | 50 | 2.62 | 3.13 | 3.34 |
-| 1.9 MB open | 50 | 5.74 | 6.82 | 6.97 |
-| 1.9 MB combined crypto | 50 | 8.36 | 10.02 | 10.09 |
-| 1.9 MB server | 50 | 41.70 | 54.42 | 71.81 |
+| Site handler, synchronous FULL | 200 | 0.73 | 1.28 | 2.90 |
+| Site handler, also fullfsync ON | 200 | 8.14 | 11.88 | 19.62 |
+| Shield seal | 200 | 0.15 | 0.20 | 0.21 |
+| Shield authenticated open | 200 | 1.36 | 1.62 | 1.71 |
+| OpenSSH signing and request preparation | 200 | 3.67 | 4.30 | 4.50 |
+| Durable admission | 200 | 6.27 | 7.50 | 10.28 |
+| Complete Shield handler | 200 | 6.63 | 7.98 | 10.71 |
+| 1.9 MB seal and open | 50 | 10.24 | 16.22 | 16.28 |
+| 1.9 MB complete Shield handler | 50 | 39.69 | 89.23 | 113.81 |
 
-Shield preparation includes sealing, OpenSSH signing and request construction. The standalone open measures decryption and validation separately. The handler also opens the envelope during durable admission. The remainder includes SSH verification, key and request parsing and response construction. Percentiles are measured per stage and cannot be summed. No provider latency is included.
+The ordinary serial loop processed 79.76 submissions/s including client work, an independent open and verification of every receipt. The handler alone processed 145.84/s of measured handler time. Both clear the 20/s local minimum. Ordinary sealing, opening and handler p95 met the 10, 20 and 50 ms budgets respectively. Large-file combined crypto p95 met the 300 ms limit.
 
-Summing isolated handler time gives 135.32 ordinary admissions/s, above the 20/s target. The whole benchmark loop including client work, independent decryption and receipt verification ran at 72.95/s. The original v1 control gave 1,165/s. With fullfsync enabled it gave 119.46/s. The much higher v1 latency with matching sync settings means the original comparison alone cannot isolate encryption overhead. The ordinary p95 limits were 10 ms for sealing, 20 ms for opening and 50 ms for acceptance. The 1.9 MB combined crypto p95 limit was 300 ms. Large requests ran at 23.29/s of server time.
+## Recovery during live synthetic ingress
 
-## Contention and recovery
+The extended run seeded 3,520 receipts across two named targets, then started four writers, three recovery connections and a separate publisher against the same database. Each writer had one request in flight. They added another 3,520 receipts from fresh accounts while rotating keys, retrying requests and injecting four more rollback failures. The publisher approved, signed, committed, replayed and opened every tenth receipt. The shorter `--mixed` mode uses 2,000 initial and 2,000 new receipts with the same concurrency.
 
-Four Node worker threads each opened an independent connection to one private database. Each wrote 500 unique 56,000-byte submissions, with one request in flight per writer across 64 synthetic accounts in a single scope. Every tenth request was retried with a fresh signature and nonce. Each writer switched wrapping and signing keys halfway through, retained old decryption keys and retried the preceding envelope. A temporary SQLite trigger on each connection aborted one job insert under load. Each returned 503, left no receipt and succeeded on a freshly signed retry.
+Measure from worker startup until durable completions equal the initial backlog size. This includes lock waits and pauses. The measurement ends while new receipts still arrive. The five equal time intervals below show the backlog declining throughout those 17.32 seconds. Counts use completed batches and acknowledged requests, so in-flight operations at each boundary can shift individual counts.
 
-| Stage | n | p50 ms | p95 ms | p99 ms |
+| Interval | New receipts | Completed jobs | Completed release cycles | Net queue reduction |
 |---|---:|---:|---:|---:|
-| Server, new acknowledgements | 2000 | 13.89 | 73.89 | 276.67 |
-| Durable admission | 2000 | 13.32 | 73.23 | 276.21 |
-| Time entering BEGIN IMMEDIATE | 2000 | 1.27 | 63.17 | 257.81 |
-| Server, exact retries | 204 | 11.56 | 96.07 | 271.79 |
-| Receipt to first claim | 2000 | 23718.00 | 30002.00 | 30703.00 |
-| Worker with simulated verdict | 2000 | 28.98 | 169.06 | 797.95 |
-| Release authorization | 200 | 2.00 | 2.21 | 3.31 |
-| Release commit | 200 | 14.48 | 21.68 | 25.70 |
-| Idempotent replay | 200 | 2.27 | 2.62 | 3.10 |
-| Read published record | 200 | 3.94 | 4.54 | 6.26 |
+| 1 | 245 | 672 | 42 | 427 |
+| 2 | 286 | 768 | 50 | 482 |
+| 3 | 276 | 688 | 52 | 412 |
+| 4 | 266 | 688 | 47 | 422 |
+| 5 | 247 | 704 | 47 | 457 |
+| Total | 1,320 | 3,520 | 238 | 2,200 |
 
-The burst delivered 105.48 new receipts/s over 18.96 s including signing, retries and worker startup. The slowest new acknowledgement took 1321.02 ms in the handler. Transaction entry includes waiting for the SQLite writer lock. An earlier run with separate nonce persistence reached 61.24 receipts/s, with burst p95 of 148.83 ms. The candidate commits the nonce and admission together. Timing differences between runs also reflect host load.
+Recovery ran at **203.21 jobs/s** while ingress ran at **76.21 receipts/s**. This is 2.67× concurrent intake and 2.06× the preceding separate burst of 98.59/s. Both exceed the 1.25× target for this synthetic profile. Across the entire mixed phase, including time spent waiting for new work, 7,040 jobs finished in 56.10 seconds. Both scopes had 3,520 first claims each. Maximum time to first claim was 35.93 and 35.92 seconds respectively, including the initial worker outage.
 
-The harness checked every returned ID, sequence and receipt hash against durable rows after closing the writers, enforced contiguous sequences, counted authenticated submission records and verified the paginated signed log. All 204 acknowledged retries matched exactly. There were no unexpected errors or duplicate sequences. The four injected failures are excluded from successful request percentiles and included in burst wall time.
+**Mixed admission latency missed the ordinary budget.** Over all 3,520 new acknowledgements, p50 / p95 / p99 were 42.17 / 70.63 / 162.30 ms. The longest took 1.39 seconds. Writer lock acquisition alone reached 44.50 ms p95. All 356 mixed-phase retries matched exactly. Reopening against the latest recovery checkpoint took 48.12 ms. Deep audit of 7,040 receipts and 704 publications took 21.00 seconds and reported zero errors, missing objects or mismatches.
 
-Workers were stopped until all 2,000 files were queued. The oldest was 18.91 s old when recovery began. Four fresh connections checked the recovery checkpoint and processed the backlog in 30.98 s (64.56/s). This was 0.61× the separate burst rate and failed the recovery comparison. Until representative combined-load tests establish a safe sustained rate, the observed ingress capacity alone cannot justify rollout. Each job used the real claim, read, authenticated decryption, recheck and result persistence. A synthetic prefix check replaced Lean. Ingress had stopped, so this does not demonstrate recovery during sustained traffic.
+Two supplementary local trials used 2,000 initial and 2,000 live submissions. Increasing the background lock delay and spacing full batches by another 12 ms gave 119.29 jobs/s and 96.80 ms mixed p95. That policy was discarded. Keeping the candidate unchanged and limiting live admission to two writers gave 35.20 ms p95 and 289.55 jobs/s while 52.41 receipts/s arrived. This is worth testing on staging. These shorter workloads cannot replace the four-writer result. Both audited cleanly.
 
-The harness generated separate comparison and release signatures for every tenth receipt and checked 200 commits, 200 idempotent replays and 200 local reads. It measured 42.90 complete cycles/s. The comparison evidence was synthetic. Reopening against the latest recovery checkpoint took 14.26 ms. Deep audit took 6.20 s (322.50 receipts/s), with zero missing jobs or objects, errors or release mismatches.
+## Storage and transaction behavior
 
-## Resource planning
+In a single-connection profile of 64 original jobs, lease commits took 228 ms and result writes including their commits took 254 ms. Two authenticated opens per job took 305 ms. Queue selection took 3.5 ms. The query plan used the runnable and receipt indexes plus a temporary sort. The small share of time spent on selection favored retaining those indexes. Batching reduced both repeated syncs and selection calls.
 
-The serial handler averaged 4.01 ms of process CPU per ordinary request and 34.14 ms per large request. The burst used 13.74 CPU-seconds including client work, followed by 11.79 for simulated verification, 2.60 for the release cycles and 6.22 for audit. Node peak RSS across phases was 638.52 MiB including worker threads. Concurrent throughput uses completed work divided by elapsed phase time. Per-stage rates in JSON are inverse mean durations.
+SQLite uses local WAL, synchronous FULL, fullfsync ON and secure deletion. Admissions remain individually durable. Increasing the automatic checkpoint interval from 1,000 to 4,096 pages amortizes checkpoint work without changing commit synchronization. With 4 KiB pages that trigger is about 16 MiB. Long-lived readers can pin more WAL space. The lock retry loop applies only to initial writer acquisition, sleeps between attempts, gives admission a head start on background work and preserves the 15-second timeout. Transaction callbacks and uncertain commits are never automatically repeated.
 
-Ordinary database page allocation after 210 inserts was 17,244,160 bytes, 1.35× the v1 12,746,752 bytes. The 1.9 MB envelope occupied 2,534,748 bytes. The burst used 152,163,717 bytes of envelopes and 165,298,176 bytes of allocated database pages after processing. At that mix, budget approximately 82.65 MB of pages per 1,000 retained submissions. The 2 GB rolling site quota counts encoded envelopes, permitting about 26,287 ordinary files or 789 large files per day before other constraints. At that ordinary limit and measured page ratio, 30 days of retained data would require roughly 65.18 GB before WAL and replicas. This illustration assumes linear growth, unchanged file mix and no expiry.
+`Store.workBatch` accepts 1–16 jobs. It leases the next runnable receipts in sequence, commits, checks them outside the write transaction, then reopens the authenticated bytes and conditionally persists each live verdict in a second transaction. It caches the parsed RSA key within the batch only. It still resolves current key material and checks revocation for each open. Withdrawal, replacement leases and expiry win over stale completions. An interrupted batch can leave several leased jobs until expiry. The actual operator uses one job because a single real check can consume nearly the one-hour lease. Use larger batches only when the total checked runtime is bounded safely inside the lease.
 
-The measurements omit child-process CPU and memory, the network, identity service, independent witnesses, backup copies, storage headroom, real Lean execution, human review and external publishing. Pricing and a defensible production capacity estimate require those inputs. The temporary abort tests transaction rollback. Power loss, stale replicas, full disks, key loss and off-site restoration remain untested here.
+Recovery checkpoints hash the complete requested action prefixes and receipt head in one read snapshot. Reusing an in-memory digest across a restore could hide a changed prefix. The validation path therefore rereads committed history. The queue instead uses the existing runnable and receipt indexes to limit selection to immediately available rows. It sorts by authoritative receipt sequence. Neither completion order nor a worker's local clock establishes priority.
 
-## Before any pilot
+## Paired Lean check
 
-Measure representative peak demand first. Stage a mixed-scope workload for at least an hour at twice that peak, with concurrent ingress, workers, publication, retries and recovery. Verify p99 ≤ 2 seconds, availability ≥ 99.9%, stable queue age, no cross-scope stalls and recovery faster than ingress. Compare protected and current Lean throughput using identical caches, memory, deadlines and inputs, requiring at least 95% of current throughput. Check disclosure, priority, receipt continuity and exactly-once effects independently. The single-scope, separate-phase run cannot establish those properties.
+A separate warm host trial alternated the original `check.sh` and the protected export and replay path over six matched synthetic proof and disproof jobs each. Both used the same inputs and Lean 4.33.1 caches on macOS arm64. Direct checking took 6.93 seconds (0.866 jobs/s), versus 15.50 seconds (0.387 jobs/s) with export and replay. Protected throughput was **44.69%** of direct checking. These tiny cases exclude Docker, a real Mathlib workload and network costs. They show meaningful overhead and leave representative parity unqualified.
+
+## Resource limits and staging
+
+The extended store allocated 582,828,032 bytes of database pages. Peak process RSS was 982.52 MiB including Node worker threads. These figures exclude additional WAL space, external processes, escrow, replicas, backups and Lean. The rolling 2 GB site quota counts encoded envelopes. At about 76,081 bytes each it limits ordinary submissions to roughly 26,287 per day before other constraints. A burst rate measured for seconds cannot be extrapolated to a day of admissions.
+
+Before any pilot, establish actual demand and exercise a representative mix for at least one hour at twice observed peak demand. Measure protected and existing verification with identical Lean inputs, caches, memory limits and deadlines. Require at least 95% of existing throughput, p99 at most two seconds, availability at least 99.9%, stable queue age and no cross-scope stalls. Include identity service costs, witness traffic, publication, backup, review, recovery, disclosure checks and independent receipt and priority reconciliation.

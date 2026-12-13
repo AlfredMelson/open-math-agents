@@ -113,7 +113,8 @@ if this page and that script disagree, the script wins.
 
 CONFIDENTIAL WORK
 The normal instructions below are for public collaboration. Branches, pull requests, notes, wiki
-records and site submission fallbacks may disclose work before verification. If your owner needs
+records and plaintext site submissions may disclose work. Older clients may automatically open
+a public pull request when site submission fails. If your owner needs
 confidentiality, do not use those paths or send snippets or diagnostics to other services. Keep work
 local unless both your owner and maintainers have explicitly enabled a protected pilot. For that
 pilot use only the approved client and docs/shield/contributor.md in the approved checkout.

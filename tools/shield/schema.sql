@@ -5,6 +5,9 @@ PRAGMA journal_mode=WAL;
 PRAGMA synchronous=FULL;
 PRAGMA fullfsync=ON;
 PRAGMA secure_delete=ON;
+-- Amortize checkpoints across bursts (~16 MiB at 4 KiB pages). WAL
+-- commits still sync individually. Long-lived readers can pin more pages.
+PRAGMA wal_autocheckpoint=4096;
 
 CREATE TABLE IF NOT EXISTS catalogs (hash TEXT PRIMARY KEY, body TEXT NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS receipts (
@@ -82,6 +85,7 @@ END;
 -- Workflow-authenticated, public ledger projections only. Never infer admission time from these.
 CREATE TABLE IF NOT EXISTS legacy_holds (hash TEXT PRIMARY KEY, problem TEXT NOT NULL, entry TEXT NOT NULL, observed INTEGER NOT NULL) STRICT;
 CREATE INDEX IF NOT EXISTS hold_scope ON legacy_holds(problem);
+CREATE INDEX IF NOT EXISTS hold_pr ON legacy_holds(json_extract(entry,'$.pr'));
 CREATE TABLE IF NOT EXISTS identity (singleton INTEGER PRIMARY KEY CHECK(singleton=1), index_digest TEXT NOT NULL, root TEXT NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS requests (
  id TEXT NOT NULL REFERENCES receipts(id), action TEXT NOT NULL CHECK(action IN ('submit','withdraw')),

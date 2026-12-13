@@ -1,6 +1,6 @@
 # Private Lean verification
 
-**Review candidate. G12, G13, G14, G16 and G24 remain blocked for deployment.** The broker's `verified` state records the configured checker's decision. Publishing needs separate approval. Keep the release and accounting integrations off pending independent qualification on private Linux infrastructure.
+**Review candidate. G12, G13, G14, G16 and G24 remain blocked for deployment.** In operator mode `verified` means a certificate passed a separate kernel replay for the pinned goal. Source fidelity requires a signed independent comparison before release. Keep the release and accounting integrations off pending independent qualification on private Linux infrastructure.
 
 ## Existing behavior and trust boundary
 
@@ -35,31 +35,84 @@ Build offline on an authorized private machine. The runbook assumes a clean, aud
 
 ```sh
 set -euo pipefail
+[[ "$runner" =~ @sha256:[0-9a-f]{64}$ ]]
 context=$(mktemp -d)
 mkdir "$context/oma"
 git archive "$base" tools data content/proposals proofs reductions statements | tar -xf - -C "$context/oma"
 printf '%s\n' "$base" > "$context/oma/BASE"
-cp tools/shield/worker.py tools/shield/worker.Dockerfile "$context/"
+cp tools/shield/worker.py tools/shield/worker-*.lean tools/shield/worker.Dockerfile "$context/"
 docker build --network=none --pull=false --build-arg "RUNNER=$runner" -f "$context/worker.Dockerfile" "$context"
 ```
 
-Verify the archive against the intended tree, including file modes, the selected checker and supporting data. Reject unexpected symlinks, Git filters, namespace collisions, partial archives and any FC dependency mismatch. Record the reviewed image's immutable registry digest independently and provision that exact image locally. The runtime cannot pull. Never build from a contributor's archive. No image was built or pushed during local qualification.
+Verify the archive against the intended tree, including file modes, the selected checker and supporting data. Reject unexpected symlinks, Git filters, namespace collisions, partial archives and any FC dependency mismatch. Record the reviewed image's immutable registry digest independently and provision that exact image locally. The runtime cannot pull. Never build from a contributor's archive. The qualification image contains synthetic targets only. Never authorize that digest for real work. A production runner needs immutable prebuilt target modules and reviewed package search paths. Require exact staged source matches including the complete dependency closure, a correct cache provenance record and mode 0644 or 0755 for all required root-owned files.
 
-## Execution
+## Runtime and trust boundary
 
-1. The private broker claims an expiring attempt. [Store.read](../../tools/shield/store.mjs) verifies signature and object binding, authenticated decryption and the exact opening before dispatch. The broker owns keys and durable state. The checker receives only one job's UTF-8 file and target pins through stdin. No identity, opening, receipt, provider credentials or host mount goes into the job. Keep the Docker socket exclusively on a dedicated, trusted host. A compromised broker or daemon remains privileged.
-2. [The launcher](../../tools/shield/worker.mjs) requires Linux, an explicit allowlist and an immutable locally provisioned image. No remote Lean service, public CI, plaintext Git or in-process execution fallback. The disposable container has no external network, a read-only image, private namespaces, UID 65534, no capabilities, no privilege escalation, no core files or Docker logs and a 3 GiB tmpfs. Limits are two CPUs, 8 GiB including tmpfs, no swap, 128 processes, and 3,400 seconds with a 15-second kill grace. The parent has a separate deadline below the lease. See [Docker run](https://docs.docker.com/reference/cli/docker/container/run/), [memory and CPU](https://docs.docker.com/engine/containers/resource_constraints/), [tmpfs persistence risks](https://docs.docker.com/engine/storage/tmpfs/) and [seccomp](https://docs.docker.com/engine/security/seccomp/). Disable host swap, tracing, core dumps, automatic diagnostics and crash uploads for the trusted broker as well.
-3. [The image entry point](../../tools/shield/worker.py) checks effective [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html) limits, network interfaces, privilege flags, seccomp mode and mounts. Missing evidence yields retry. It recomputes pins, checks ambiguous imports, uses a disposable FC project with immutable packages and invokes the original checker. Replacement proofs must pass the existing 5% and 20-character shortest rule. The checker lints, stages modules, verifies the FC commit, builds the target, invokes Lean, rechecks the exact statement with [oma_guard.lean](../../tools/oma_guard.lean), then audits axioms. The allowed axioms remain propext, Classical.choice and Quot.sound. Candidate bytes must still agree after the check.
-4. Only the trusted wrapper's explicit process status is consumed. It checks checker exit, expected verdict fields, binding, theorem, polarity and acceptance reason. Other exits, container failures and timeouts are retried or held. Compiler text and verdict files stay in the guest. The release reviewer must separately check policy, attribution and publication eligibility. A receipt, successful lint, arbitrary output, empty exit or a review decision cannot alone authorize publication.
+The broker opens the receipt-bound ciphertext, checks the exact target and path against the allowlist, and sends a single file with its public pins through stdin. Separate Docker runs use the same locally provisioned digest with different UIDs and no shared scratch. Each runs with a read-only root, a 3 GiB noexec tmpfs, no external network, no host mounts, no capabilities, no privilege escalation, the default seccomp filter, disabled logging and core dumps, private namespaces, two CPUs, 128 processes, and an 8 GiB memory ceiling inclusive of scratch. The [launcher](../../tools/shield/worker.mjs) sets internal deadlines of 3,000 and 450 seconds with a 15-second kill grace. Outer deadlines total 3,530 seconds within a one-hour lease. Use one job per lease window for long checks.
 
-Statements need fidelity review. Value questions need independent answer review. Unknown targets, multiple files in one envelope, unqualified paths and unapproved replacements remain held. Submit independently checkable files as distinct envelopes. Retries preserve the receipt. A signed decision names the current review event and can requeue or disqualify that attempt. An ambiguous compilation failure, a lint refusal or an unsupported goal needs review. A failed check does not imply malicious behavior. Before release, a separate signed comparison must bind the receipt, the attempt and a digest of the evidence. A different authority signs the proposed release including that comparison. Changing a held statement into a verified proof requires a separate qualified workflow.
+[The entry point](../../tools/shield/worker.py) checks effective cgroup v2 settings, privilege flags, networking and mount options. Docker may leave memory.swap.max at max when no swap is configured. In that case the worker requires zero kernel SwapTotal, an empty device list and zero swapped cgroup bytes together. Missing evidence is a fault. Keep the host permanently swapless. Review [Docker run](https://docs.docker.com/reference/cli/docker/container/run/), [memory and CPU](https://docs.docker.com/engine/containers/resource_constraints/), [tmpfs persistence risks](https://docs.docker.com/engine/storage/tmpfs/), [seccomp](https://docs.docker.com/engine/security/seccomp/) and [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html).
 
-## Qualification boundary
+1. **Untrusted compilation.** UID 65534 runs the unchanged checker and Lean together. It recomputes pins, checks ambiguous imports, applies the shortest rule, lints, builds a private copy of the pinned project, stages prerequisites, checks the exact proposition with the existing statement guard and audits axioms. A candidate passing those checks is elaborated again in that same disposable container. The [exporter](../../tools/shield/worker-export.lean) emits a dependency-ordered JSON representation of local declarations. This UID could change a verdict or invent the entire output. No producer exit, text or byte sequence independently establishes success or disqualification.
+2. **Independent replay.** Once compilation ends the broker forwards at most 8 MiB of opaque data to a new container. UID 65533 receives the original input from the broker, recomputes its pins, repeats lint and the replacement rule, checks the FC revision, and requires prebuilt immutable imports. A merged target's source must match the pinned public blob. The validator never runs submitted Lean or imports producer modules. It generates a fixed Lean program using only validated identifiers, the pinned [statement guard](../../tools/oma_guard.lean) and [decoder](../../tools/shield/worker-replay.lean). The decoder accepts at most 4,096 theorems and safe definitions. It builds expressions as data, synchronously checks each declaration in the kernel, forbids direct use of the catalogue theorem, and checks transitive axioms against propext, Classical.choice and Quot.sound. The guard checks the expected theorem and exact goal, polarity, universe parameters and, for reductions, the ordered local Prop definitions. No submitted tactics, initializers, custom syntax, cache files, paths or plugins enter the replay.
+3. **Evidence and release.** After replay succeeds, the broker requires the exact digest response to a fresh challenge and the certificate hash. The challenge detects stale or mismatched output. Trust rests on the fresh isolated validator and the approved image. The broker binds the image, original target, ordered files and certificate digest with the protocol's validation domain. Operator mode requires that digest in the verification evidence, tied to the receipt leaf and attempt. A separate reviewer signs the independent comparison evidence and a different release authority signs publication. Their signatures bind that exact verification. No compiler diagnostics, declaration data or source appears in the public evidence or Docker logs.
 
-Run `node --test tests/shield-worker.test.mjs`, `python3 -I tests/shield-worker.py`, then `python3 -I tests/shield-worker.py --lean` with the actual Lean 4.33.1 toolchain bin directory at the front of PATH, plus Bash, Git and GNU timeout. Only fixed synthetic sources run on the host. The last command builds a tiny temporary formal-conjectures fixture importing Lean. It does not retrieve a contributor's proof or require Mathlib.
+A malicious producer could submit a different valid proof of the same proposition, or prove an implication from different hypotheses. Kernel replay establishes the mathematical claim represented by the certificate. It cannot establish that the submitted source produced exactly those declarations, that the hypotheses faithfully express the proposed reduction, or that a translation captures its informal statement. Before signing, independently compare the exact receipt opening, declaration and full dependency closure, including all hypotheses, against the intended statement and approved toolchain. Retain the comparison evidence privately and bind its digest in the review signature. The store verifies that signature and binding. A human or independently qualified comparison service must actually perform this review. A receipt, replay result or successful lint alone cannot authorize recognition.
 
-Local macOS arm64, Lean 4.33.1 (`819816b2e0a3bf405af45ae5c7af2491d8f5bee6`), Python 3.14.3 and Node 24.21.0 passed both launcher tests and all five Python tests including the real Lean fixture. A correct proof and reduction passed. A type mismatch and sorry failed. Changed statement, proposition, base and duplicate proof were held. The launcher test uses a stub process, including for errors, signals, key omission and non-verdict outputs. The controls test uses a synthetic procfs and cgroup tree. During development the host denied redirecting a verdict via /dev/stdout. The wrapper now uses an explicit private verdict file and reads the original open descriptor. No Linux daemon or approved production image was available.
+## Scope of checker parity
 
-Before pilot, independently run the image with synthetic jobs for fresh and warm caches, merged dependencies, disproofs, step targets, replacements, all policy exceptions, termination, timeout, memory pressure and repeated jobs. Attest effective namespaces and deny unrelated files, credentials, egress, shared cache writes and cross-job persistence. Inspect daemon, host supervisor, swap, telemetry, temporary data and recovery after forced termination. Record only aggregate results. Compare decisions, CPU, peak RSS, storage and throughput with the same pinned checker, limits and caches. A failed runtime invariant or unaccounted verdict must suspend intake and publication while preserving accepted ciphertext.
+The baseline is the repository's [checker](../../tools/check.sh), [lint](../../tools/lint.py), [guard](../../tools/oma_guard.lean), [value audit](../../tools/oma_audit.lean), [staging](../../tools/oma_stage.lean) and [proof length](../../tools/prooflen.py). The reviewed [#272717 head](https://github.com/lefttosolve2/open-math-agents/pull/272717) at `0a0e4928a809188b1f8db0acbdad3e021a9a4d20` updates the site's length scanner and tests. The worker keeps using prooflen.py for eligibility. Recheck the current publication base, current shortest proof and dependency closure before any approval.
 
-The checker and Lean currently share a guest UID. A compromised guest can invalidate its own result. Host flags, exit codes and lint cannot establish adversarial mathematical trust. Require an independently isolated comparison of the exact accepted declaration and dependencies against the reviewed statement before enabling release, plus external image and host qualification. Timing, resource side channels, privileged access and deployment-specific telemetry remain residual risks. Keep all release flags disabled until these controls are qualified.
+| Synthetic case | Existing decision | Protected outcome |
+| --- | --- | --- |
+| Catalogue proof, disproof, merged statement proof, merged reduction step | Kernel and axiom checks pass | Replay permitted with exact target pins and immutable warmed imports |
+| New reduction | Guard checks ordered implication with two to four hypotheses | Replay checks local definitions and implication. Held for exact hypothesis comparison even if kernel replay passes |
+| Replacement | At least 5% and 20 characters shorter by prooflen.py | Both containers require that rule. All replacements held until the shorter source itself is independently certified |
+| New translation | One sorry in main can elaborate pending review. Vacuous statement rejected | Held for fidelity review. No automatic translation verdict |
+| Placeholder value and specialist-only formula | Value may pass the special audit. Formula-by-person exception refuses an automatic proof | Both held for review |
+| Incorrect term, sorry in proof or altered certificate | Reject or fail to compile | No success. Untrusted rejection never permanently disqualifies |
+| Changed base, goal, source identity or ambiguous module | Different binding or missing prerequisite | Hold mismatched pins. Inconsistent trusted image or missing cache retries |
+| Unsupported expression, large certificate, step disproof, bundle or unapproved path | Some cases need additional policy or tooling | Hold for review |
+
+The qualified fixture exercises two reduction hypotheses. Three and four, nontrivial universes, additional Mathlib imports, names requiring escapes, legacy modules, long certificates and the full catalogue remain unqualified. The decoder deliberately has a restricted representation and replay imports only the trusted target closure. Some valid files will require review. Existing 512 KiB lint limits and named exceptions still apply below the envelope's independent byte cap. A timeout, kill, unreadable image, missing data or failed launch is retryable. An ambiguous compilation failure or replay mismatch goes to review. Exhausted retries preserve the receipt.
+
+## Reproduction and limits
+
+Run only fixed synthetic inputs in an authorized environment. Put the Lean 4.33.1 toolchain bin directory at the front of PATH with Python, Bash, Git and GNU timeout available.
+
+```sh
+node --test tests/shield-worker.test.mjs
+python3 -IB tests/shield-worker.py --lean -v
+```
+
+The Python suite uses a tiny local git project and an import-only Mathlib stub. It compares real checker decisions and independent replays without real submissions. The launcher suite uses simulated child processes for wrong challenges, oversized proof data, crashes and retries. For isolated Linux qualification, use [the synthetic builder inputs](../../tests/shield-worker.py) to provision the fixture below in an empty private staging directory. Start with a credential-free Linux runner containing the required binaries. Include only the reviewed tools listed above, large_proofs.txt and any applicable step policy marker in context/oma/tools. Use a disposable guest or equivalent dedicated test environment. Build the fixture as part of the test runner before creating the worker image.
+
+```sh
+python3 -IB -c 'from pathlib import Path; import runpy; runpy.run_path("tests/shield-worker.py")["synthetic"](Path("/opt/fc"), Path("context/oma"))'
+(
+  cd /opt/fc
+  git init --template= -q
+  git add .
+  git -c user.email=fixture@example.invalid -c user.name=Fixture commit -qm fixture
+  lake build FormalConjectures.Synthetic Mathlib OMAStatements.S_extra OMAReductions.R_synthetic_R2
+)
+python3 -IB -c 'import runpy,subprocess; pin=subprocess.check_output(["git","-C","/opt/fc","rev-parse","HEAD"],text=True).strip(); print(runpy.run_path("tests/shield-worker.py")["catalog"](pin).decode())' > context/oma/data/catalog.json
+printf 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' > context/oma/BASE
+```
+
+Freeze this synthetic runner by digest, build the worker from context as above, and provision its reviewed digest locally. Use an isolated Docker daemon with cgroup v2 and no real jobs or credentials.
+
+```sh
+node tests/shield-worker-linux.mjs --synthetic "$synthetic_worker_digest"
+```
+
+This suite checks actual container settings, namespaces, private writable space, cache and filesystem denials, loopback isolation and the environment. It lowers the PID and memory ceilings for bounded enforcement tests and shortens the deadline for the cancellation probe. It then uses the real broker and disposable worker pair for fixed synthetic cases.
+
+## Observed qualification
+
+On 13 December 2026 UTC, a disposable ARM64 Linux 6.12.117 guest ran Docker 26.1.5 with cgroup v2, seccomp and no external adapter, host shares or virtual disk. A temporary guest-only registry supplied the base digest `sha256:849c0226a16ccde9533bf38574ecc4865bab612fa1ac948af728029fdfad9c0e`. The built synthetic worker digest was `sha256:fce85d11ad2a3284b63c19eb174ebcbb581b1ca3f3d733d6ed5bf2aa8be1310e`. These historical digests identify disposable fixtures. Never authorize them for real jobs.
+
+Both UIDs passed effective namespace and mount checks. Private filesystem and environment probes found no writable shared cache or exposed credential channel. Forced exit, a shortened deadline, a 16-process ceiling and deliberate memory pressure under a 96 MiB ceiling behaved as expected. Subsequent containers began with fresh temporary storage. The normal invocation requested the full 8 GiB limit in a 6,656 MiB test guest. Only the smaller memory ceiling was tested under pressure. No containers or volumes remained.
+
+The real broker passed 11 synthetic cases. Five independent replays took 1.82 to 2.16 seconds each, including a repeated identical proof around negative cases, a disproof, a merged-statement target and a step. Six cases went to review as intended. Altered target identity, a translation and a bundle were also held. The seven host-side Python tests passed on Darwin ARM64 with the same Lean revision. A first Linux run with missing .ir.sig files had incorrectly held valid proofs. Restoring those files fixed compilation. Image builds now compile the trusted guard before a job can start.
+
+Deployment remains blocked. Qualify the actual immutable dependency closure with full Mathlib, representative memory and disk pressure, matched checker throughput, long-running cancellation and actual service recovery. Independently validate the deployment host's swap, telemetry, crash handling, daemon, keys and reviewer process. The guest test cannot rule out a privileged host, a compromised kernel or compiler, resource side channels or unauthorized logging outside the guest. Keep intake and release off pending those checks.

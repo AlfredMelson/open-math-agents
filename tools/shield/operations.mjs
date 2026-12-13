@@ -1,5 +1,5 @@
 import {createPublicKey,createPrivateKey} from 'node:crypto';
-import {distinctKeys, hash, verifyReceipt, requireThat, digest, encode} from './protocol.mjs';
+import {distinctKeys, hash, verifyReceipt, requireThat, digest, encode, hex} from './protocol.mjs';
 import {DAY, ZERO, link, scopeOf} from './store.mjs';
 
 export function health(s,deep=false) {
@@ -45,6 +45,7 @@ export function health(s,deep=false) {
             row.scope===(row.problem===null ? row.id : scopeOf(e.target,kind)));
           if(['published','verified'].includes(row.state)) {
             const evidence=JSON.parse(row.evidence);
+            if(s.config.requireValidation || s.config.worker?.requireValidation) requireThat(hex(evidence.validation));
             requireThat(evidence.result==='verified' && evidence.leaf===row.leaf &&
               s.get("SELECT 1 FROM events WHERE id=? AND attempt=? AND state='verified' AND evidence=?",row.id,evidence.token,row.evidence));
           }
@@ -56,6 +57,7 @@ export function health(s,deep=false) {
     out.errors+=s.all('PRAGMA foreign_key_check').length;
     if(s.get('PRAGMA quick_check').quick_check!=='ok') out.errors++;
   }
+  if(out.errors || out.missing || out.releaseMismatch) out.ready=false;
   return out;
 }
 

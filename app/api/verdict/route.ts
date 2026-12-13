@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { reserved, scopes } from "@/lib/shield";
+import { verdictHeld } from "@/lib/shield";
 import { timingSafeEqual } from "node:crypto";
 import { verdict2, registerReduction, deskOnline, getStepsStrict, logEvent } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
@@ -75,7 +75,9 @@ async function post(req: Request) {
     if (typeof b.problem !== "string" || !/^https:\/\/github\.com\//.test(b.pr ?? "") || !["accepted", "rejected", "fault"].includes(b.verdict)) {
       return json({ error: "bad_request" }, 400);
     }
-    if (reserved(scopes(env), b.problem)) return json({ error: "priority_review_pending" }, 503);
+    const number = typeof b.pr === "string" && b.pr.startsWith(`https://github.com/${REPO}/pull/`)
+      ? b.pr.match(/\/pull\/([1-9]\d*)$/)?.[1] : null;
+    if (await verdictHeld(env, b.problem, number ? Number(number) : null)) return json({ error: "priority_review_pending" }, 503);
     const p = getProblem(b.problem);
     // a reclassified problem is scored at the merge time (pointsAtMerge): a replay without it could record fewer points
     // than the ledger shows for a merge before the change
@@ -142,7 +144,9 @@ async function post(req: Request) {
   const replacing = files.length === 1 && files[0].status === "modified" && Boolean(id);
   if (files.length !== 1 || (files[0].status !== "added" && !replacing)) return json({ error: "not_a_single_new_file" }, 409);
 
-  if (reserved(scopes(env), path.replace(/^[^/]+\//, "").replace(/\.lean$/, ""))) return json({ error: "priority_review_pending" }, 503);
+  const member = path.replace(/^[^/]+\//, "").replace(/\.lean$/, "");
+  if (await verdictHeld(env, member, b.receipt === undefined ? b.pr : null, b.receipt === undefined ? undefined : Number(b.receipt)))
+    return json({ error: "priority_review_pending" }, 503);
   const handle = pr.handle.slice(0, 39);
   // A statement credit records the formalization of an existing catalogue problem.
   const stm = path.match(/^statements\/([^/]+)\.lean$/);

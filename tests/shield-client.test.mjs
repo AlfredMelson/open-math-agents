@@ -7,10 +7,12 @@ import * as fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { random } from '../tools/shield/protocol.mjs';
-import { fixture } from './shield-fixture.mjs';
+import { BUNDLE, random, signed, digest } from '../tools/shield/protocol.mjs';
+import { fixture, pair } from './shield-fixture.mjs';
+import { Store } from '../tools/shield/store.mjs';
+import { proposal, attest } from '../tools/shield/witness.mjs';
 
-function checkout(t) {
+function checkout(t, bundles=false) {
   const temp = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'oma-shield-')));
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
   const repo = join(temp, 'repo');
@@ -23,7 +25,7 @@ function checkout(t) {
   for (const dir of ['bin', '.config/lefttosolve', 'repo/tools/shield', 'repo/proofs', 'repo/statements', 'repo/reductions']) {
     fs.mkdirSync(join(temp, dir), { recursive: true });
   }
-  for (const file of ['oma.sh', 'shield/client.mjs', 'shield/protocol.mjs']) {
+  for (const file of ['oma.sh', 'shield/client.mjs', 'shield/protocol.mjs', 'shield/witness.mjs']) {
     fs.copyFileSync(new URL('../tools/' + file, import.meta.url), join(repo, 'tools', file));
   }
   const env = {
@@ -35,7 +37,11 @@ function checkout(t) {
   git('init', '-q');
   git('-c', 'user.name=Shield', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture', '--allow-empty');
   const base = git('rev-parse', 'HEAD');
-  const { config, root } = fixture(base);
+  const { config, root, authority } = fixture(base);
+  if(bundles) {
+    const {signature,...settings}=config.catalog;
+    config.catalog=signed('catalog',{...settings,bundles:BUNDLE},authority.private);
+  }
   fs.writeFileSync(anchor, JSON.stringify({ root }), { mode: 0o600 });
   fs.writeFileSync(join(temp, 'config.json'), JSON.stringify(config), { mode: 0o600 });
   fs.writeFileSync(net, '');
@@ -103,7 +109,7 @@ function checkout(t) {
     assert.equal(r.status, success ? 0 : 1, output);
     return output;
   }
-  return { repo, proof, state, anchor, token, wire, receipts, run };
+  return { repo, proof, state, anchor, temp, config, catalog:config.catalog, token, wire, receipts, run };
 }
 
 test('lost receipt, stable account rename, portable offline verification, status and withdrawal', t => {
@@ -202,4 +208,80 @@ test('separate receipts for batch members, parent-bound reduction and opaque new
   const rows = wire().filter(x => x.action === 'submit');
   assert.deepEqual(rows.map(x=>x.data.target.problem), ['mo-1','mo-2','mo-1',null]);
   assert.equal(new Set(rows.map(x=>x.data.id)).size,4);
+});
+
+test('installed trust protects a new checkout before consent, including explicit public retry', t=>{
+  const {run,wire}=checkout(t);
+  assert.match(run('send --public',{},false),/protected checkout/);
+  assert.match(run('submit mo-1',{},false),/authorize/);
+  assert.deepEqual(wire(),[]);
+});
+
+test('one encrypted bundle, one receipt, opaque support names and exact offline verification', t=>{
+  const {run,repo,proof,wire,receipts,token}=checkout(t,true);
+  fs.mkdirSync(join(repo,'ShieldSupport'));
+  fs.writeFileSync(join(repo,'ShieldSupport/Base.lean'),'import Mathlib\ntheorem a : True := trivial');
+  fs.writeFileSync(join(repo,'ShieldSupport/Helper.lean'),'import ShieldSupport.Base\ntheorem b : True := a');
+  fs.writeFileSync(proof,'import ShieldSupport.Helper\n-- '+token+'\ntheorem t : True := b');
+  const submit='submit --bundle mo-1 Helper Base';
+  assert.match(run(submit+' --agree-apache-2.0'),/maintainer review/);
+  assert.match(run('submit --bundle mo-1 Base Helper'),/receipt #1/);
+  const rows=wire().filter(x=>x.action==='submit');
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].data.version,BUNDLE);
+  assert.ok(!JSON.stringify(wire()).includes('ShieldSupport'));
+  const check='shield verify '+receipts()[0]+' proofs/mo-1.lean ShieldSupport/Helper.lean ShieldSupport/Base.lean';
+  assert.match(run(check),/exact source matches/);
+  fs.appendFileSync(join(repo,'ShieldSupport/Base.lean'),' ');
+  run(check,{},false);
+  run('submit --bundle mo-1 Helper',{},false);
+  assert.equal(wire().filter(x=>x.action==='submit').length,1);
+});
+
+test('installed revocations and monotonic catalogue epochs stop stale sends and unsafe verification', t => {
+  const {run,wire,state,anchor,catalog,receipts}=checkout(t);
+  const trust=JSON.parse(fs.readFileSync(anchor));
+  const set=data=>fs.writeFileSync(anchor,JSON.stringify({...trust,...data}));
+  run('shield enable --agree-apache-2.0');
+  set({minimumCatalogFrom:catalog.from+1});
+  assert.match(run('submit mo-1',{},false),/Retired/);
+  set({revoked:[digest(catalog.encryption)]});
+  assert.match(run('submit mo-1',{},false),/Retired/);
+  set({});
+  const future=join(state,'catalog-'+(catalog.from+1)+'.epoch');
+  fs.writeFileSync(future,'{}');
+  assert.match(run('submit mo-1',{},false),/rollback/);
+  fs.rmSync(future);
+  const current=join(state,'catalog-'+catalog.from+'.epoch');
+  fs.writeFileSync(current,JSON.stringify({id:random()}));
+  assert.match(run('submit mo-1',{},false),/rollback/);
+  fs.rmSync(current);
+  assert.equal(wire().filter(x=>x.action==='submit').length,0);
+  run('submit mo-1');
+  set({revoked:[digest(catalog.signing)]});
+  assert.match(run('shield verify '+receipts()[0],{},false),/Revoked/);
+});
+
+test('portable witnessed inclusion verifies offline against an independently provisioned key and predecessor',t=>{
+  const {run,wire,anchor,receipts,temp,config}=checkout(t);
+  const witness=pair(),root=config.root;
+  fs.writeFileSync(anchor,JSON.stringify({root,witness:witness.public}));
+  const empty=new Store(':memory:',config);
+  const before=attest(proposal(empty,null,witness.public),null,root,witness.public,witness.private);
+  empty.db.close();
+  run('shield submit mo-1 --agree-apache-2.0');
+  const db=new Store(join(temp,'private.db'),config);
+  const packet=proposal(db,before,witness.public);
+  const stamp=attest(packet,before,root,witness.public,witness.private);
+  db.db.close();
+  const write=(name,value)=>fs.writeFileSync(join(temp,name),JSON.stringify(value));
+  write('head',{stamp});write('before',{stamp:before});write('entries',packet.entries);
+  const n=wire().length;
+  const command='shield witness '+receipts()[0]+' ../head ../entries ../before';
+  assert.match(run(command),/independently witnessed/);
+  write('before',{});
+  run(command,{},false);
+  write('before',{stamp:before});write('entries',[]);
+  run(command,{},false);
+  assert.equal(wire().length,n);
 });

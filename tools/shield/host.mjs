@@ -4,24 +4,51 @@ import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
 import {chmodSync,readFileSync,lstatSync} from 'node:fs';
 import {readLimited} from '../../lib/submitcore.ts';
-import {encode, hash, requireThat} from './protocol.mjs';
+import {reserved,scopes} from '../../lib/shield.ts';
+import {encode, exact, hash, requireThat} from './protocol.mjs';
 import {handle,github} from './service.mjs';
+
+// Internal binding only. Withhold the acknowledgement if a caller would replace
+// a held ledger key, including a different path in the same mixed request.
+async function guardWriters(req,store) {
+  const body=JSON.parse(await readLimited(req,4_000_000));
+  exact(body,'scopes held ready nonce');
+  const {held,ready,nonce}=body;
+  requireThat(typeof nonce==='string' && /^[0-9a-f-]{36}$/.test(nonce) &&
+    Array.isArray(held) && Array.isArray(ready) && held.length+ready.length<=2000 &&
+    Array.isArray(body.scopes) && body.scopes.every(s=>typeof s==='string' && !s.includes(',')));
+  const set=scopes({SHIELD_SCOPES:body.scopes.join(',')});
+  const positive=x=>Number.isSafeInteger(x) && x>0;
+  const conflict=store.transaction(()=>{
+    store.guard();
+    requireThat(store.config.witnessUntil===undefined || Date.now()<=store.config.witnessUntil);
+    requireThat(store.config.catalog.targets.every(t=>t.problem===null || set.has(t.problem)));
+    for(const table of ['receipts','legacy_holds']) {
+      // Older reservations survive catalog rotation and rollback.
+      for(const row of store.db.prepare('SELECT DISTINCT problem FROM '+table+' WHERE problem IS NOT NULL').iterate())
+        requireThat(reserved(set,row.problem));
+    }
+    for(const row of held) {
+      requireThat(typeof row.id==='string' && reserved(set,row.id));
+      if(row.source==='verdict') {
+        exact(row,'source id pr receipt');
+        requireThat(row.pr===null ? positive(row.receipt) : positive(row.pr) && row.receipt===null);
+      } else {
+        requireThat(positive(row.pr) && typeof row.path==='string' &&
+          row.path.match(/^(?:proofs|statements|reductions)\/([^/]+)\.lean$/)?.[1]===row.id);
+      }
+      store.run('INSERT OR IGNORE INTO legacy_holds VALUES(?,?,?,?)',hash('legacy',row),row.id,encode(row),Date.now());
+    }
+    requireThat(ready.every(positive));
+    return store.get(`SELECT 1 FROM legacy_holds
+      WHERE json_extract(entry,'$.pr') IN (SELECT value FROM json_each(?)) LIMIT 1`,encode(ready));
+  });
+  return conflict ? new Response(null,{status:409}) : new Response(null,{status:204,headers:{'x-shield-ack':nonce}});
+}
 
 export async function gateway(req,store,lookup) {
   const url=new URL(req.url);
-  // Only the already authenticated site ledger writer can reach /hold over the binding.
-  if(url.pathname==='/hold' && req.method==='POST') {
-    const rows=JSON.parse(await readLimited(req,4_000_000));
-    requireThat(Array.isArray(rows) && rows.length<=2000);
-    store.transaction(()=>{
-      for(const row of rows) {
-        requireThat(typeof row.path==='string' && Number.isSafeInteger(row.pr));
-        const problem=row.path.replace(/^[^/]+\//,'').replace(/\.lean$/,'');
-        store.run('INSERT OR IGNORE INTO legacy_holds VALUES(?,?,?,?)',hash('legacy',row),problem,encode(row),Date.now());
-      }
-    });
-    return new Response(null,{status:204});
-  }
+  if(url.pathname==='/hold' && req.method==='POST') return guardWriters(req,store);
   if(req.method==='POST' || (req.method==='GET' && !url.search)) {
     const scopes=new Set((req.headers.get('x-shield-scopes')??'').split(','));
     if(!store.config.catalog.targets.every(t=>t.problem===null || scopes.has(t.problem))) {
