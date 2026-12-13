@@ -1,7 +1,7 @@
 import { guarded, json } from "@/lib/desk";
 import { acceptSubmission, PROTOCOL, readLimited, checkpointState, restoreGate, SUBMIT_BODY_MAX } from "@/lib/submitcore";
 import { freshMainSnapshot, isShorter, normLen } from "@/lib/mainindex";
-import { githubKeys, mainIndexMaxAgeMs, submitDbMaxBytes, submitLive, submitRestoreGuard, submitSeqMark, submitSiteBytesPerDay, submitStore } from "@/lib/submitenv";
+import { githubKeys, mainIndexMaxAgeMs, privateSubmissions, submitDbMaxBytes, submitLive, submitRestoreGuard, submitSeqMark, submitSiteBytesPerDay, submitStore } from "@/lib/submitenv";
 
 /**
  * Submissions through the site: signed, checked at the door, stored, receipted (lib/submitcore.ts); while the site is
@@ -10,7 +10,7 @@ import { githubKeys, mainIndexMaxAgeMs, submitDbMaxBytes, submitLive, submitRest
  */
 export async function GET() {
   const live = await submitLive(), store = submitStore();
-  return json({ ...PROTOCOL, limits: { ...PROTOCOL.limits, siteBytesPerDay: submitSiteBytesPerDay(), dbMaxBytes: submitDbMaxBytes() }, enabled: Boolean(store), mode: live ? "live" : "shadow", ...(store ? { receipts: await receiptsState(store) } : {}) });
+  return json({ ...PROTOCOL, private: live && privateSubmissions(), limits: { ...PROTOCOL.limits, siteBytesPerDay: submitSiteBytesPerDay(), dbMaxBytes: submitDbMaxBytes() }, enabled: Boolean(store), mode: live ? "live" : "shadow", ...(store ? { receipts: await receiptsState(store) } : {}) });
 }
 /**
  * Whether receipts are issued now, and the restore guard as this deployment reads it (KV, docs/site-submissions.md):
@@ -36,7 +36,11 @@ async function receiptsState(store: NonNullable<ReturnType<typeof submitStore>>)
 
 async function post(req: Request) {
   const store = submitStore();
-  if (!store) return json({ error: "submissions_not_enabled", hint: "send a [batch] pull request instead (tools/oma.sh does)" }, 503);
+  if (!store) return json({ error: "submissions_not_enabled" }, 503);
+  const live = await submitLive();
+  const confidential = req.headers.has("X-OMA-Private");
+  if (confidential && (req.headers.get("X-OMA-Private") !== "1" || !live || !privateSubmissions()))
+    return json({ error: "private_intake_unavailable" }, 503);
   // the files as UTF-8, the manifest and signature (lib/submitcore.ts SUBMIT_BODY_MAX: bounded so two requests at once
   // fit an isolate's memory); the text is parsed and dropped before the files are checked
   let text: string | null = await readLimited(req, SUBMIT_BODY_MAX);
@@ -46,8 +50,14 @@ async function post(req: Request) {
   text = null;
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request" }, 400);
   const now = new Date();
-  const out = await acceptSubmission(store, githubKeys, body as Record<string, unknown>, now, {
-    live: await submitLive(), guard: await submitRestoreGuard(), siteBytesPerDay: submitSiteBytesPerDay(), dbMaxBytes: submitDbMaxBytes(), seqMark: submitSeqMark,
+  // Old servers require "files". A stale deployment or stripped header must
+  // refuse this upload instead of accepting it into a legacy publishing path.
+  const payload = body as Record<string, unknown>;
+  if (confidential !== Object.hasOwn(payload, "privateFiles") || (confidential && Object.hasOwn(payload, "files")))
+    return json({ error: "bad_request" }, 400);
+  if (confidential) payload.files = payload.privateFiles;
+  const out = await acceptSubmission(store, githubKeys, payload, now, {
+    live, guard: await submitRestoreGuard(), siteBytesPerDay: submitSiteBytesPerDay(), dbMaxBytes: submitDbMaxBytes(), seqMark: submitSeqMark,
     // main as the batch job last synced it (lib/mainindex.ts), ONE snapshot: advisory mainHints for receipted files it
     // says cannot land (never a refusal: lib/submitcore.ts mainHints); no index, a sync in progress, or one older than
     // MAIN_INDEX_MAX_AGE_MS (the Worker variable overrides it): no hints
@@ -57,6 +67,6 @@ async function post(req: Request) {
     },
   });
   const { status, ...rest } = out;
-  return json(rest, status);
+  return json(confidential && out.ok ? { ...rest, private: true } : rest, status);
 }
-export const POST = guarded(post);
+export const POST = guarded(post, { sensitive: true });

@@ -1633,5 +1633,52 @@ SITE_BATCH_MAX=0 run || fail "batch max 0: exit $RC: $(tail -3 "$fx/err")"
 grep -q "SITE_BATCH_MAX=0: nothing claimed" "$fx/err" && ! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null &&
   [[ -e $MOCK_SITE/claim.json && -z $(reported 175) ]] || fail "batch max 0: a claim sent, or not logged: $(tail -3 "$fx/err")"
 
+# The only private claimant is the hosted, unsplit, sandboxed main workflow.
+# Exercise the exact request and the same log streams that its parent prints.
+setup
+claim <<'EOF'
+181 proofs/old.lean alice private-rejected-canary
+182 proofs/s2.lean bob accepted-after-check
+EOF
+cat > "$fx/repo/tools/batch_check.sh" <<'EOF'
+#!/usr/bin/env bash
+f=$(git -C "$WS" diff --name-only "$4^" "$4")
+if [[ $f == proofs/old.lean ]]; then
+  c=$(git -C "$WS" show "$4:$f")
+  echo "check times: $c" >&2
+  echo "$c" >&3 2>/dev/null || true
+  jq -nc --arg c "$c" '{verdict:"rejected",reason:$c,log:$c}'
+else echo '{"verdict":"accepted","reason":""}'; fi
+EOF
+hosted() (
+  unset CHECK GH_DEBUG GIT_CURL_VERBOSE RUNNER_DEBUG OMA_TEST_STUB_BWRAP SITE_REMOTE_WAVES
+  export RUNNER_ENVIRONMENT=github-hosted GITHUB_WORKFLOW_REF="$REPO/.github/workflows/batch-pr.yml@refs/heads/main"
+  export WS="$fx/ws" BC="$fx/bc" SITE_MAIN_SYNC=0
+  env "$@" bash "$fx/repo/tools/site_batch.sh" > "$fx/out" 2> "$fx/err"
+)
+for bad in SITE_SPLIT=claim SITE_REMOTE_WAVES=1 OMA_NO_LOCAL_CHECKS=1 SITE_NO_LOCAL_LEAN=1 \
+           RUNNER_ENVIRONMENT=self-hosted RUNNER_DEBUG=1 GIT_TRACE=1 CHECK="$fx/check.sh"; do
+  hosted "$bad" && fail "an ineligible checker ran ($bad)"
+  [[ -f $MOCK_SITE/claim.json ]] || fail "an ineligible checker claimed ($bad)"
+done
+hosted || fail "private claim failed"
+jq -se '[.[] | select(.action == "claim") | .private] == [true]' "$MOCK_SITE/requests.log" > /dev/null ||
+  fail "the private claim capability was absent or used by an ineligible runner"
+! grep -q 'private-rejected-canary' "$fx/out" "$fx/err" || fail "private checker diagnostic in public job log"
+grep -qE '^[0-9:]+ claim c[0-9]+: 2 files, 1 landed$' "$fx/err" || fail "no private lane summary"
+[[ $(reported 181) == rejected* && $(reported 182) == landed* ]] || fail "private check outcomes changed"
+! git --git-dir="$fx/origin.git" cat-file -e "$(printf private-rejected-canary | git hash-object --stdin)" 2>/dev/null ||
+  fail "a rejected blob reached the origin"
+[[ $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean) == accepted-after-check ]] || fail "wrong private landing"
+for mismatch in '{"private":false}' '{"claim":"different"}'; do
+  setup
+  echo "183 proofs/s2.lean alice private-rejected-canary" | claim
+  echo "$mismatch" > "$MOCK_SITE/claim_reply.json"
+  hosted && fail "an unconfirmed claim was processed"
+  [[ ! -s $MOCK_SITE/reports.log && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] ||
+    fail "an unconfirmed claim was reported or landed"
+  grep -q 'Private claim not confirmed' "$fx/err" || fail "no private claim mismatch signal"
+done
+
 echo
 if (( FAILS == 0 )); then echo "site batch: all checks passed"; else echo "site batch: $FAILS FAILED"; exit 1; fi

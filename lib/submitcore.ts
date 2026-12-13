@@ -4,12 +4,8 @@
  * A client (tools/oma.sh with OMA_SUBMIT=site or shadow) sends its checked files with a MANIFEST that names them by
  * git blob id and SHA-256, signed with `ssh-keygen -Y sign -n lefttosolve-submit` by a key its owner has on GitHub
  * (https://github.com/<handle>.keys). The site checks it at the door (cheap checks only: no Lean), stores each new file
- * once (content-addressed) and appends one RECEIPT per file to a public hash chain: who sent which file first, which
- * anyone can recompute from GET /api/receipts. Each receipt names the SHA-256 of its submission's signature, and
- * GET /api/submissions/<id> publishes the signed manifest and the signature: anyone can check that the handle's key
- * signed those exact files (ssh-keygen -Y verify -n lefttosolve-submit, against https://github.com/<handle>.keys) and
- * when the sender says it signed them. The ORDER of receipts is the site's word: it is fixed once published (each
- * receipt names the hash before it, so a mirror of the chain detects any later rewrite), not before.
+ * once (content-addressed) and appends one RECEIPT per file. Keep the signed evidence intact internally.
+ * Public readers see the filing and chain links. Full lines become checkable per file after landing.
  *
  * This module is pure (no Workers imports) so it can be tested with node --test; lib/submitstore.ts keeps it in D1.
  */
@@ -346,6 +342,16 @@ export type Receipt = {
 /** The canonical text of a receipt: its entry hash is the SHA-256 of this line, and it names the previous hash. */
 export const receiptLine = (r: Omit<Receipt, "entryHash">) =>
   `r1 ${r.seq} ${r.receivedAt} ${r.handle} ${r.path} ${r.gitBlob} ${r.sha256} ${r.submission} ${r.sigDigest} ${r.prevHash}`;
+
+// Never spread internal records. A short proof could be identified by its raw
+// digest, and the same submission can contain both public and unpublished files.
+export function publicReceipt(r: Receipt & { state?: string; landed?: string }) {
+  const { seq, handle, path, receivedAt, submission, prevHash, entryHash } = r;
+  const state = r.state === "claimed" ? "queued" : r.state;
+  return { seq, handle, path, receivedAt, submission, prevHash, entryHash, state,
+    ...(state === "landed" && r.landed && /^[a-f0-9]{40}$/.test(r.landed)
+      ? { landed: r.landed, line: receiptLine(r) } : {}) };
+}
 export async function sealReceipt(r: Omit<Receipt, "entryHash">): Promise<Receipt> {
   return { ...r, entryHash: await sha256hex(receiptLine(r)) };
 }
@@ -673,10 +679,10 @@ export async function acceptSubmission(
   if (reserved === "hour") return fail(429, "rate_limited", `at most ${LIMITS.submissionsPerHour} submissions an hour`);
   if (reserved === "handle_bytes") return fail(429, "rate_limited", `at most ${LIMITS.bytesPerDay / 1e6} MB of files a day`);
   if (reserved === "site_bytes") {
-    return fail(507, "site_full_today", `the site takes at most ${siteBytesPerDay / 1e6} MB of files a day from everyone; send a pull request instead (nothing was received)`);
+    return fail(507, "site_full_today", `the site takes at most ${siteBytesPerDay / 1e6} MB of files a day from everyone; keep the files local and retry later (nothing was received)`);
   }
-  if (reserved === "db_full") return fail(507, "site_full", "the site's store is full; send a pull request instead (nothing was received)");
-  if (reserved === "size_unknown") return fail(503, "store_size_unknown", "the site could not read its store's size; send again later, or by pull request (nothing was received)");
+  if (reserved === "db_full") return fail(507, "site_full", "the site's store is full; keep the files local and retry later (nothing was received)");
+  if (reserved === "size_unknown") return fail(503, "store_size_unknown", "the site could not read its store's size; retry later (nothing was received)");
   if (reserved === "replay") return fail(409, "replay", "this manifest was received already");
   if (reserved === "in_progress") return fail(409, "in_progress", "another request with this nonce is being received; wait for its answer (a new manifest needs a new nonce)");
   let committed = false;
@@ -994,10 +1000,11 @@ export const PROTOCOL = {
   ],
   sign: `ssh-keygen -Y sign -f <a key on https://github.com/<handle>.keys> -n ${NAMESPACE} manifest  (Ed25519, ECDSA or RSA with SHA-2; not sk- security keys)`,
   post: "POST /api/submit with JSON {manifest, signature (the armored text), files: {<path>: <UTF-8 content>}}",
-  receipts: "GET /api/receipts?after=<seq>&limit=<n>: each receipt's line and SHA-256; each line names the hash before it",
+  receipts: "GET /api/receipts?after=<seq>&limit=<n> returns filing details and chain links. The original receipt line is public only after the file lands.",
+  privatePost: "Only when private, live and open, send X-OMA-Private: 1 and privateFiles instead of files. Keep unconfirmed work local.",
   rejected: "files not receipted, each with a reason: already_received (your own live receipt of these bytes at this path, queued or landed); identical_to_an_earlier_receipt (another author's, landed: taken for good); identical_to_a_queued_receipt (another author's, still queued: not taken yet; send it again later, and it is receipted if theirs is rejected)",
   mainHints: "advisory only, never a refusal: [{path, reason, mainCommit}] for receipted files that the site's copy of main (at mainCommit, recent) says cannot land: already_on_main (main has this path: these same bytes, or a statement or reduction, which is never replaced) or not_shorter (main has a proof at this path and yours is not at least 5% and 20 characters shorter, comments and spaces not counted, tools/prooflen.py: the batch job's shortest-proof rule). The files are receipted and queued like any other; the batch job rejects them, before any claim once it confirms them on main as it fetches it, or when it claims them. tools/oma.sh prints such a hint only when upstream main, fetched after this answer, confirms it",
-  status: "GET /api/submissions/<id> (or /r/<seq>): the signed manifest and its signature (check them with ssh-keygen -Y verify; the SHA-256 of the signature's decoded bytes is each receipt's sig digest) and each receipt's state once live: queued, landed (with the commit on main) or rejected (with the reason)",
+  status: "GET /api/submissions/<id> or /r/<seq> shows filing details, status and any landing commit.",
   limits: { ...LIMITS, bodyBytes: SUBMIT_BODY_MAX },
   paths: PATH_RE.source,
   keys: "Ed25519, ECDSA (P-256/384/521) or RSA (2048 bits or more, signed with SHA-2) keys on https://github.com/<handle>.keys, as read in the last 10 minutes; security-key (FIDO, sk-...) keys are refused with 400 unsupported_key_type",

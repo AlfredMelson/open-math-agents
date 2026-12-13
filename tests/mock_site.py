@@ -64,7 +64,8 @@ class H(BaseHTTPRequestHandler):
         b = json.loads(self.rfile.read(n) or b"{}")
         log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "claim": b.get("claim"), "oidc": b.get("oidc"), "n": b.get("n"),
                                  "results": len(b["results"]) if isinstance(b.get("results"), list) else None, "t": time.time(), "noLocal": b.get("noLocal"), "needsLocalOnly": b.get("needsLocalOnly"),
-                                 **({"main": b["main"]} if "main" in b else {})})
+                                 **({"main": b["main"]} if "main" in b else {}),
+                                 **({"private": b["private"]} if "private" in b else {})})
         if b.get("oidc") != "test-oidc": return self.send(401, {"error": "unauthorized"})
         if u.path == "/api/verdict":
             log("verdicts.log", {"receipt": b.get("receipt"), "mergeSha": b.get("mergeSha"), "status": b.get("status"), "mergedAt": b.get("mergedAt")})
@@ -75,13 +76,15 @@ class H(BaseHTTPRequestHandler):
         a = b.get("action")
         if a == "claim":
             if os.path.exists(os.path.join(D, "paused")): return self.send(200, {"live": False, "files": []})   # (the site's submitLive off)
+            echo = {"private": True} if b.get("private") is True else {}
+            echo.update(json.loads(read("claim_reply.json", "{}")))
             # (needsLocalOnly: only claim_local.json, the files marked needsLocal, served once; echoed unless
             # "nolocalonly" exists: an older site, which serves claim.json as any claim)
             # (the same claim id again, as the site's sub_claim_ids: only what it still holds, as first served)
             if b.get("claim") and read("claimid", "").strip() == b.get("claim"):
                 held = [] if os.path.exists(os.path.join(D, "lapsed")) else json.loads(read("held.json", "[]"))
                 files = [x for x in json.loads(read("claimfiles.json", "[]")) if x["seq"] in held]
-                return self.send(200, {"live": True, "claim": b.get("claim"), "files": files})
+                return self.send(200, {"live": True, "claim": b.get("claim"), "files": files, **echo})
             lo = b.get("needsLocalOnly") is True and not os.path.exists(os.path.join(D, "nolocalonly"))
             src = "claim_local.json" if lo else "claim.json"
             files = json.loads(read(src, "[]"))
@@ -93,7 +96,7 @@ class H(BaseHTTPRequestHandler):
             # (noLocal: echoed, as the site does, unless "nonolocal" exists: an older site that ignores it)
             nl = {"noLocal": True} if b.get("noLocal") is True and not os.path.exists(os.path.join(D, "nonolocal")) else {}
             if lo: nl["needsLocalOnly"] = True
-            return self.send(200, {"live": True, "claim": b.get("claim"), "files": files, **nl})
+            return self.send(200, {"live": True, "claim": b.get("claim"), "files": files, **nl, **echo})
         if a == "renew":   # "lapsed" in the state directory: the claim holds nothing any more
             slow = read("renewslow", "").strip()   # renewslow: seconds the next renewal takes (once)
             if slow:

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   CONSENT_V1, MANIFEST_HEADER, NAMESPACE, LIMITS, acceptSubmission, gitBlobId, parseKeys, parseManifest, parseSshSig,
-  receiptLine, sha256hex, verifyChain, verifySshSig, parseResults, parseCredits, receiptAsPr, receiptUrl, githubKeyLookup, earliestView,
+  receiptLine, publicReceipt, sha256hex, verifyChain, verifySshSig, parseResults, parseCredits, receiptAsPr, receiptUrl, githubKeyLookup, earliestView,
   readLimited, QUEUE_BODY_MAX, parseRestoreGuard, restoreGate, checkpointState, restoreGuardReader, GUARD_KEYS, GUARD_TTL_MS, GUARD_STALE_MS,
   kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL, openPrNumbers, openPrSet,
 } from "../lib/submitcore.ts";
@@ -604,7 +604,7 @@ test("the D1 store: receipts, duplicates, replays, a moved chain and the submiss
   assert.equal(await verifyChain(all), true);
   const view = await s.submission(r1.submission);
   assert.deepEqual(view.receipts.map((r) => r.path), ["proofs/a.lean", "statements/a.lean"]);
-  // the view publishes the signed manifest and the signature: the receipts' signer can be checked without the site
+  // The internal record still verifies even though public readers no longer receive the signed manifest.
   const sig = parseSshSig(view.signature);
   assert.equal(await verifySshSig(sig, enc.encode(view.manifest)), true);
   assert.equal(await sha256hex(sig.raw), view.receipts[0].sigDigest);
@@ -806,7 +806,15 @@ test("the queue: claims never overlap, whole submissions, leases, reports, credi
   assert.deepEqual(await s.report("claimdddddd", [{ seq: 1, outcome: "landed", sha }], later), [{ seq: 1, ok: true }]);
   const view = await s.submission(a.submission);
   assert.deepEqual(view.receipts.map((r) => [r.seq, r.state, r.landed]), [[1, "landed", sha], [2, "landed", sha]]);
-  assert.equal((await s.submission(b.submission)).receipts[0].reason, "no statement");
+  const rejected = (await s.submission(b.submission)).receipts[0];
+  assert.equal(rejected.reason, "no statement");
+  const rows = await s.receiptsAfter(0, 4);
+  assert.equal(await verifyChain(rows), true);
+  assert.equal(publicReceipt(rows[0]).line, receiptLine(rows[0]));
+  for (const r of [rejected, rows[2], rows[3], { ...rows[2], landed: sha, content: "private" }]) {
+    const { seq, handle, path, receivedAt, submission, prevHash, entryHash, state } = r;
+    assert.deepEqual(publicReceipt(r), { seq, handle, path, receivedAt, submission, prevHash, entryHash, state });
+  }
   // a fault goes back to the queue, and after MAX_ATTEMPTS it is rejected
   let at = later;
   for (let k = 0; k < MAX_ATTEMPTS + 1; k++) {

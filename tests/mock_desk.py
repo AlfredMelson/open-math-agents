@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A stand-in for the site, for testing tools/oma.sh. Logs every request to $MOCK_LOG (one JSON per line)."""
-import json, os, sys, urllib.parse
+import hashlib, json, os, sys, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 LOG = os.environ["MOCK_LOG"]
@@ -30,7 +30,8 @@ class H(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
         n = int(self.headers.get("Content-Length") or 0) if self.command == "POST" else 0
         body = self.rfile.read(n).decode("utf-8", "replace") if n else ""
-        open(LOG, "a").write(json.dumps({"method": self.command, "path": u.path, "q": q, "body": body}) + "\n")
+        private = self.headers.get("X-OMA-Private") == "1"
+        open(LOG, "a").write(json.dumps({"method": self.command, "path": u.path, "q": q, "body": "[private]" if private else body}) + "\n")
         if u.path == "/api/desk/next":
             pid = q.get("problem") or PID
             if q.get("kind") == "formalize":
@@ -114,15 +115,32 @@ class H(BaseHTTPRequestHandler):
         if u.path.startswith("/api/problems/"):
             n = q.get("reduction", "1")
             return self.send(200, {"reductionSkeleton": f"import X\nnamespace OMA.R_{n}\ndef H1 : Prop := sorry\nend OMA.R_{n}\n"})
-        if u.path == "/api/submit" and self.command == "POST":
+        if u.path == "/api/submit":
             # the site's intake: checks the signature with ssh-keygen (format and key, not GitHub), answers in the mode the
             # test asked for (a file "submit_mode" next to the log: shadow, live or an HTTP status)
             ctl = os.path.join(os.path.dirname(LOG), "submit_mode")
             mode = open(ctl).read().strip() if os.path.exists(ctl) else "shadow"
+            if self.command == "GET":
+                return self.send(200, {"private": mode not in ("legacy", "shadow"), "mode": "shadow" if mode == "shadow" else "live",
+                                       "enabled": mode != "disabled", "receipts": {"open": mode != "closed"}})
             if mode.isdigit(): return self.send(int(mode), {"error": "mock says " + mode})
             import subprocess, tempfile
             d = json.loads(body)
-            m, files = d["manifest"], d["files"]
+            if private != ("privateFiles" in d) or private == ("files" in d): return self.send(400, {})
+            m, files = d["manifest"], d["privateFiles" if private else "files"]
+            if private:
+                # Bind the answer to the same signed manifest and checked bytes as the real site.
+                lines = m.splitlines()
+                submission = hashlib.sha256((lines[1][7:] + " " + lines[5][6:]).encode()).hexdigest()[:24]
+                def answer(code, payload):
+                    if code == 200:
+                        payload.update(private=mode != "bad-ack", submission="bad" if mode == "wrong-id" else submission)
+                        for receipt in payload["receipts"]:
+                            if mode != "wrong-digest":
+                                receipt["sha256"] = hashlib.sha256(files[receipt["path"]].encode()).hexdigest()
+                    return self.send(code, payload)
+            else:
+                answer = self.send
             with tempfile.TemporaryDirectory() as t:
                 open(t + "/sig", "w").write(d["signature"])
                 r = subprocess.run(["ssh-keygen", "-Y", "check-novalidate", "-n", "lefttosolve-submit", "-s", t + "/sig"], input=m.encode(), capture_output=True)
@@ -131,7 +149,7 @@ class H(BaseHTTPRequestHandler):
                 return self.send(400, {"error": "bad_manifest"})
             paths = sorted(files)
             if mode == "live-already":   # the first file: your own earlier receipt, still queued (taken: no pull request)
-                return self.send(200, {"ok": True, "mode": "live", "submission": "a" * 24,
+                return answer(200, {"ok": True, "mode": "live", "submission": "a" * 24,
                     "receipts": [{"seq": i + 2, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths[1:])],
                     "rejected": [{"path": paths[0], "reason": "already_received", "receipt": 1}]})
             if mode in ("live-onmain", "shadow-onmain"):   # every file receipted; the first two hinted as on main
@@ -144,21 +162,21 @@ class H(BaseHTTPRequestHandler):
                 hook = os.path.join(os.path.dirname(LOG), "on_submit")
                 if os.path.exists(hook):
                     subprocess.run(["bash", hook], capture_output=True); os.remove(hook)
-                return self.send(200, {"ok": True, "mode": mode.split("-")[0], "submission": "a" * 24,
+                return answer(200, {"ok": True, "mode": mode.split("-")[0], "submission": "a" * 24,
                     "receipts": [{"seq": i + 2, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths)],
                     "rejected": [],
                     "mainHints": [{"path": paths[0], "reason": "already_on_main", "mainCommit": mc}, {"path": paths[1], "reason": "not_shorter", "mainCommit": mc}]})
             if mode == "live-queued":   # the first file: identical to another author's receipt that is only queued
-                return self.send(200, {"ok": True, "mode": "live", "submission": "a" * 24,
+                return answer(200, {"ok": True, "mode": "live", "submission": "a" * 24,
                     "receipts": [{"seq": i + 2, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths[1:])],
                     "rejected": [{"path": paths[0], "reason": "identical_to_a_queued_receipt", "receipt": 7}]})
-            if mode == "live-all":   # every file receipted (that queued receipt was rejected meanwhile)
-                return self.send(200, {"ok": True, "mode": "live", "submission": "a" * 24,
+            if mode in ("live-all", "bad-ack", "wrong-id", "wrong-digest"):   # every file receipted
+                return answer(200, {"ok": True, "mode": "live", "submission": "a" * 24,
                     "receipts": [{"seq": i + 8, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths)], "rejected": []})
-            if mode == "live-partial":   # the last file gets no answer: the client must send it by pull request
-                return self.send(200, {"ok": True, "mode": "live", "submission": "a" * 24,
+            if mode == "live-partial":   # the last file gets no answer and must stay local
+                return answer(200, {"ok": True, "mode": "live", "submission": "a" * 24,
                     "receipts": [{"seq": i + 1, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths[:-1])], "rejected": []})
-            return self.send(200, {"ok": True, "mode": mode, "submission": "a" * 24,
+            return answer(200, {"ok": True, "mode": mode, "submission": "a" * 24,
                 "receipts": [{"seq": i + 1, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths[1:])],
                 "rejected": [{"path": paths[0], "reason": "identical_to_an_earlier_receipt", "receipt": 7}]})
         if u.path == "/api/stats":

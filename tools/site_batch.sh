@@ -82,6 +82,22 @@ tree_ready() {
 # below changes then, and tools/site_split.sh is not read); claim, renew, work, land or release, that job's part of one
 # claim
 SPLIT=${SITE_SPLIT:-}
+# A split claim becomes a downloadable artifact. A remote claim can send the
+# file to another service or log a diagnostic. Only the unsplit, sandboxed
+# hosted job may request private files. The site still verifies workflow OIDC.
+private_claim=false
+if [[ ${GITHUB_WORKFLOW_REF:-} == "$REPO/.github/workflows/batch-pr.yml@refs/heads/main" &&
+      -z ${1:-} && ( -z $SPLIT || $SPLIT == claim ) ]]; then
+  [[ ${RUNNER_ENVIRONMENT:-} == github-hosted && -z $SPLIT && ${SITE_REMOTE_WAVES:-0} == 0 &&
+     ${SITE_NO_LOCAL_LEAN:-0} == 0 && ${OMA_NO_LOCAL_CHECKS:-0} == 0 &&
+     $CHECK == "$ROOT/tools/batch_check.sh" && ${OMA_TEST_STUB_BWRAP:-0} == 0 &&
+     $- != *x* && $- != *v* && -z ${RUNNER_DEBUG:-} && -z ${GH_DEBUG:-} &&
+     -z ${!GIT_TRACE*} && -z ${GIT_CURL_VERBOSE:-} ]] ||
+    die "Private claims require a hosted, unsplit local check without tracing. SITE_NO_LOCAL_LEAN=1 is incompatible. Nothing claimed." 9
+  private_claim=true
+  umask 077
+fi
+lane_status() { if $private_claim; then log "$@" 2>&3; else log "$@"; fi; }
 case $SPLIT in
   "") ;;
   claim|renew|work|land|release) source "$ROOT/tools/site_split.sh" || die "cannot load tools/site_split.sh" ;;
@@ -1110,8 +1126,13 @@ split_acquired() {
 }
 split_acquired
 rm -f "$BC/claim.retried"
-ans=$(QA_MARK="$BC/claim.retried" queue_api "$(jq -nc --arg c "$CLAIM" --argjson n "$claim_n" --arg m "$MAIN_AT" --argjson nl "$NOLOCAL" --argjson lo "$LOCAL_ONLY" \
-  '{action: "claim", claim: $c, n: $n} + (if ($m | test("^[0-9a-f]{40}$")) then {main: $m} else {} end) + (if $nl == 1 then {noLocal: true} else {} end)
+# site_lane.sh and batch_pr.sh copy stderr into public job logs. From before
+# the request through the exit traps, emit only the fixed lane signals below.
+# Keep the original stderr away from the checker, too.
+if $private_claim; then exec 3>&2 >/dev/null 2>&1 || exit 1; fi
+ans=$(QA_MARK="$BC/claim.retried" queue_api "$(jq -nc --arg c "$CLAIM" --argjson n "$claim_n" --arg m "$MAIN_AT" --argjson nl "$NOLOCAL" --argjson lo "$LOCAL_ONLY" --argjson private "$private_claim" \
+  '{action: "claim", claim: $c, n: $n} + (if $private then {private: true} else {} end)
+   + (if ($m | test("^[0-9a-f]{40}$")) then {main: $m} else {} end) + (if $nl == 1 then {noLocal: true} else {} end)
    + (if $lo == 1 then {needsLocalOnly: true} else {} end)')") || die "cannot claim from the site's queue"
 SPLIT_AT=$(date +%s)
 # (its receipts, and those the site stores needsLocal for: a give-back keeps that mark)
@@ -1132,8 +1153,14 @@ jq -e '.files | length > 0' <<< "$ans" > /dev/null || {
        ! jq -se 'length == 1 and (.[0] | .live == true and (.files | type == "array" and length == 0))' <<< "$ans" > /dev/null 2>&1; }; then
     split_out emptynote=1 || die "cannot write the job's outputs"
   fi
-  log "the site's queue is empty"; exit 0
+  lane_status "the site's queue is empty"; exit 0
 }
+# Never send checker diagnostics to an older site or process another claim.
+# If an upgrade is incomplete, the existing lease returns the files.
+if $private_claim && ! jq -se --arg c "$CLAIM" 'length == 1 and (.[0] | .private == true and .claim == $c)' <<< "$ans" >/dev/null; then
+  lane_status "Private claim not confirmed by the site: nothing checked or reported"
+  exit 1
+fi
 # (noLocal echoed: the site routes the files given back for a hosted runner to claims without it, so they come back
 # soon (SITE_NO_LOCAL_ROUTED_RETRY, 300 s); not echoed (an older site): not before SITE_NO_LOCAL_RETRY, 3600 s, so a
 # rented runner does not take them back again and again)
@@ -1340,6 +1367,7 @@ done
 if [[ -n $reused ]]; then
   # (nothing is reported then, not even a give-back: the record for the claim job's give-back goes first)
   [[ $SPLIT != claim || -z ${SITE_SPLIT_ACQUIRED:-} ]] || rm -f -- "$SITE_SPLIT_ACQUIRED"
+  if $private_claim; then lane_status "the site's receipt numbers are reused: nothing lands"; exit 5; fi
   die "the site's receipt numbers are reused (its database restored?): ${reused}nothing lands until it is put right" 5
 fi
 for (( i = 0; i < N; i++ )); do
@@ -1622,7 +1650,7 @@ check_one() {  # $1 index, $2 phase tip, $3 "alone" (the runner runs it alone: C
   tree=$(with_files "$tip" "$i") &&
     commit=$("${G[@]}" -c user.name=batch -c user.email=batch@localhost commit-tree "$tree" -p "$tip" -m "site receipt ${SEQ[$i]}: ${PATHS[$i]}") ||
     { echo '{"verdict":"fault","reason":"could not build the check commit"}' > "$BC/v.$i.json"; return; }
-  out=$(BC="$BC" WS="$WS" CHECK_MEM="$mem" bash "$CHECK" commit "$BC/w.$i" "${SEQ[$i]}" "$commit" 2> "$BC/check.$i.log" | tail -n 1)
+  out=$(BC="$BC" WS="$WS" CHECK_MEM="$mem" bash "$CHECK" commit "$BC/w.$i" "${SEQ[$i]}" "$commit" 3>&- 2> "$BC/check.$i.log" | tail -n 1)
   [[ -n $out ]] || out='{"verdict":"fault","reason":"the checker printed no verdict"}'
   printf '%s\n' "$out" > "$BC/v.$i.json"; rm -rf "$BC/w.$i"
 }
@@ -2341,7 +2369,7 @@ if [[ -s $BC/credits ]]; then
   log "credit: $(awk '{ print $2 }' "$BC/credits" | sort | uniq -c | tr '\n' ' ')"
 fi
 landed=0; for (( i = 0; i < N; i++ )); do [[ -n ${LANDED_AT[$i]:-} ]] && landed=$(( landed + 1 )); done
-log "claim $CLAIM: $N files, $landed landed"
+lane_status "claim $CLAIM: $N files, $landed landed"
 # nothing in this claim reached a check (every file decided or deferred by filing order first): exit 6, so the loop
 # claims again in the same pass (tools/batch_pr.sh site_pass); the files just deferred are not claimable until their
 # retry time, so the next claim takes the submissions behind them

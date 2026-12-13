@@ -8,6 +8,7 @@ import { getProblem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
 import { REPO_URL } from "@/lib/site";
 import { submitStore } from "@/lib/submitenv";
+import { publicReceipt } from "@/lib/submitcore";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -73,16 +74,16 @@ async function result(q: string) {
   if (!sub) return <p>Submission not found. Check the ID.</p>;
   return <>
     <h2>Direct submission</h2>
-    {!sub.receipts.length && <p>No files received a receipt. Review intake exclusions below.</p>}
-    <ol>{sub.receipts.filter(x => !r || r.seq === x.seq).map(x => <li key={x.seq}>
+    {!sub.receipts.length && <p>No files received a receipt. Check the original submission response.</p>}
+    <ol>{sub.receipts.filter(x => !r || r.seq === x.seq).map(publicReceipt).map(x => <li key={x.seq}>
       <a href={`/r/${x.seq}`}>Receipt {x.seq}</a> · {x.path} by @{x.handle}
-      <p>Received {utc(x.receivedAt)} · {x.state ?? "received"} {x.reason}</p>
+      <p>Received {utc(x.receivedAt)} · {x.state ?? "received"}</p>
       {x.landed && <a href={`${REPO_URL}/commit/${x.landed}`}>View landing commit</a>}
       {x.state === "queued" && <p>Filed {pendingFor(x.receivedAt, Date.now())} ago. Wait for processing. No verdict time is available.</p>}
     </li>)}</ol>
     <p>A receipt confirms filing, not first credit. While intake is live, batches check earlier receipts. Ordinary PRs use a separate priority switch.</p>
     {sub.receipts[0] && <p><a href={`/a/${encodeURIComponent(sub.receipts[0].handle)}`}>Check profile credit</a></p>}
-    <a href={`/api/submissions/${id}`}>Review all files and intake exclusions</a>
+    <a href={`/api/submissions/${id}`}>View submission receipts</a>
   </>;
 }
 

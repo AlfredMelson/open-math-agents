@@ -44,11 +44,11 @@ async function get(req: Request) {
 /**
  * The batch job's side of the queue (tools/site_batch.sh), only from .github/workflows/batch-pr.yml on main, proved by
  * its GitHub OIDC token: {oidc, action, ...}
- *   claim  {n, claim, main?, noLocal?, needsLocalOnly?}: up to n files (oldest receipt first, whole submissions), this claim's for an hour; none while
+ *   claim  {n, claim, private: true, main?, needsLocalOnly?}: up to n files for the hosted local checker (oldest receipt first, whole submissions), this claim's for an hour; none while
  *          the receipt log is closed or behind its checkpoint (lib/submitcore.ts restoreGate)
  *   renew  {claim, detail?}: the claim's lease extended; the receipts it still holds (only those may be landed); with
  *          detail: true, also each one's path, gitBlob, needsLocal and claims (the give-back's read)
- *   report {claim, results: [{seq, outcome: landed|rejected|fault|defer, sha?, reason?, retryAt?, keep?, slow?, runnerFault?, slowPassed?, needsLocal?}]} (on a defer only: slow, its check ran over its time limit, counted for its second try; runnerFault, the checker gave no verdict, counted without spending an attempt; slowPassed, it passed, its counts cleared; needsLocal, it needs a check with Lean on a runner the job may not run, so a claim with noLocal leaves its submission out until a deferral without it)
+ *   report {claim, results: [{seq, outcome: landed|rejected|fault|defer, sha?, reason?, retryAt?, keep?, slow?, runnerFault?, slowPassed?, needsLocal?}]} (on a defer only: slow, its check ran over its time limit, counted for its second try; runnerFault, the checker gave no verdict, counted without spending an attempt; slowPassed, it passed, its counts cleared; needsLocal, a local Lean check is due)
  *   credit {results: [{seq, credit: ok|held|withheld|owed|refused, due?}]}
  *   owed   {limit}: landed files whose credit is still owed (the sweep)
  *   release {seq}: a MAINTAINER's action (tools/site_batch.sh --release, run by batch-pr.yml's site_release input):
@@ -87,6 +87,10 @@ async function post(req: Request) {
   switch (b.action) {
     case "claim": {
       if (!(await submitLive())) return json({ live: false, files: [] });
+      // Only the updated, non-split local lane opts in. Older jobs can
+      // upload the entire claim as an artifact. Never send them file bytes.
+      if (b.private !== true || b.noLocal === true || claims.runner_environment !== "github-hosted")
+        return json({ live: true, files: [], note: "A private local checker is required" });
       // while the receipt log is closed or behind its checkpoint (a restore: docs/site-submissions.md), nothing is claimed
       const gate = await restoreGate(store, await submitRestoreGuard());
       if (gate) return json({ live: true, files: [], note: `nothing is claimed while receipts are refused (${gate.error})` });
@@ -101,19 +105,14 @@ async function post(req: Request) {
       // main: the commit of main the job fetched (optional): only an index of exactly that commit rejects a proof as filed
       // early at the claim (lib/submitstore.ts PREREQ_HOLD_MAX_HOURS); anything else, the job decides
       const main = typeof b.main === "string" && /^[0-9a-f]{40}$/.test(b.main) ? b.main : undefined;
-      // noLocal (a job that runs no Lean: tools/site_batch.sh SITE_NO_LOCAL_LEAN): the submissions with a file a job gave
-      // back for a hosted runner (needsLocal) are left out; echoed, so the job knows they are
-      const noLocal = b.noLocal === true;
-      // needsLocalOnly (a job with Lean whose checking server is down or full): only the submissions with a file marked
-      // needsLocal, checked there; echoed too. Both at once ask for nothing: refused
+      // Older jobs may already have returned files for a local-only retry.
       const needsLocalOnly = b.needsLocalOnly === true;
-      if (noLocal && needsLocalOnly) return json({ error: "bad_request", hint: "noLocal and needsLocalOnly" }, 400);
       // openPrs: every open pull request, [batch] ones included, not rejected, from the merger's list (fresh: getPrList;
       // its `open`, published by /api/pending; none on a list from before it: nothing held), so files deferred behind
       // one still open are not claimed only to be deferred again (lib/submitstore.ts ORDER_HOLD_SECONDS)
       const openPrs = openPrSet(list!.open);
-      const files = await store.claim(n, MAX_BYTES, b.claim, LEASE_SECONDS, now, new Date(cutoff).toISOString(), { main, noLocal, needsLocalOnly, openPrs });
-      return json({ live: true, claim: b.claim, leaseSeconds: LEASE_SECONDS, listAt: list!.at, files, ...(noLocal ? { noLocal: true } : {}), ...(needsLocalOnly ? { needsLocalOnly: true } : {}) });
+      const files = await store.claim(n, MAX_BYTES, b.claim, LEASE_SECONDS, now, new Date(cutoff).toISOString(), { main, needsLocalOnly, openPrs });
+      return json({ live: true, private: true, claim: b.claim, leaseSeconds: LEASE_SECONDS, listAt: list!.at, files, ...(needsLocalOnly ? { needsLocalOnly: true } : {}) });
     }
     case "renew": {
       if (typeof b.claim !== "string") return json({ error: "bad_request" }, 400);
@@ -172,4 +171,4 @@ async function post(req: Request) {
   }
 }
 export const GET = guarded(get);
-export const POST = guarded(post);
+export const POST = guarded(post, { sensitive: true });

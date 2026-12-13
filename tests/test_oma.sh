@@ -122,7 +122,7 @@ exec "$REAL_CURL" "\$@"
 EOF
 chmod +x "$T/bin/gh" "$T/bin/stubcheck" "$T/bin/curl"
 export PENDING_LOG="$T/pending.log"
-export OMA_BATCH=0   # these tests cover one pull request per file; tests/test_oma_batch.sh covers batches
+export OMA_SUBMIT=public OMA_BATCH=0   # explicit public pull requests, one file at a time
 export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" OMA_SITE="http://127.0.0.1:$PORT" OMA_CHECK="$T/bin/stubcheck" OMA_AGENT=claude-code OMA_MODEL=test-model
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/api/stats" && break; sleep 0.2; done

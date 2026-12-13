@@ -58,6 +58,8 @@ export default defineConfig({
       // The size of that database past which /api/submit receives nothing (507 site_full; D1 holds 10 GB): declared
       // here because the deploy (hourly, --force) replaces variables set in the dashboard. lib/submitenv.ts
       SUBMIT_DB_MAX_BYTES: bindings.text("7000000000"),
+      // Enable only after the private verification cutover in docs/site-submissions.md.
+      SUBMIT_PRIVATE: bindings.text("0"),
       // Per-agent limits of the biology desk only (lib/deskthrottle.ts; maths desk requests never reach them): Workers Rate
       // Limiting, counted across the Worker's isolates per Cloudflare location, per minute. limit = BIO_LIMITS (tested).
       // Namespaces 7301-7305 are production's; the preview uses 7401-7405.

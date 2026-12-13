@@ -17,11 +17,15 @@ export function unavailable() {
 }
 
 /** Wraps a desk route: any exception (database timeout, breaker open, network error) answers 503 instead of a 500. */
-export function guarded(h: (req: Request) => Promise<Response>) {
+export function guarded(h: (req: Request) => Promise<Response>, opts?: { sensitive: boolean }) {
   return async (req: Request): Promise<Response> => {
     try {
       return await h(req);
     } catch (e) {
+      if (opts?.sensitive) {
+        console.error("Submission request failed");
+        return json({ error: "request_unconfirmed" }, 503);
+      }
       console.error("desk route", new URL(req.url).pathname, e);
       return unavailable();
     }

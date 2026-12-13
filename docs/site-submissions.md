@@ -6,6 +6,35 @@ job (`tools/site_batch.sh`), which talks to `POST /api/queue`. The code (lib/sub
 2 GB of files a day; and the database to 7 GB in all (see "Storage limits"). It does not limit an IP address: a per-IP counter in the Worker would cost a
 KV or D1 write per request, which is what it is meant to prevent. That limit is a Cloudflare rule.
 
+## Private math submissions
+
+Use the updated `tools/oma.sh submit <id>` and `tools/oma.sh send` with an SSH signing key on your GitHub account
+(`OMA_SSH_KEY`, default `~/.ssh/id_ed25519`). Math defaults to `OMA_SUBMIT=site`. Keep your working copy private.
+If intake is unavailable or a receipt is uncertain, keep the same files and account and retry locally. Older clients
+can publish on failure. Both `OMA_SUBMIT=public` and `OMA_SUBMIT=shadow` deliberately publish to GitHub.
+
+The problem path, handle, submission ID, receipt number, filing time, chain links and status are public. Use the
+problem identifier for the filename. Keep the work out of filenames and public messages. The site keeps the signed
+manifest, source and checker details in restricted storage. Only files that pass the existing checks and land on
+main become public. Public mirrors must tolerate missing receipt lines until each file lands.
+
+### Maintainer rollout
+
+1. Before deploying, close intake as below and drain outstanding claims. Update the Worker, client and batch job
+   together. Claim restrictions apply to the **whole** queue even with new private intake off. Ensure a GitHub-hosted
+   `batch-pr.yml` job on main can run the standard local sandbox with `SITE_LANE_SPLIT=0`, `SITE_REMOTE_WAVES=0`,
+   `SITE_NO_LOCAL_LEAN=0` and tracing off. Other lanes cannot fetch files. Keep work directories out of
+   [workflow artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
+   and caches. The Worker checks the [runner identity](https://docs.github.com/en/actions/reference/security/oidc)
+   and trusts the reviewed workflow on main to enforce local checking.
+2. Restrict D1, backups and runner access to authorized operators. Disable body capture and debug logging, clear
+   old cached responses and review prior artifacts. Test a synthetic rejection and landing in isolation and inspect
+   public pages, API responses, logs, artifacts and Git before enabling contributors.
+3. `SUBMIT_PRIVATE` defaults to `0` in `cloudflare.config.ts`. After approval set it to `1` on a live deployment,
+   reopen and check that `GET /api/submit` reports `private` and `receipts.open`. Private POSTs pair `X-OMA-Private: 1`
+   with `privateFiles` so older deployments reject them. To pause, close intake and set the flag back to `0`.
+   Keep the claim and public response protections in place while any unpublished data remains.
+
 ## Keys, body and paths at the door
 
 - **Signing keys** are read from `https://github.com/<handle>.keys`, from a copy at most 10 minutes old: a key added
@@ -21,8 +50,8 @@ KV or D1 write per request, which is what it is meant to prevent. That limit is 
   quotes and backslashes. Not twice the files: a request holds its body several times while it is read and parsed (the
   bytes, the decoded text at up to two bytes a character, the parsed strings), so a 16 MB cap could take ~64 MB per
   request and two at once more than an isolate's 128 MB; at ~10 MB two stay under ~80 MB. The body is read into one
-  buffer and its text dropped once parsed. `tools/oma.sh` writes UTF-8 as is (`ensure_ascii=False`) and sends a body
-  over the cap by pull request instead; a client escaping every non-ASCII character as `\uXXXX` must send fewer files
+  buffer and its text dropped once parsed. `tools/oma.sh` writes UTF-8 as is (`ensure_ascii=False`) and keeps oversized
+  private files local. Likewise, a client escaping every non-ASCII character as `\uXXXX` must send fewer files
   at once. Larger bodies get `413 submission_too_large`.
 - **Paths** are `proofs|reductions|statements/<name>.lean` with a name of 1 to 200 characters `[A-Za-z0-9_.'-]` (as
   `tools/pending_index.py`); a longer one is refused with `400 bad_path`.
@@ -71,7 +100,7 @@ committed submission's reservation counts for 24 hours; rows older than that are
 database restore rolls `sub_reserve` back with the rest: the day's counts restart lower, which the restore's closed door
 covers.
 
-The client (`tools/oma.sh`) sends the batch by pull request on any answer but 200, these included.
+Private batches stay local on errors, including these responses.
 
 ## Stopping abuse: the drain switch (`submit:closed:v1`)
 
@@ -83,8 +112,7 @@ daily budget refusing honest senders, `sub_blobs` growing fast), close the door 
 It is read by the Worker itself, so it works on every hostname the Worker answers on (lefttosolve.com, www, and
 `*.workers.dev` while that is on), unlike a zone rule, which only sees the zone's own hostnames. Within about two minutes
 (see "Receipt numbers after a database restore" for the timing) every submission, shadow or live, is refused before
-the door looks up a key, reads a file, reserves or stores anything (`503 receipts_closed`), and clients send their
-batches by pull request instead (tools/oma.sh does on any answer but 200): nothing is lost. The batch job claims nothing
+the door looks up a key, reads a file, reserves or stores anything (`503 receipts_closed`), and private files stay local. The batch job claims nothing
 while it is set either, so live receipts already queued wait; the rest of the site is untouched. Check it with
 `GET /api/submit` (`receipts.open` false, `closed` true). Reopen by deleting the key (or `{"closed":false}`), once the
 cause is dealt with (a lower `SUBMIT_SITE_BYTES_PER_DAY`, a blocked account, a zone rule). Do not use the Worker
@@ -224,14 +252,9 @@ Setting a switch (placeholders in angle brackets; the namespace is the `DESK_KV`
 
 (`--binding DESK_KV` in place of `--namespace-id` works from a checkout whose wrangler configuration names the binding.)
 
-A precondition, before the site goes live: an independent backup of the files' contents. The receipt log and its
-mirrors, and the published submissions (`/api/submissions/<id>`: manifest and signature), name each file by its hashes
-but do not hold it, so a file received and not yet on main cannot be rebuilt from them. Keep the contents outside D1 and
-outside its Time Travel window: for instance a daily `wrangler d1 export oma-submissions --remote --table sub_blobs`
-(and `sub_submissions`, `sub_nonces`) kept off Cloudflare. A blob is checked against its receipt's `sha256` and
-`gitBlob` before it is put back.
-
-The restore, in this order (nothing is restored while receipts are being issued):
+Before going live, keep an access-restricted backup of the submission database outside D1 and its Time Travel
+window, including canonical receipts, signed submissions, nonces, blobs and queue state. Public mirrors cannot
+reconstruct unpublished receipts. Verify each restored blob against its receipt's `sha256` and `gitBlob`.
 
 1. **Close issuance.** Put `submit:closed:v1` = `{"closed":true}`. Wait five minutes: KV reaches every location within a
    minute, each isolate re-reads the switch within a minute (or, if KV fails it, keeps the last value up to five), and a
@@ -253,24 +276,22 @@ The restore, in this order (nothing is restored while receipts are being issued)
 5. **Rebuild what the restore rolled back.** Two parts: the receipts issued after the restored head, and the state of
    every live receipt the restore put back as it was.
    a. For every receipt after the restored head up to the checkpoint, in order:
-      - `sub_receipts`, from the mirror: each line is canonical, its hash is its entry hash, and the chain must check
+      - `sub_receipts`, from the restricted backup: each line is canonical, its hash is its entry hash, and the chain must check
         from the restored head to the checkpoint's hash (`verifyChain` in lib/submitcore.ts);
-      - `sub_submissions`, from the published submissions (`/api/submissions/<id>`, mirrored: manifest, signature,
-        handle, time; the receipt lines name each submission and its signature's digest);
+      - `sub_submissions`, from the same backup with the original handle, time, manifest and signature;
       - `sub_nonces`, the `(handle, nonce)` of each of those manifests, else a replayed manifest would be receipted
         again;
       - `sub_blobs`, from the payload backup or the export of step 2, each content checked against its receipt's
         hashes.
    b. For EVERY live receipt, the ones of part a and the ones the restored database already holds, compare its state
-      in the restored database with the last published one (the mirror of `/api/submissions/<id>`: `state` queued,
-      landed with its commit, or rejected with its reason; the export of step 2 where it can be read) and with main.
+      in the restored database with the restricted backup, the export of step 2 where available and main.
       A receipt received before the restore point whose state changed after it (rejected, landed, its credit or its
       claim changed) comes back wrong otherwise: back to `queued`, holding a `sub_taken` claim it gave up, and the
       batch job would claim it again, ahead of its author's resend. Wherever they differ, rewrite its rows:
       - `sub_queue`: `landed` (with the commit) when a `Receipt:` line on main, in one of the batch job's own landing
         commits, is this receipt: by its entry hash; on a line without an entry hash, by the same path, the same bytes
         at that path in that commit and the same author (the rule `tools/site_batch.sh` applies). Else `rejected` (with
-        the reason) when its published state says so. Else `queued`, with no claim (`claim`, `claim_until` empty: the
+        the reason) when its backed-up state says so. Else `queued`, with no claim (`claim`, `claim_until` empty: the
         batch job had none when issuance was closed). A landed receipt's credit: as the export of step 2 has it; without
         it, `owed` (the batch job's sweep sends the credit again);
       - `sub_taken`, the active claims, rebuilt from the `sub_queue` just written: one row `(sha256, path, seq, handle)`
@@ -278,24 +299,14 @@ The restore, in this order (nothing is restored while receipts are being issued)
         rejected receipt (delete the one the restore brought back).
       A `Receipt:` line on main that names a number under another entry hash (or another path, bytes or author) than
       the rebuilt log is not this receipt: stop and find out how before reopening (the batch job stops on it too).
-   A live receipt whose content is in no backup cannot be checked or landed: mark it rejected ("its content was lost
-   in a database restore: send it again") with no claim; its author's client still has the file and sends it again,
-   under a new number.
+   If records or bytes are missing, keep issuance closed and recover the original filing from restricted copies.
 6. **Verify, then reopen.** `GET /api/submit` shows `state: holds` AND `checkpoint.seq` equal to `head.seq` (the log
    holds the checkpoint receipt again, number and hash, and nothing was added past it). Spot-check a few rebuilt
    receipts' `/api/submissions/<id>` against the mirror. Then delete `submit:closed:v1` (or put `{"closed":false}`);
    keep `submit:checkpoint:v1`.
 
-If the chain cannot be rebuilt up to the checkpoint (a mirror missing lines, a receipt line that does not check), the
-door stays shut by design: no receipt is issued while the log is behind or off its checkpoint. The way out is a
-deliberate decision by the operator: put a checkpoint the rebuilt log does hold (its last verified receipt), or delete
-the key; and, the rebuilt head being below it, delete the high-water mark `submit:seqmark:v1` too, then redeploy the
-Worker (each running isolate also remembers the highest number it has seen and would go on refusing; a deploy starts
-them afresh). Either way the numbers between the rebuilt head and the old checkpoint will be issued again, to other files,
-while the old receipts under those numbers are public and some may be on main: record those numbers and their entry
-hashes first, and publish that they are void. A landing on main under one of them stays bound to its old entry hash
-(its credit stays with its author), so once the batch job claims a new receipt under such a number, every run stops
-(exit 5) until that receipt is rejected by hand; a number that never landed is not protected at all.
+If the chain cannot be rebuilt to the checkpoint, keep issuance closed. Preserve the checkpoint and high-water
+mark. Never reassign a receipt number.
 
 ## Landings recognised on main
 
@@ -337,7 +348,7 @@ else changes. From the
 second lapse on (`LAPSES_ALONE`, lib/submitstore.ts), the submission is claimed ALONE, nothing else in that claim, so a
 submission that stops the runner (a Lean memory blow-up, say) costs no other file its claim. After two more lapses
 while claimed alone (`LAPSES_ALONE_MAX`), it is **quarantined**: never claimed again by itself, shown as
-`"state": "quarantined"` with the reason at `/r/<seq>` and `/api/submissions/<id>`, and counted under `quarantined` in
+`"state": "quarantined"` at `/r/<seq>` and `/api/submissions/<id>`, and counted under `quarantined` in
 the public counts. Only its own lapsed receipts are quarantined; nothing else is released or held.
 
 A quarantined receipt is parked for a person, not holding anyone back: its path claim (`sub_taken`) is released, so the

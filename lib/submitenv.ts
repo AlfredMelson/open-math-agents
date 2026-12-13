@@ -7,7 +7,7 @@ import { prerequisiteOf } from "@/lib/prereq";
 
 /**
  * Bindings for submissions through the site. The D1 database is optional: without the SUBMISSIONS binding the
- * endpoints answer 503 submissions_not_enabled and clients send [batch] pull requests as before.
+ * endpoints answer 503 submissions_not_enabled and private clients keep the files local.
  */
 let store: D1SubmitStore | null | undefined;
 export function submitStore(): D1SubmitStore | null {
@@ -22,6 +22,12 @@ export function submitStore(): D1SubmitStore | null {
     prereqHold: { prerequisiteOf, mainGenGuard: MAIN_GEN_GUARD },
   }) : null;
   return store;
+}
+
+// Enable only after the non-split, local checker and redacted reads have shipped.
+// Switching off new intake must never reopen the queue to older consumers.
+export function privateSubmissions() {
+  return (env as unknown as { SUBMIT_PRIVATE?: string }).SUBMIT_PRIVATE === "1";
 }
 
 const kv = () => (env as unknown as { DESK_KV?: KeyKV }).DESK_KV ?? null;

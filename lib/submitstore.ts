@@ -683,10 +683,13 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       return "conflict";
     }
   }
-  async receiptsAfter(after: number, limit: number): Promise<Receipt[]> {
+  async receiptsAfter(after: number, limit: number) {
     await this.init();
-    const r = await this.db.prepare("SELECT * FROM sub_receipts WHERE seq > ? ORDER BY seq LIMIT ?").bind(after, limit).all<ReceiptRow>();
-    return r.results.map(toReceipt);
+    const r = await this.db.prepare(
+      `SELECT r.*, q.state, q.landed_sha FROM sub_receipts r LEFT JOIN sub_queue q ON q.seq = r.seq
+       WHERE r.seq > ? ORDER BY r.seq LIMIT ?`,
+    ).bind(after, limit).all<ReceiptRow & { state: string | null; landed_sha: string | null }>();
+    return r.results.map(x => ({ ...toReceipt(x), state: x.state ?? undefined, landed: x.landed_sha ?? undefined }));
   }
   async recentReceipts(handle: string) {
     await this.init();
@@ -702,9 +705,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   async submission(id: string, now = new Date()) {
     await this.init();
     const s = await this.db.prepare(
-      // the signed manifest and its signature are public: anyone can check the receipts' signer (lib/submitcore.ts)
+      // Internal evidence only. Public routes must use the allowlisted receipt projection.
       "SELECT id, handle, received_at, agent, model, key_type, files, accepted, state, rejected, manifest, signature FROM sub_submissions WHERE id = ?",
-    ).bind(id).first<Record<string, unknown>>();
+    ).bind(id).first<Record<string, unknown> & { handle: string; received_at: string }>();
     if (!s) return null;
     const [r, waste] = await Promise.all([this.db.prepare(
       `SELECT r.*, q.state AS q_state, q.reason AS q_reason, q.landed_sha AS q_sha, COALESCE(sl.n, 0) AS q_slow FROM sub_receipts r
@@ -747,15 +750,8 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // (filing-order deferrals still behind an open pull request or batch: kept waiting, not claimed to be deferred again;
     // before the claim id is registered; fail open: a failed hold leaves the claim as it was)
     if (opts.openPrs?.size) {
-      const st = await this.holdBlocked(opts.openPrs, now).catch((e: unknown) => {
-        // (the message never breaks the claim: any value, any toString)
-        let why = "unknown error";
-        try {
-          const msg = e instanceof Error ? e.message : String(e);
-          const cause = e instanceof Error && e.cause != null ? ` (cause: ${String(e.cause).slice(0, 200)})` : "";
-          why = (msg + cause).slice(0, 400);
-        } catch { /* unprintable */ }
-        try { console.error(`claim ${claim}: filing-order hold failed (claim goes on without it): ${why}`); } catch { /* */ }
+      const st = await this.holdBlocked(opts.openPrs, now).catch(() => {
+        console.error("Filing-order hold unavailable, continuing with the batch job's order checks");
         return null;
       });
       if (st) console.log(`claim ${claim}: filing-order hold: ${st.held} held, ${opts.openPrs.size} open pull requests (due ${st.due}, behind an open one ${st.open}, freed by a sibling ${st.freed})`);

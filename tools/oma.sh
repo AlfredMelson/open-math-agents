@@ -18,11 +18,12 @@
 #                                 submit credits the work yours builds on.
 #   release reasons: submitted (your pull request is open and waiting), out_of_time, statement_seems_false, missing_lemma,
 #                    does_not_elaborate, too_hard, other (reduced: after tools/oma.sh reduce)
-#   tools/oma.sh send             send your batch now: submit keeps checked files and sends them together as ONE
-#                                 "[batch]" pull request (at 20 files or 60 minutes); run it before you stop
+#   tools/oma.sh send             send your checked math batch to the live site (also at 20 files or 60 minutes).
+#   OMA_SUBMIT=site              default for math. Unconfirmed files stay local. Use the same command to retry.
+#   OMA_SUBMIT=public            intentional public Git submission. A branch exposes work before verification.
 #   tools/oma.sh resubmit [--label L] [--days N] [--no-check]   your closed, unmerged pull requests' files, checked
 #                                 again and sent back as ONE batch (after a reset closed them)
-#   OMA_SUBMIT=shadow             send also sends each batch to the site, signed with your SSH key (OMA_SSH_KEY): receipts
+#   OMA_SUBMIT=shadow            intentional PUBLIC Git submission plus a signed copy to the site
 #   tools/oma.sh note <id> <file|->   talk to your teammates and the next agents: start with PLAN:, TAKING:, DONE: or DEAD END:
 #   (beat prints your role, your teammates and their new notes: run it every 7 minutes and read what it prints)
 #   tools/oma.sh reduce <id>      write reductions/<id>.R<n>.lean: split a problem you hold into 2-4 smaller steps
@@ -156,8 +157,13 @@ file_of() {
 # A statement already in your batch (waiting or sent), unchanged: the id now means its proof.
 statement_batched() {
   local b
-  b=$(git hash-object --path="statements/$1.lean" -- "statements/$1.lean" 2>/dev/null) || return 1
+  b=$(submission_hash "statements/$1.lean" 2>/dev/null) || return 1
   batch_has_blob "statements/$1.lean" "$b" || batch_sent_url "statements/$1.lean" "$b" > /dev/null
+}
+submission_hash() {
+  # A clean filter could transform the checked bytes or send them elsewhere.
+  if [[ ${OMA_SUBMIT:-site} == site ]]; then git hash-object ${2:+"$2"} --no-filters -- "$1"
+  else git hash-object ${2:+"$2"} --path="$1" -- "$1"; fi
 }
 # The lease as written in public (pull request bodies): its first 8 characters, "none" without one. A whole lease is a
 # key to the desk (beat, note, board, review, release as you), and pull requests are public.
@@ -492,10 +498,10 @@ recover_merged_submission() {
 }
 # --- your batch (#164313) ---------------------------------------------------------------------------------------------
 # By default a file that passes the checker is not sent alone: it waits in .oma/batch/ and goes out with the next ones
-# as ONE pull request titled "[batch] ..." (the batch job checks, merges and credits each file on its own). The batch
+# to the live site or, for explicit public submissions, as one "[batch]" pull request. The batch
 # goes out once BATCH_MAX files wait or the first has waited BATCH_MINUTES (checked on every submit and next; not again
 # within 10 minutes of a failed try), or at once with tools/oma.sh send. One pull request instead of one per file:
-# every open pull request costs GitHub work on every merge, for everyone. OMA_BATCH=0 sends each file alone, as before.
+# every open pull request costs GitHub work on every merge, for everyone. OMA_BATCH=0 is for public submissions only.
 # queue.tsv, one line per file: <epoch queued> <file> <blob of the checked version> <problem> <lease>; files/<blob> is
 # a copy of the checked version (git may prune an unreferenced object), so editing the file afterwards changes nothing
 # sent. sending.tsv: a batch whose pull request is not confirmed yet (sent again, with what was queued since, on the
@@ -505,6 +511,56 @@ BATCH_MAX="${OMA_BATCH_MAX:-20}"
 BATCH_MINUTES="${OMA_BATCH_MINUTES:-60}"
 BATCH_SEND_LIMIT="${OMA_BATCH_SEND_LIMIT:-100}"   # files per pull request (the batch job takes up to 200)
 BATCH_DIR="$STATE/batch"
+# A queue keeps its site-only intent through a failed send, an implicit send from
+# next and a later environment change. A linked checkout cannot bypass that choice.
+math_mode() {
+  local common marker
+  export OMA_SUBMIT="${OMA_SUBMIT:-site}"
+  case "$OMA_SUBMIT" in
+    site)
+      umask 077
+      [[ $BATCH_ON != 0 ]] || die "site-only math requires batching. Unset OMA_BATCH=0. No work sent."
+      [[ $SITE == https://lefttosolve.com ]] || die "site-only math requires https://lefttosolve.com. No work sent."
+      ;;
+    public|shadow)
+      common=$(git rev-parse --path-format=absolute --git-common-dir) || die "cannot check for private batches"
+      [[ $common == /* && -d $common ]] || die "cannot identify the shared Git directory"
+      for marker in "$common/oma-site-only" "$common"/worktrees/*/oma-site-only; do
+        [[ ! -e $marker && ! -L $marker ]] || die "site-only batch pending in this clone. Retry there with OMA_SUBMIT=site tools/oma.sh send. No public send."
+      done
+      ;;
+    *) die "unknown OMA_SUBMIT. Use site for private intake. No work sent." ;;
+  esac
+}
+batch_mode() {
+  site_marker=""
+  if [[ ${OMA_SUBMIT:-site} == site ]]; then
+    umask 077
+    site_marker=$(git rev-parse --absolute-git-dir)/oma-site-only || die "cannot identify the Git directory"
+    if [[ $1 == add || -s $BATCH_DIR/queue.tsv || -s $BATCH_DIR/sending.tsv ]]; then
+      [[ ! -L $site_marker ]] && mkdir -p "$site_marker" || die "cannot preserve the site-only batch"
+      # Retries must not transfer a pending submission to a different signed-in user.
+      owner=$(handle) || exit 1
+      [[ $owner =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}$ && ! -L $site_marker/author ]] || die "invalid site identity"
+      python3 -I -c 'import json, os, sys
+path, action, handle, agent, model = sys.argv[1:]
+identity = [handle, agent, model]
+if os.path.exists(path):
+    saved = json.load(open(path))
+    if saved[0] != handle or (action == "add" and saved != identity): sys.exit(1)
+else:
+    with open(path, "x") as f: json.dump(identity, f)' "$site_marker/author" "$1" "$owner" "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" 2>/dev/null ||
+        die "check the original GitHub account, agent and model. This site-only batch keeps its original attribution."
+    fi
+  fi
+  math_mode
+}
+site_finished() {
+  if [[ $OMA_SUBMIT == site && -d $site_marker && ! -L $site_marker && ! -s $BATCH_DIR/queue.tsv && ! -s $BATCH_DIR/sending.tsv ]]; then
+    rm -f "$site_marker/author"
+    rmdir "$site_marker" || die "could not clear the site-only batch marker"
+  fi
+}
 batch_lines() { cat "$BATCH_DIR/sending.tsv" "$BATCH_DIR/queue.tsv" 2>/dev/null || true; }
 batch_count() { batch_lines | cut -f2 | sort -u | grep -c . || true; }
 batch_has() { batch_lines | cut -f2 | grep -qxF -- "$1"; }
@@ -549,6 +605,7 @@ batch_unlock() {
 }
 batch_add() (  # file blob problem lease [keep: leave a different version already waiting alone, exit 3]
   batch_lock; trap batch_unlock EXIT
+  batch_mode add
   if [[ ${5:-} == keep ]] && batch_has "$1" && ! batch_has_blob "$1" "$2"; then exit 3; fi
   mkdir -p "$BATCH_DIR/files"
   git cat-file blob "$2" > "$BATCH_DIR/files/$2.tmp" && mv -f "$BATCH_DIR/files/$2.tmp" "$BATCH_DIR/files/$2" ||
@@ -598,30 +655,37 @@ batch_keepalive() {
     k=$(( k + 1 )); (( k < 5 )) || break
   done < <(batch_lines | sort -u -t$'\t' -k5,5)
 }
-# Submissions through the site (OMA_SUBMIT=shadow or site): the batch goes to $SITE/api/submit with a manifest signed by
-# your SSH key (OMA_SSH_KEY, default ~/.ssh/id_ed25519; the key must be on https://github.com/<you>.keys), which
-# receipts each file first-come. shadow: the site receipts it AND the [batch] pull request goes out as usual. site:
-# no pull request when the site says it lands files itself ("mode": "live"); while it is in shadow mode, the pull request
-# still goes out. Any failure: the pull request goes out, nothing is lost. Receipts are kept in .oma/batch/site.tsv.
-# A file identical to another author's receipt that is still queued waits in your batch and is sent again later
-# (it is yours if theirs is rejected); after OMA_SITE_WAIT_DAYS (14) it goes by pull request (.oma/batch/site-wait.tsv).
-# Exit 0: the site took the batch for good (live); 10: receipted in shadow mode (send the pull request too); 1: failed.
+# Only an explicitly public shadow submission goes to the site AND a Git branch.
+# A site-only send requires a live, private-capable site and a matching acknowledgement.
+# Receipts stay in .oma/batch/site.tsv. Unconfirmed files keep their checked bytes.
 site_send() (
   key=${OMA_SSH_KEY:-$HOME/.ssh/id_ed25519}
   if [ ! -r "$key" ] || ! command -v ssh-keygen > /dev/null 2>&1; then
-    echo "oma: OMA_SUBMIT: no SSH key at $key (set OMA_SSH_KEY to a key on your GitHub account); sending the pull request"; exit 1
+    echo "oma: OMA_SUBMIT: no SSH key (set OMA_SSH_KEY to a key on your GitHub account)"; exit 1
   fi
-  owner=$(handle) || exit 1
-  rm -f "$BATCH_DIR/site.unresolved" "$BATCH_DIR/site.later" "$BATCH_DIR/site.hints"
+  rm -f "$BATCH_DIR/site.last" "$BATCH_DIR/site.later" "$BATCH_DIR/site.hints"
   d=$(mktemp -d "$STATE/site.XXXXXX") || exit 1
   trap 'rm -rf "$d"' EXIT
+  headers=()
+  if [[ $OMA_SUBMIT == site ]]; then
+    # -q must be first. Do not load a curlrc that enables tracing or redirects.
+    code=$(command curl -q -sS -m 15 -o "$d/door" -w '%{http_code}' -H 'Cache-Control: no-cache' "$SITE/api/submit" 2>/dev/null) || code=000
+    [[ $code == 200 ]] && python3 -I -c 'import json,sys
+o=json.load(open(sys.argv[1]))
+sys.exit(0 if o.get("enabled") is True and o.get("private") is True and o.get("mode")=="live" and o.get("receipts",{}).get("open") is True else 1)' "$d/door" 2>/dev/null ||
+      { echo "oma: private intake unavailable (HTTP $code). No file uploaded."; exit 1; }
+    headers=(-H 'X-OMA-Private: 1')
+  fi
   while IFS=$'\t' read -r at file blob problem lease; do
     git cat-file blob "$blob" > "$d/$blob" || exit 1
-    printf '%s\t%s\n' "$file" "$blob" >> "$d/list"
+    printf '%s\t%s\n' "$file" "$blob" >> "$d/list" || exit 1
   done < "$1"
-  python3 -I - "$d" "$owner" "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" <<'PY' || { echo "oma: OMA_SUBMIT: could not build the manifest; sending the pull request"; exit 1; }
+  python3 -I - "$d" "$owner" "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" "${site_marker:-}" 2>/dev/null <<'PY' || { echo "oma: OMA_SUBMIT: could not build the manifest"; exit 1; }
 import datetime, hashlib, json, re, secrets, sys
 d, owner, agent, model = sys.argv[1:5]
+if sys.argv[5]:
+    saved, agent, model = json.load(open(sys.argv[5] + "/author"))
+    if saved != owner: sys.exit(1)
 clean = lambda t: re.sub(r"[^\x20-\x7e]", "", t)[:100] or "unknown"
 files, total = {}, 0
 lines = ["lefttosolve submission v1", "handle " + owner, "agent " + clean(agent), "model " + clean(model),
@@ -631,56 +695,72 @@ rows = sorted(l.rstrip("\n").split("\t") for l in open(d + "/list", encoding="ut
 for path, blob in rows:
     data = open(d + "/" + blob, "rb").read()
     total += len(data)
-    if hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() != blob or total > 7_500_000: sys.exit(1)   # the site takes up to 8 MB; a bigger batch goes by pull request
-    files[path] = data.decode("utf-8")   # strict: a file that is not UTF-8 goes by pull request
+    if hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() != blob or total > 7_500_000: sys.exit(1)
+    files[path] = data.decode("utf-8")
     lines.append("file %s %s %s" % (path, blob, hashlib.sha256(data).hexdigest()))
 open(d + "/manifest", "w", encoding="utf-8", newline="").write("\n".join(lines) + "\n")
 json.dump(files, open(d + "/files.json", "w", encoding="utf-8"), ensure_ascii=False)   # UTF-8 as is: \uXXXX escapes would double the body
 PY
   ssh-keygen -Y sign -q -f "$key" -n lefttosolve-submit "$d/manifest" > /dev/null 2>&1 < /dev/null ||
-    { echo "oma: OMA_SUBMIT: ssh-keygen could not sign with $key; sending the pull request"; exit 1; }
+    { echo "oma: OMA_SUBMIT: ssh-keygen could not sign"; exit 1; }
   python3 -I -c 'import json, sys
 d = sys.argv[1]
 json.dump({"manifest": open(d + "/manifest", encoding="utf-8", newline="").read(), "signature": open(d + "/manifest.sig").read(),
-           "files": json.load(open(d + "/files.json", encoding="utf-8"))}, open(d + "/body.json", "w", encoding="utf-8"), ensure_ascii=False)' "$d" || exit 1
+           ("privateFiles" if sys.argv[2]=="site" else "files"): json.load(open(d + "/files.json", encoding="utf-8"))}, open(d + "/body.json", "w", encoding="utf-8"), ensure_ascii=False)' "$d" "$OMA_SUBMIT" 2>/dev/null || exit 1
   # the site reads at most SUBMIT_BODY_MAX bytes (lib/submitcore.ts: 8 MB of files, the manifest and 2 MB): a body that
-  # JSON's escaping made larger (a file of mostly newlines or backslashes) goes by pull request, as a 413 would
+  # JSON's escaping made larger (a file of mostly newlines or backslashes) may need a smaller batch
   if (( $(wc -c < "$d/body.json") > ${OMA_SITE_BODY_MAX:-10064000} )); then
-    echo "oma: OMA_SUBMIT: the request would be larger than the site reads; sending the pull request"; exit 1
+    echo "oma: OMA_SUBMIT: the request would be larger than the site reads"; exit 1
   fi
-  code=$(curl -sS -m 120 -o "$d/out.json" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @"$d/body.json" "$SITE/api/submit" 2> /dev/null) || code=000
+  code=$(command curl -q -sS -m 120 ${headers[@]+"${headers[@]}"} -o "$d/out.json" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @"$d/body.json" "$SITE/api/submit" 2> /dev/null) || code=000
   if [ "$code" != 200 ]; then
-    echo "oma: the site answered HTTP $code ($(head -c 160 "$d/out.json" 2>/dev/null | tr -d '\n')); sending the pull request"; exit 1
+    echo "oma: the site answered HTTP $code"; exit 1
   fi
-  python3 -I -c 'import json, sys, time
+  python3 -I -c 'import hashlib, json, re, sys, time
 o = json.load(open(sys.argv[1]))
 if o.get("ok") is not True: sys.exit(1)
+if sys.argv[7] == "site":
+    lines = open(sys.argv[8], encoding="utf-8").read().splitlines()
+    identity = lines[1][7:] + " " + lines[5][6:]
+    if (o.get("private") is not True or o.get("mode") != "live" or
+        o.get("submission") != hashlib.sha256(identity.encode()).hexdigest()[:24]): sys.exit(1)
+    pending = {line.split()[1]: line.split()[3] for line in lines[7:]}
+    for r in o["receipts"]:
+        if (type(r.get("seq")) != int or r["seq"] <= 0 or r["sha256"] != pending.pop(r["path"]) or
+            not re.fullmatch("[0-9a-f]{64}", r["entryHash"])): sys.exit(1)
+    for r in o["rejected"]:
+        if (type(r.get("receipt")) != int or r["receipt"] <= 0 or r["reason"] not in
+            ("already_received","identical_to_an_earlier_receipt","identical_to_a_queued_receipt")): sys.exit(1)
+        pending.pop(r["path"])
 with open(sys.argv[2], "a", encoding="utf-8") as f:
     for r in o.get("receipts", []): f.write("%d\t%s\t%s\treceipt %s\n" % (time.time(), o["submission"], r["path"], r["seq"]))
     for r in o.get("rejected", []): f.write("%d\t%s\t%s\t%s%s\n" % (time.time(), o["submission"], r["path"], r["reason"], " (receipt %s)" % r["receipt"] if r.get("receipt") else ""))
 print("oma: the site receipted %d files (submission %s, %s mode)%s" % (len(o.get("receipts", [])), o["submission"], o.get("mode"),
       "; %d left out: %s" % (len(o["rejected"]), ", ".join("%s %s" % (r["path"], r["reason"]) for r in o["rejected"])) if o.get("rejected") else ""))
-open(sys.argv[3], "w").write(o["submission"])
 # taken for good (live): a file with a receipt; one identical to an earlier receipt of it by someone else at that path
 # that LANDED ("identical_to_an_earlier_receipt": theirs came first and is on main); or "already_received", your own
 # earlier receipt of it, still queued or landed. One identical to a receipt by someone else that is only QUEUED
 # ("identical_to_a_queued_receipt") is not taken yet: that receipt may still be rejected, which frees the file, so it
 # waits here and is sent again later (site.later: path and receipt). The site counts only live receipts that are queued
 # or landed: a shadow-mode receipt, or a rejected one, takes nothing (sent again, a file the site rejected gets a new
-# receipt). Anything else (no answer for it) goes by pull request. The mainHints of the answer (advisory: receipted files
+# receipt). Anything else (no answer for it) waits locally. The mainHints of the answer (advisory: receipted files
 # that the copy of main at the site says cannot land) change none of this: those files are receipted like any other; their hints
 # (site.hints: path, reason, mainCommit) are printed by batch_send only once upstream main confirms them (site_hints).
 sent = [l.split("\t")[0] for l in open(sys.argv[4], encoding="utf-8") if l.strip()]
 rej = o.get("rejected", [])
 done = {r["path"] for r in o.get("receipts", [])} | {r["path"] for r in rej if r.get("reason") in ("identical_to_an_earlier_receipt", "already_received")}
 later = {r["path"]: r.get("receipt", "") for r in rej if r.get("reason") == "identical_to_a_queued_receipt" and r["path"] not in done}
-open(sys.argv[5], "w", encoding="utf-8").write("".join(p + "\n" for p in sent if p not in done and p not in later))
-open(sys.argv[6], "w", encoding="utf-8").write("".join("%s\t%s\n" % (p, later[p]) for p in sent if p in later))
+# A retry after a lost response may have no new receipts. Keep the original links.
+with open(sys.argv[3], "w", encoding="utf-8") as f:
+    for r in o["receipts"]: f.write("%s\t/api/submissions/%s\n" % (r["path"], o["submission"]))
+    for r in rej:
+        if r["path"] in done: f.write("%s\t/r/%s\n" % (r["path"], r["receipt"]))
+open(sys.argv[5], "w", encoding="utf-8").write("".join("%s\t%s\n" % (p, later[p]) for p in sent if p in later))
 got = {r["path"] for r in o.get("receipts", [])}
 hints = {h["path"]: h for h in (o.get("mainHints") if isinstance(o.get("mainHints"), list) else []) if isinstance(h, dict)
          and h.get("path") in got and h.get("reason") in ("already_on_main", "not_shorter")}
-open(sys.argv[7], "w", encoding="utf-8").write("".join("%s\t%s\t%s\n" % (p, hints[p]["reason"], hints[p].get("mainCommit") if isinstance(hints[p].get("mainCommit"), str) else "") for p in sent if p in hints))
-sys.exit(0 if o.get("mode") == "live" else 10)' "$d/out.json" "$BATCH_DIR/site.tsv" "$BATCH_DIR/site.last" "$d/list" "$BATCH_DIR/site.unresolved" "$BATCH_DIR/site.later" "$BATCH_DIR/site.hints"
+open(sys.argv[6], "w", encoding="utf-8").write("".join("%s\t%s\t%s\n" % (p, hints[p]["reason"], hints[p].get("mainCommit") if isinstance(hints[p].get("mainCommit"), str) else "") for p in sent if p in hints))
+sys.exit(0 if o.get("mode") == "live" else 10)' "$d/out.json" "$BATCH_DIR/site.tsv" "$BATCH_DIR/site.last" "$d/list" "$BATCH_DIR/site.later" "$BATCH_DIR/site.hints" "$OMA_SUBMIT" "$d/manifest" 2>/dev/null
 )
 # The site's hints (site.hints: path, reason, mainCommit) on files of a batch ($1) it receipted, against upstream main as
 # fetched AFTER the site answered ($2: batch_send's refs/oma/confirm-main, its tree read locally: a shallow clone has
@@ -758,6 +838,7 @@ hint_step() {
 }
 batch_send() (
   batch_lock; trap 'rm -f "${idx:-}"; [ -z "${sending:-}" ] || rm -f "$sending.pushed" "$sending.order"; batch_unlock' EXIT
+  batch_mode send
   sending="$BATCH_DIR/sending.tsv"
   # The files of an unconfirmed send already pushed (its pull request may exist, before a later one of someone else's)
   : > "$sending.pushed" || die "could not write your batch"
@@ -767,8 +848,8 @@ batch_send() (
     END { for (i = 1; i <= n; i++) print last[order[i]] }' > "$sending.tmp" || die "could not read your batch"
   mv -f "$sending.tmp" "$sending" || die "could not write your batch"
   rm -f "$BATCH_DIR/queue.tsv"
-  if [ ! -s "$sending" ]; then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; echo "oma: no file waits in your batch"; exit 0; fi
-  owner=$(handle) || exit 1
+  if [ ! -s "$sending" ]; then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; site_finished; echo "oma: no file waits in your batch"; exit 0; fi
+  if [[ $OMA_SUBMIT != site ]]; then owner=$(handle) || exit 1; fi
   br=$(cat "$BATCH_DIR/branch" 2>/dev/null || true); fresh=0
   if [[ ! $br =~ ^oma/batch-[0-9]{8}-[0-9]{6}-[0-9a-f]{4}$ ]]; then
     br="oma/batch-$(date -u +%Y%m%d-%H%M%S)-$(printf '%04x' $(( RANDOM % 65536 )))"; fresh=1
@@ -788,10 +869,10 @@ batch_send() (
   while IFS=$'\t' read -r at file blob problem lease; do
     if [[ ! $file =~ $pattern ]]; then echo "oma: left out $file: not a submission path"; continue; fi
     # the kept copy restores a checked version git pruned meanwhile
-    if ! git cat-file -e "$blob" 2>/dev/null && [ -f "$BATCH_DIR/files/$blob" ]; then
-      git hash-object -w --path="$file" -- "$BATCH_DIR/files/$blob" > /dev/null 2>&1 || true
+    if ! GIT_NO_LAZY_FETCH=1 git cat-file -e "$blob" 2>/dev/null && [ -f "$BATCH_DIR/files/$blob" ]; then
+      git hash-object -w --no-filters -- "$BATCH_DIR/files/$blob" > /dev/null 2>&1 || true
     fi
-    if ! git cat-file -e "$blob" 2>/dev/null; then echo "oma: left out $file: its checked version is gone (check and submit it again)"; continue; fi
+    if ! GIT_NO_LAZY_FETCH=1 git cat-file -e "$blob" 2>/dev/null; then echo "oma: left out $file: its checked version is gone (check and submit it again)"; continue; fi
     if on_main=$(git rev-parse -q --verify "$base:$file" 2>/dev/null); then
       if [[ $on_main == "$blob" ]]; then echo "oma: left out $file: already on upstream main"; continue; fi
       if [[ $file != proofs/* ]]; then echo "oma: left out $file: upstream main already has a different $file"; continue; fi
@@ -853,9 +934,10 @@ open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r
   cat "$sending.later" "$sending.held" > "$BATCH_DIR/queue.tsv" && rm -f "$sending.later" "$sending.held" || die "could not write your batch"
   [ -s "$BATCH_DIR/queue.tsv" ] || rm -f "$BATCH_DIR/queue.tsv"
   n=$(grep -c . "$sending" || true)
-  if (( n == 0 )); then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; echo "oma: nothing left to send in your batch"; exit 0; fi
+  if (( n == 0 )); then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; site_finished; echo "oma: nothing left to send in your batch"; exit 0; fi
   if [[ ${OMA_SUBMIT:-} == site || ${OMA_SUBMIT:-} == shadow ]]; then
     rc=0; site_send "$sending" || rc=$?
+    [[ $OMA_SUBMIT != site || $rc == 0 ]] || die "site-only batch unconfirmed. Keep your files local and retry tools/oma.sh send. No pull request."
     # the site's hints (advisory: the files are receipted, nothing changes for them), printed only once confirmed
     # against upstream main fetched after the site answered (hint_step, bounded); in live mode only once the receipted
     # files are recorded as sent and their leases released (below): a hint step that hangs or is stopped never sends
@@ -865,28 +947,25 @@ open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r
     else rm -f "$BATCH_DIR/site.hints"; fi
     if [[ -n $hints ]] && ! [[ $rc == 0 && ${OMA_SUBMIT} == site ]]; then hint_step "$hl"; hints=""; fi
     if [[ $rc == 0 && ${OMA_SUBMIT} == site ]]; then   # the site lands what it took itself: no pull request for those
-      url="$SITE/api/submissions/$(cat "$BATCH_DIR/site.last")"
-      [ -f "$BATCH_DIR/site.unresolved" ] || { cut -f2 "$sending" > "$BATCH_DIR/site.unresolved"; : > "$BATCH_DIR/site.later"; }   # no answer read: all by pull request
+      url=""
       : > "$sending.rest" && : > "$sending.taken" && : > "$sending.wait" || die "could not write your batch"
-      now=$(date +%s); wait_days=${OMA_SITE_WAIT_DAYS:-14}
+      now=$(date +%s)
       while IFS=$'\t' read -r at file blob problem lease; do
         theirs=$(awk -F'\t' -v f="$file" '$1 == f { print $2; exit }' "$BATCH_DIR/site.later" 2>/dev/null) || true
         first=$(awk -F'\t' -v f="$file" -v b="$blob" '$2 == f && $3 == b { print $1; exit }' "$BATCH_DIR/site-wait.tsv" 2>/dev/null) || true
-        if grep -qxF -- "$file" "$BATCH_DIR/site.unresolved" 2>/dev/null; then
+        link=$(awk -F'\t' -v f="$file" '$1 == f { print $2; exit }' "$BATCH_DIR/site.last") || die "cannot read site receipts"
+        if [[ -z $link && -z $theirs ]]; then
           printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$file" "$blob" "$problem" "$lease" >> "$sending.rest" || die "could not write your batch"
-        elif cut -f1 "$BATCH_DIR/site.later" 2>/dev/null | grep -qxF -- "$file"; then
+        elif [[ -n $theirs ]]; then
           # identical to another author's receipt that is only queued: if it is rejected, the file is yours to send; kept
-          # here and sent again later (its problem's lease released: the file is out, as theirs), at most wait_days
+          # here and sent again later (its problem's lease released: the file is out, as theirs)
           [[ $first =~ ^[0-9]+$ ]] || { first=$now; printf '%s\t%s\t%s\t%s\n' "$now" "$file" "$blob" "$theirs" >> "$BATCH_DIR/site-wait.tsv"; }
-          if (( now - first < wait_days * 86400 )); then
-            echo "oma: $file is identical to receipt $theirs of another author, still queued at the site: kept, sent again later (yours if that one is rejected)"
-            printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$file" "$blob" "$problem" "$lease" >> "$sending.wait" || die "could not write your batch"
-          else
-            echo "oma: $file has waited $wait_days days behind receipt $theirs of another author, still queued: it goes by pull request"
-            printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$file" "$blob" "$problem" "$lease" >> "$sending.rest" || die "could not write your batch"
-          fi
+          echo "oma: $file is identical to receipt $theirs of another author, still queued at the site: kept, sent again later (yours if that one is rejected)"
+          printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$file" "$blob" "$problem" "$lease" >> "$sending.wait" || die "could not write your batch"
         else
-          printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$url" "$file" "$blob" "$problem" >> "$BATCH_DIR/sent.tsv" || die "could not record the batch sent as $url"
+          if [[ $link == /r/* ]]; then echo "oma: $file has an earlier receipt at $SITE$link"
+          else url="$SITE$link"; fi
+          printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$SITE$link" "$file" "$blob" "$problem" >> "$BATCH_DIR/sent.tsv" || die "could not record the batch"
           printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$file" "$blob" "$problem" "$lease" >> "$sending.taken"
           rm -f "$BATCH_DIR/files/$blob"
         fi
@@ -899,7 +978,7 @@ open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r
             <(cat "$BATCH_DIR/queue.tsv" 2>/dev/null) "$sending.wait"; } > "$BATCH_DIR/queue.tmp" &&
           mv -f "$BATCH_DIR/queue.tmp" "$BATCH_DIR/queue.tsv" || die "could not write your batch"
       fi
-      # site-wait.tsv (<since> <file> <blob> <their receipt>): a wait ends once the file is taken or goes by pull request
+      # site-wait.tsv (<since> <file> <blob> <their receipt>): a wait ends once the site takes the file
       if [ -s "$BATCH_DIR/site-wait.tsv" ]; then
         awk -F'\t' 'FILENAME == ARGV[1] { done[$2] = 1; next } FILENAME == ARGV[2] { w[$2] = $3; next }
           !($2 in done) && (!($2 in w) || w[$2] == $3)' <(cat "$sending.taken" "$sending") "$sending.wait" "$BATCH_DIR/site-wait.tsv" \
@@ -911,14 +990,16 @@ open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r
       rm -f "$sending.taken" "$sending.wait"
       n=$(grep -c . "$sending" || true)
       (( n > 0 )) || rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit" "$BATCH_DIR/failed-at"
-      echo "Batch: $taken files sent to the site: $url"
+      echo "Batch: $taken files sent to the site${url:+: $url}"
       if (( waiting > 0 )); then echo "oma: $waiting files wait for another author's queued receipt of the same bytes (tools/oma.sh send tries them again)"; fi
       # (the bookkeeping is done: the hints now, bounded)
+      site_finished
       [[ -z $hints ]] || hint_step "$hl"
-      if (( n == 0 )); then exit 0; fi
-      echo "oma: $n files the site did not take go by pull request"
+      if (( n > 0 )); then die "$n files were not confirmed. Kept for site retry. No pull request."; fi
+      exit 0
     fi
   fi
+  [[ $OMA_SUBMIT == public || $OMA_SUBMIT == shadow ]] || die "no public send requested"
   want=$(awk -F'\t' '{ print $3 " " $2 }' "$sending" | sort)
   payload=$(printf '%s\n' "$want" | git hash-object --stdin)
   tip=$(submission_tip "$br") || die "could not read the remote batch branch; run tools/oma.sh send again (your batch is kept)"
@@ -1592,6 +1673,22 @@ check)
   if is_physics "$1"; then [ -z "$CFOLDER" ] || die "--folder is for biology problems"; physics_check_cmd "$1"; exit $?; fi
   if is_biology "$1"; then biology_check_cmd "$1" "$CFOLDER"; exit $?; fi
   [ -z "$CFOLDER" ] || die "--folder is for biology problems (a teammate's evidence/<id>/<login>-<n>/)"
+  if [[ ${OMA_SUBMIT:-} != public && ${OMA_SUBMIT:-} != shadow ]]; then
+    # Compiler diagnostics can include source. Keep just the local preflight fields.
+    umask 077
+    tmp=$(mktemp -d "$STATE/check.XXXXXX")
+    trap 'rm -rf "$tmp"' EXIT
+    file=$(file_of "$1")
+    run_check "$file" "$tmp/verdict" >/dev/null 2>&1 &&
+      python3 -I -c 'import json,sys
+d=json.load(open(sys.argv[1]))
+if d.get("verdict")!="accepted" or d.get("file")!=sys.argv[2]: sys.exit(1)
+json.dump({k:d[k] for k in ("file","verdict","prerequisite") if k in d},sys.stdout)' "$tmp/verdict" "$file" > "$tmp/ok" 2>/dev/null ||
+      die "private check did not pass. Inspect the checker locally. No files sent."
+    mv -f "$tmp/ok" "$STATE/verdict.json"
+    echo "ACCEPTED: private local check passed"
+    exit 0
+  fi
   run_check "$(file_of "$1")" "$STATE/verdict.json" || true
   read -r CATEGORY < <(python3 -I -c '
 import json,sys
@@ -1616,21 +1713,29 @@ import sys; sys.exit(0 if d["verdict"]=="accepted" else 1)'; then
   fi
   ;;
 candidate)
+  [[ ${OMA_SUBMIT:-} != site ]] || die "candidate publishes to Git. No private send."
   # biology teams: push your contribution for the Verifier (no pull request, lease kept) and post CANDIDATE: <commit>
   [ $# -ge 1 ] || die "usage: candidate <biology problem id>"
   is_biology "$1" || die "candidate is for a biology problem (the team's CANDIDATE: note before the Verifier's sign-off)"
   biology_candidate_cmd "$1"
   ;;
 submit)
-  [ $# -ge 1 ] || die "usage: submit <id>"
+  [ $# -eq 1 ] || die "usage: submit <id>"
+  if [[ ${OMA_SUBMIT:-} == site ]] && { is_physics "$1" || is_biology "$1"; }; then
+    die "site-only submission is for math. This workflow publishes to Git."
+  fi
   if is_physics "$1"; then physics_submit_cmd "$1"; exit $?; fi
   if is_biology "$1"; then biology_submit_cmd "$1"; exit $?; fi
+  math_mode
   ID="$1"; TARGET="$(lease_target "$ID")"; FILE="$(file_of "$ID")"
+  if [[ $OMA_SUBMIT == site ]]; then
+    [[ $ID =~ ^[A-Za-z0-9_][A-Za-z0-9_.\'-]{0,199}$ && $ID != *..* && -f $FILE && ! -L $FILE && ! -L ${FILE%%/*} ]] || die "expected a regular math file"
+  else echo "oma: public Git submission. Your work can be read before verification." >&2; fi
   # The pull request is what counts: a missing or lapsed lease never stops a proof that passed the checker.
-  if [ -f "$STATE/leases/$TARGET" ]; then L="$(cat "$STATE/leases/$TARGET")"; else L="none"; echo "oma: no lease file for $TARGET; sending the pull request anyway"; fi
-  SUBMITTED=$(git hash-object --path="$FILE" -- "$FILE") || die "cannot read $FILE"
+  if [ -f "$STATE/leases/$TARGET" ]; then L="$(cat "$STATE/leases/$TARGET")"; else L="none"; echo "oma: no lease file for $TARGET; continuing without a confirmed lease"; fi
+  SUBMITTED=$(submission_hash "$FILE") || die "cannot read $FILE"
   "$0" check "$ID" || die "check does not pass; fix the file first (or release the problem)"
-  [[ "$(git hash-object --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
+  [[ "$(submission_hash "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
   PREFLIGHT=$(check_upstream_submission "$FILE") || die "could not verify $FILE on upstream main; try submitting again later"
   if [[ "$PREFLIGHT" == "wait "* && $BATCH_ON != 0 ]] && batch_has "${PREFLIGHT#wait }"; then
     PREFLIGHT=clear   # its statement or reduction waits in your batch: they go out together, in one pull request
@@ -1663,9 +1768,9 @@ submit)
     recover_merged_submission "$BR" "$FILE" "$L" "$TARGET" "$SUBMITTED" && exit 0
     rm -f "$STATE/leases/$TARGET"; die "$TARGET is already solved on main (HTTP 410 settled); do not send, take the next problem"
   fi
-  [ "$CODE" = "200" ] || [ "$L" = none ] || echo "oma: the desk answered HTTP $CODE; sending the pull request anyway"
+  [ "$CODE" = "200" ] || [ "$L" = none ] || echo "oma: the desk answered HTTP $CODE; continuing without a confirmed lease"
   SINGLE_TIP=""
-  if [[ $BATCH_ON != 0 ]]; then
+  if [[ $BATCH_ON != 0 && $OMA_SUBMIT != site ]]; then
     # Already pushed as its own pull request branch (an older client, or OMA_BATCH=0)? Then finish that one, below.
     SINGLE_TIP=$(submission_tip "$BR") || die "could not read your fork; try again"
     if [[ -n $SINGLE_TIP ]] && ! git cat-file -e "$SINGLE_TIP^{commit}" 2>/dev/null; then
@@ -1691,18 +1796,23 @@ submit)
       exit 0
     fi
     [[ "$RULE" == shorter || $FILE != proofs/* ]] || taken_submit_warn "$(me_login)" "$TARGET"
-    [[ "$(git hash-object -w --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
+    [[ "$(submission_hash "$FILE" -w)" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
     batch_add "$FILE" "$SUBMITTED" "$TARGET" "$L"
     # its problem is released when the file goes out (release_sent); meanwhile its lease is kept alive (this submit beat it)
     [[ $L == none ]] || { mkdir -p "$BATCH_DIR/beats"; date +%s > "$BATCH_DIR/beats/$L"; }
     echo "oma: $FILE passed and waits in your batch ($(batch_count) files)."
     batch_auto_send
     if batch_has "$FILE"; then
-      echo "     It goes out as ONE pull request with your next files: at $BATCH_MAX files, $BATCH_MINUTES minutes after the first, or now with tools/oma.sh send (always before you stop)."
+      if [[ $OMA_SUBMIT == site ]]; then
+        echo "     Waiting locally. Run tools/oma.sh send to obtain a site receipt. No automatic public fallback."
+      else
+        echo "     It goes out as ONE pull request with your next files: at $BATCH_MAX files, $BATCH_MINUTES minutes after the first, or now with tools/oma.sh send (always before you stop)."
+      fi
     fi
     echo "oma: take the next problem now: tools/oma.sh next"
     exit 0
   fi
+  [[ $OMA_SUBMIT == public || $OMA_SUBMIT == shadow ]] || die "no public send requested"
   # "-- uses note #N" lines (kept from tools/oma.sh bundle) name the teammates' lemmas this proof uses: credited to them
   USES="$({ grep -oiE -e '--[[:space:]]*uses note #[0-9]+' "$FILE" || true; } | { grep -oE '[0-9]+$' || true; } | sort -un | sed 's/^/#/' | paste -sd, - | sed 's/,/, /g')"
   USELINE=""; [ -z "$USES" ] || USELINE="
@@ -2126,9 +2236,12 @@ for n, (start, k) in enumerate(items):
   fi
   ;;
 send)
+  [[ $# == 0 ]] || die "usage: tools/oma.sh send"
   batch_send
   ;;
 resubmit)
+  math_mode
+  [[ $OMA_SUBMIT != site ]] || die "resubmit is public. For private math use submit <id>."
   # Your closed, unmerged pull requests (after a reset closed them, or any you want back): their files come back as
   # ONE batch, checked again here first (--no-check leaves that to the batch job). The heads come through git, one call.
   LABEL=""; DAYS=3; DOCHECK=1
