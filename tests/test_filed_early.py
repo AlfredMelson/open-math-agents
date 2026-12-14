@@ -120,6 +120,7 @@ class FiledEarlyTest(unittest.TestCase):
                "RUN_ID": "1", "RUN_ATTEMPT": "1", "GH_LOG": str(log), "PR_JSON": str(self.root / "pr.json"),
                "ADDED_AT": str(self.root / "added"), "MERGED_AT": str(self.root / "merged"),
                "COMMITTED_AT": str(self.root / "committed"), "PATH": str(self.bin) + os.pathsep + os.environ["PATH"]}
+        env["RELINT"] = str(self.slot / "relint.json")
         env.pop("GITHUB_WORKSPACE", None)
         env.pop("OMA_PREREQ_CACHE", None)
         # The fixtures date pull requests on 30 Nov morning; move the grandfathering cutoff before them so the rule
@@ -445,6 +446,72 @@ class FiledEarlyTest(unittest.TestCase):
                                               merged_at="2026-12-12T03:10:00Z", committed="2026-12-12T03:58:11+01:00")
         self.assert_open(calls)
 
+    def publication_clock(self):
+        # Merger run 48002316789 confirmed both statements at 2026-12-08 08:15:20 UTC.
+        confirmed = 1796717720
+        clock = self.bin / "date"
+        clock.write_text('#!/bin/sh\nif [ "$*" = "-u +%%s" ]; then echo %d; else exec "%s" "$@"; fi\n'
+                         % (confirmed + 5 * 86400, shutil.which("date")))
+        clock.chmod(0o755)
+        return confirmed
+
+    def test_confirmed_publications_with_lag_beyond_cap(self):
+        confirmed = self.publication_clock()
+        records = self.root / "publications.tsv"
+        cache = self.root / "cache"
+        env = {"GITHUB_WORKSPACE": str(self.root), "OMA_PREREQ_CACHE": str(cache)}
+        for pr, pid, opened, merged, sha in (
+            (226839, "mo-252077", "08:18:08", "08:55:37", "813f38ed5861db56d15844755e861935902c144e"),
+            (226840, "mo-368471", "08:18:27", "09:19:24", "d3592770ac00098eb963d799edd22c5ffc19218d"),
+        ):
+            with self.subTest(pr=pr):
+                path = f"statements/{pid}.lean"
+                self.on_main(path)
+
+                def replay():
+                    return self.run_verdict(pid, "accepted", "kernel accepted", created=f"2026-12-08T{opened}Z",
+                                            merged_at=f"2026-12-08T{merged}Z", committed="2026-12-08T08:14:08Z",
+                                            merge_sha=sha, extra_env=env)
+
+                def reads(calls):
+                    return [line for line in calls.splitlines() if line.startswith("api repos/") and " -f " not in line]
+
+                baseline = replay()
+                self.assert_closed(*baseline, path)
+                self.assertEqual(len(reads(baseline[1])), 4)
+                records.write_text(f"{confirmed}\t{sha}\t{path}\n")
+                _, cached, _ = replay()
+                self.assert_open(cached)
+                self.assertIn("api -X PUT repos/example/test/pulls/7/merge", cached)
+                self.assertEqual(reads(cached), reads(baseline[1])[:2])  # PR and live path history only
+                shutil.rmtree(cache)
+                _, cold, _ = replay()
+                self.assert_open(cold)
+                self.assertIn("api -X PUT repos/example/test/pulls/7/merge", cold)
+                self.assertEqual(reads(cold), reads(baseline[1]))
+                self.assertLessEqual(cold.count("api "), baseline[1].count("api "))
+                # Legacy cache rows have no authenticated merge identity for the override.
+                entry, = cache.iterdir()
+                entry.write_text(entry.read_text().replace("at3 ", "at2 ").replace(" " + sha, ""))
+                legacy = replay()
+                self.assert_closed(*legacy, path)
+                self.assertEqual(reads(legacy[1]), reads(cached))
+                self.assertLessEqual(cached.count("api "), legacy[1].count("api "))
+
+    def test_invalid_confirmation_does_not_override_early_filing(self):
+        confirmed = self.publication_clock()
+        path = "statements/mo-51.lean"
+        self.on_main(path)
+        sha = "c" * 40
+        records = self.root / "publications.tsv"
+        for stamp, oid, file in ((confirmed + 600, sha, path), (confirmed - 3 * 86400, sha, path),
+                                 ("invalid", sha, path), (confirmed, "d" * 40, path), (confirmed, sha, path + "x")):
+            with self.subTest(stamp=stamp, oid=oid, file=file):
+                records.write_text(f"{stamp}\t{oid}\t{file}\n")
+                self.assert_closed(*self.run_verdict("mo-51", "accepted", "kernel accepted",
+                                   created="2026-12-08T08:18:08Z", merged_at="2026-12-08T09:00:00Z",
+                                   extra_env={"GITHUB_WORKSPACE": str(self.root)}), path)
+
     def test_within_grace_not_filed_early(self):
         self.on_main("statements/mo-43.lean")
         out, calls, reason = self.run_verdict("mo-43", "accepted", "kernel accepted", created="2026-11-30T07:00:00Z",
@@ -477,7 +544,7 @@ class FiledEarlyTest(unittest.TestCase):
         self.on_main(path)
         self.run_verdict("mo-47", "accepted", "kernel accepted", created="2026-11-30T08:00:00Z", extra_env=env)
         entry, = (runner_temp / "oma-prereq-merged").glob("*")
-        self.assertTrue(entry.read_text().rstrip().endswith("\tat2 2026-11-30T07:30:00Z"))
+        self.assertTrue(entry.read_text().rstrip().endswith("\tat3 2026-11-30T07:30:00Z " + "c" * 40))
         # a line written before the fix (merged_at alone, "at"): read again from the API, not trusted
         entry.write_text("example/test\t" + path + "\t" + "a" * 40 + "\tat 2026-11-30T09:00:00Z\n")
         out, calls, reason = self.run_verdict("mo-47", "accepted", "kernel accepted", created="2026-11-30T08:00:00Z",
