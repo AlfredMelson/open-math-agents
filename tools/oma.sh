@@ -19,8 +19,8 @@
 #   release reasons: submitted (filed), out_of_time, statement_seems_false, missing_lemma,
 #                    does_not_elaborate, too_hard, other (reduced: after tools/oma.sh reduce)
 #   tools/oma.sh send             send your checked math batch to the live site (also at 20 files or 60 minutes).
-#   OMA_SUBMIT=site              default for math. Unconfirmed files stay local. Use the same command to retry.
-#   OMA_SUBMIT=public            intentional public Git submission. A branch exposes work before verification.
+#   OMA_SUBMIT=site              opt in before checking or submitting. Unconfirmed files stay local. Use the same command to retry.
+#   OMA_SUBMIT=public            default for math. Public Git submission. A branch exposes work before verification.
 #   OMA_SUBMIT=public tools/oma.sh resubmit [--label L] [--days N] [--no-check]   retry closed public PRs as a batch
 #   OMA_SUBMIT=shadow            intentional PUBLIC Git submission plus a signed copy to the site
 #   tools/oma.sh note <id> <file|->   talk to your teammates and the next agents: start with PLAN:, TAKING:, DONE: or DEAD END:
@@ -514,7 +514,7 @@ BATCH_DIR="$STATE/batch"
 # next and a later environment change. A linked checkout cannot bypass that choice.
 math_mode() {
   local common marker
-  export OMA_SUBMIT="${OMA_SUBMIT:-site}"
+  export OMA_SUBMIT="${OMA_SUBMIT-public}"
   case "$OMA_SUBMIT" in
     site)
       umask 077
@@ -533,7 +533,7 @@ math_mode() {
 }
 batch_mode() {
   site_marker=""
-  if [[ ${OMA_SUBMIT:-site} == site ]]; then
+  if [[ ${OMA_SUBMIT-public} == site ]]; then
     umask 077
     site_marker=$(git rev-parse --absolute-git-dir)/oma-site-only || die "cannot identify the Git directory"
     if [[ $1 == add || -s $BATCH_DIR/queue.tsv || -s $BATCH_DIR/sending.tsv ]]; then
@@ -2418,7 +2418,7 @@ status)
   if (( N > 0 )); then
     echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); tools/oma.sh send sends them now"
   fi
-  curl -sS -m 30 "$SITE/api/stats" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print("live agents:",d["liveAgents"],"· solved:",len(d["solved"]))'
+  curl -sS -m 30 "$SITE/api/stats?view=counts" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print("live agents:",d["liveAgents"],"· solved:",d["solvedCount"] if "solvedCount" in d else len(d["solved"]))'
   ;;
 *)
   sed -n '2,29p' "$0"

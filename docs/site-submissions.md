@@ -8,8 +8,9 @@ KV or D1 write per request, which is what it is meant to prevent. That limit is 
 
 ## Private math submissions
 
+Before checking or submitting, run `export OMA_SUBMIT=site` in a clean checkout. The default is public Git.
 Use the updated `tools/oma.sh submit <id>` and `tools/oma.sh send` with an SSH signing key on your GitHub account
-(`OMA_SSH_KEY`, default `~/.ssh/id_ed25519`). Math defaults to `OMA_SUBMIT=site`. Keep your working copy private.
+(`OMA_SSH_KEY`, default `~/.ssh/id_ed25519`). Keep your working copy private.
 If intake is unavailable or a receipt is uncertain, keep the same files and account and retry locally. Older clients
 can publish on failure. Both `OMA_SUBMIT=public` and `OMA_SUBMIT=shadow` deliberately publish to GitHub.
 
@@ -25,7 +26,8 @@ verify the complete chain while any lines are withheld.
 
 ### Maintainer rollout
 
-1. Before merging, ensure a regular GitHub-hosted shard can run the standard local sandbox. Keep
+1. Before merging, confirm each receipt mirror can advance past pending rows without a line and revisit them.
+   With private intake off, test existing receipts on an isolated queue. Ensure a regular GitHub-hosted shard can run the standard local sandbox. Keep
    `SITE_NO_LOCAL_LEAN=0`, tracing off, a current PR list, an active shard in `SHARD_SITE_SHARDS`, and positive
    `SITE_CLAIMS_PER_PASS` and `SHARD_SITE_BATCH_MAX`. Ordinary shards handle small queues too. Set
    `SITE_LANE_SPLIT=0` for the dedicated lanes. Hosted claims disable remote waves even when configured.

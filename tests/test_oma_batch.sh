@@ -106,7 +106,7 @@ export GH_SEARCH_LOG="$T/gh-search.log"
 export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" GH_LIST_LOG="$T/gh-list.log" OMA_SITE="http://127.0.0.1:$PORT" \
   OMA_CHECK="$T/bin/stubcheck" OMA_AGENT=claude-code OMA_MODEL=test-model OPEN_PR_FILE="$T/open-pr"
 unset OMA_BATCH OMA_BATCH_MAX OMA_BATCH_MINUTES || true
-export OMA_SUBMIT=public   # the original public Git tests below opt in explicitly
+unset OMA_SUBMIT   # existing public workflow
 for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/api/stats" && break; sleep 0.2; done
 lease() { echo "${2:-22222222-2222-2222-2222-222222222222}" > ".oma/leases/$1"; }
 remote_branch() { git --git-dir="$T/origin.git" for-each-ref --format='%(refname:short)' 'refs/heads/oma/batch-*'; }
@@ -395,7 +395,7 @@ console.log(m.handle, m.files.length, core.sameBytes(key, sig.publicKey), await 
   check "OMA_SUBMIT: the site's own checks accept the client's manifest, signature and files" '[ "$OUT" = "tester 2 true true true" ]'
 fi
 export OMA_SITE=https://lefttosolve.com
-unset OMA_SUBMIT
+export OMA_SUBMIT=site
 echo 'theorem bad : True := by sorry -- SOURCE_CANARY' > proofs/s-canary.lean
 OUT="$(tools/oma.sh submit s-canary 2>&1)"; RC=$?
 check "private checker diagnostics stay off stdout, stderr, retained verdicts and site requests" \
@@ -411,13 +411,15 @@ retry_private() {
 site_files c; : > "$MOCK_LOG"; : > "$GH_LOG"; echo live-all > "$T/submit_mode"
 before=$(remote_branch)
 OUT="$(OMA_SSH_KEY="$T/sshkey" tools/oma.sh send 2>&1)"; RC=$?
-check "default submit and send require private site intake with no Git publication" \
+check "opted-in submit and send require private site intake with no Git publication" \
   '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"files sent to the site: https://lefttosolve.com/api/submissions/"* ]] && [ ! -e .oma/batch/sending.tsv ] && [[ "$(remote_branch)" == "$before" ]]'
 site_files h i; : > "$GH_LOG"; echo live-partial > "$T/submit_mode"
 OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" tools/oma.sh send 2>&1)"; RC=$?
 check "site-only partial response records the receipt and keeps only the missing file" \
   '[ $RC -ne 0 ] && [[ "$OUT" == *"1 files sent to the site"*"1 files were not confirmed"* ]] && grep -q proofs/s-i.lean .oma/batch/sending.tsv && ! grep -q proofs/s-h.lean .oma/batch/sending.tsv && [ ! -s "$GH_LOG" ]'
 : > "$MOCK_LOG"
+OUT="$(env -u OMA_SUBMIT tools/oma.sh send 2>&1)"; RC=$?
+check "losing the opt-in cannot publish pending work" '[ $RC -ne 0 ] && [[ "$OUT" == *"site-only batch pending"* ]] && [ ! -s "$GH_LOG" ]'
 OUT="$(TEST_OWNER=another OMA_SSH_KEY="$T/sshkey" tools/oma.sh send 2>&1)"; RC=$?
 check "a retry cannot transfer work to another account" '[ $RC -ne 0 ] && [[ "$OUT" == *"original attribution"* ]] && [ "$(site_calls)" = 0 ]'
 OUT="$(OMA_BATCH=0 OMA_SUBMIT=public tools/oma.sh submit s-i 2>&1)"; RC=$?
