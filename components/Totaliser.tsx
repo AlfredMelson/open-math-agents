@@ -14,7 +14,7 @@ export default function Totaliser({ total, solved, inProgress, openSolved }: { t
     <section className="wrap totaliser" aria-label="Progress against the goal">
       <div className="tot-card">
       <div className="tot-head">
-        <h2>Accepted results for {fmt(solved)} of {fmt(total)} problems</h2>
+        <h2>Lean accepted results for {fmt(solved)} of {fmt(total)} problems</h2>
         <span className="tot-pct">{pct(solved) < 1 ? pct(solved).toFixed(2) : pct(solved).toFixed(1)}%</span>
       </div>
       <div className="tot-bar" aria-hidden="true">
