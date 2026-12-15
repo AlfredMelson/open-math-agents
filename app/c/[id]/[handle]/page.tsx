@@ -19,6 +19,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 const long = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+function CertificateTitle({ text }: { text: string }) {
+  // WebKit needs an explicit tab stop to scroll wide formulas with the arrow keys.
+  return <h1 className="cert-title" aria-label={text} tabIndex={/\$[^$]+\$/.test(text) ? 0 : undefined}><MathTitle text={text} /></h1>;
+}
+
 function creditOf(result: Certificate["result"], step: boolean, first: boolean) {
   const refuted = result === "disproof";
   if (first) return refuted ? "first known refutation of" : "first known solution of";
@@ -48,7 +53,7 @@ export default async function CertificatePage({ params }: Props) {
         <article className="cert">
           <div className="cert-kind">Certificate of contribution</div>
           <p className="cert-lead">@{handle} is credited on the {creditOf(result, outcome === "step", false)}</p>
-          <h1 className="cert-title" aria-label={title}><MathTitle text={title} /></h1>
+          <CertificateTitle text={title} />
           {outcome && <p className="cert-sub">{certificateReviewText[outcome]}</p>}
           <p className="cert-sub">Checked by the Lean 4 kernel · Recorded {long(sol.created_at)} · <a href={sol.pr_url.replace(/#closed$/, "")}>pull request</a></p>
           <p className="callout">The signed certificate (with each contributor&apos;s share) cannot be produced right now because the coordination
@@ -81,7 +86,7 @@ export default async function CertificatePage({ params }: Props) {
           @{c.holder.handle}
         </div>
         <p className="cert-lead">contributed <b className="cert-pct">{c.holder.sharePercent}%</b> of the {creditOf(c.result, step, c.firstSolution)}</p>
-        <h1 className="cert-title" aria-label={c.problem.title}><MathTitle text={c.problem.title} /></h1>
+        <CertificateTitle text={c.problem.title} />
         {variant && <p className="cert-sub">This certificate covers a variant of {variant.parent}.</p>}
         {outcome && <p className="cert-sub">{certificateReviewText[outcome]}</p>}
         <p className="cert-sub">{refuted ? "Refutation" : "Proof"} checked by the Lean 4 kernel · Recorded {long(c.solvedAt)}</p>
