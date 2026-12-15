@@ -188,6 +188,10 @@ function prepare(row: EvidenceInput) {
   return {
     category, target, pathTarget, sourceRef, provenance, actors, missing, work,
     parent: oid(v?.facts?.E01?.parentBlob), metric: v?.facts?.E01?.metric, scope: v?.facts?.E01?.scopeRef,
+    // Keep source and identity disputes, but never use a rejected or off-main file
+    // as a measurement or an original in a different accepted revision's history.
+    landed: pr.merged === true && pr.base === 'main' && !!revision &&
+      v?.accepted !== false && (!receipt || receipt.state === 'landed'),
     merge: [pr.merged, pr.base, revision],
     handle,
     ...verdictFacts(v, category, missing),
@@ -209,7 +213,9 @@ function groupBy(rows: readonly Prepared[], key: (row: Prepared) => string | nul
 }
 
 function differs(rows: readonly Prepared[], value: (row: Prepared) => unknown) {
-  return new Set(rows.map(row => JSON.stringify(value(row)))).size > 1
+  if (rows.length < 2) return false
+  const first = JSON.stringify(value(rows[0]))
+  return rows.some((row, i) => i > 0 && JSON.stringify(value(row)) !== first)
 }
 
 function hold(rows: readonly Prepared[], reason: string) {
@@ -228,9 +234,10 @@ function compareFile(rows: readonly Prepared[]) {
 
 function outcome(row: Prepared) {
   const target = row.pathTarget ?? row.target
-  if (row.category === 'A01' || row.category === 'B01') return JSON.stringify([row.category, target])
-  if (row.category === 'E01' && row.interval) return JSON.stringify([row.category, target, row.interval])
-  return JSON.stringify([row.category, target, row.provenance.path, row.provenance.revision, row.sourceRef])
+  if (row.landed && (row.category === 'A01' || row.category === 'B01')) return JSON.stringify([row.category, target])
+  if (row.landed && row.category === 'E01' && row.interval) return JSON.stringify([row.category, target, row.interval])
+  const { path, revision } = row.provenance
+  return JSON.stringify([row.category, target, path, revision, revision && path ? null : row.sourceRef])
 }
 
 function unique<T>(values: readonly T[]): T[] {
@@ -253,9 +260,10 @@ export function mapEvidence(inputs: readonly EvidenceInput[]): EvidenceObservati
     for (const group of groupBy(rows, key).values()) compareFile(group)
   }
   // The trusted target and filename must agree until an alias authority exists.
-  const disputed = new Set(rows.filter(r => r.target && r.target !== r.pathTarget).map(r => r.target))
+  const landed = rows.filter(row => row.landed)
+  const disputed = new Set(landed.filter(r => r.target && r.target !== r.pathTarget).map(r => r.target))
   for (const row of rows) if (disputed.has(row.pathTarget)) row.missing.add('ambiguous-target')
-  for (const group of groupBy(rows, row => row.provenance.blob).values()) {
+  for (const group of groupBy(landed, row => row.provenance.blob).values()) {
     if (differs(group, row => row.pathTarget)) hold(group, 'reused-content')
     // A restoration of the original proof is harmless unless claimed as fresh.
     if (group.some(r => r.category === 'B01') && group.some(r => r.category !== 'B01')) hold(group, 'reused-content')
@@ -279,24 +287,24 @@ export function mapEvidence(inputs: readonly EvidenceInput[]): EvidenceObservati
     compareFile(group)
   }
   // A later attribution dispute cannot erase an original proof's known bytes.
-  const originals = groupBy(rows, row => row.category === 'A01' && row.provenance.blob &&
+  const originals = groupBy(landed, row => row.category === 'A01' && row.provenance.blob &&
     row.provenance.revision && !row.missing.has('unverified-binding') ? row.pathTarget : null)
-  for (const group of groupBy(rows, row => row.history ? row.pathTarget : null).values()) {
+  for (const group of groupBy(landed, row => row.history ? row.pathTarget : null).values()) {
     if (differs(group, row => [row.metric, row.scope])) hold(group, 'conflicting-measurement')
   }
   const lengths = new Map<string, { length: number | null; positions: Map<Prepared[], number> }>()
-  for (const group of groupBy(rows, row => row.history && identifier(row.metric)
+  for (const group of groupBy(landed, row => row.history && identifier(row.metric)
     ? JSON.stringify([row.pathTarget, row.metric]) : null).values()) {
-    const targetOriginals = originals.get(group[0].pathTarget ?? '') ?? []
+    const anchors = originals.get(group[0].pathTarget ?? '') ?? []
+    const originalBlobs = new Set(anchors.map(row => row.provenance.blob))
     const longest = group.reduce((a, b) => a.history!.length >= b.history!.length ? a : b).history!
     let divergence = longest.length
     for (const row of group) {
       const index = row.history!.findIndex((length, position) => length !== longest[position])
       if (index !== -1) divergence = Math.min(divergence, index)
     }
-    hold(group.filter(row => row.history!.length > divergence), 'conflicting-history')
     // Both ends of the delivery can identify measured bytes across targets.
-    function measure(blob: string | null, length: number, position: number) {
+    function measure(blob: string | null, length: number | null, position: number) {
       if (!blob) return
       const key = JSON.stringify([group[0].metric, blob])
       const witness = lengths.get(key) ?? { length, positions: new Map<Prepared[], number>() }
@@ -304,34 +312,47 @@ export function mapEvidence(inputs: readonly EvidenceInput[]): EvidenceObservati
       witness.positions.set(group, Math.min(witness.positions.get(group) ?? position, position))
       lengths.set(key, witness)
     }
+    // A divergence at the original position supplies contradictory lengths for its known bytes.
+    for (const blob of originalBlobs) measure(blob, divergence === 0 ? null : longest[0], 0)
     for (const row of group) {
       const history = row.history!
-      for (const original of targetOriginals) measure(original.provenance.blob, history[0], 0)
       measure(row.provenance.blob, history.at(-1)!, history.length - 1)
       measure(row.parent, history.at(-2)!, history.length - 2)
     }
+    // Distinct first versions leave the entire lineage unsettled, even across a gap.
+    if (originalBlobs.size > 1 || differs(anchors, row => row.provenance.revision)) divergence = 0
     const positions = groupBy(group, row => String(row.history!.length))
-    // The first disputed revision still identifies a parent in the common prefix.
-    let disputedParent = Infinity
-    for (const row of group) {
-      const parentPosition = row.history!.length - 1
-      if (parentPosition > divergence) continue
-      const previous = parentPosition === 1 ? targetOriginals : positions.get(String(parentPosition))
-      if (previous?.some(p => p.provenance.blob !== row.parent))
-        disputedParent = Math.min(disputedParent, parentPosition)
-    }
-    hold(group.filter(row => row.history!.length >= disputedParent), 'conflicting-predecessor')
-    for (const sameEvent of positions.values()) {
-      if (differs(sameEvent, row => [row.provenance.revision, row.provenance.path])) {
-        hold(sameEvent, 'conflicting-history')
+    const blobsAt = new Map([[1, originalBlobs]])
+    for (const [position, sameEvent] of positions) {
+      const blobs = new Set(sameEvent.map(row => row.provenance.blob))
+      blobsAt.set(Number(position), blobs)
+      // Equal lengths can conceal a branch, even when intermediate deliveries are unavailable.
+      if (blobs.size > 1 || differs(sameEvent, row => [row.provenance.revision, row.parent])) {
+        divergence = Math.min(divergence, Number(position) - 1)
       }
     }
+    hold(group.filter(row => row.history!.length > divergence), 'conflicting-history')
+    // The first disputed revision still identifies a parent in the common prefix.
+    let disputedParent = Infinity
+    for (const [position, sameEvent] of positions) {
+      const parentPosition = Number(position) - 1
+      if (parentPosition > divergence) continue
+      const previous = blobsAt.get(parentPosition)
+      if (previous?.size && (previous.size > 1 || sameEvent.some(row => !previous.has(row.parent)))) {
+        disputedParent = Math.min(disputedParent, parentPosition)
+      }
+    }
+    hold(group.filter(row => row.history!.length >= disputedParent), 'conflicting-predecessor')
   }
+  const disputedLengths = new Map<Prepared[], number>()
   for (const { length, positions } of lengths.values()) {
     if (length !== null) continue
     for (const [group, position] of positions) {
-      hold(group.filter(row => row.history!.length > position), 'conflicting-length')
+      disputedLengths.set(group, Math.min(disputedLengths.get(group) ?? position, position))
     }
+  }
+  for (const [group, position] of disputedLengths) {
+    hold(group.filter(row => row.history!.length > position), 'conflicting-length')
   }
   return [...groupBy(rows, outcome).entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
     .map(([, group]) => {
@@ -347,7 +368,7 @@ export function mapEvidence(inputs: readonly EvidenceInput[]): EvidenceObservati
         missing,
         actors: differs(group, row => row.actors) ? [] : first.actors,
         provenance: unique(group.map(row => row.provenance)),
-        interval: first.interval,
+        interval: differs(group, row => row.interval) ? null : first.interval,
       }
     })
 }

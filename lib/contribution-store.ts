@@ -57,8 +57,7 @@ function project({ delivery: { pr, receipt: r, blob }, verified: v }: EvidenceIn
   return { delivery, verified };
 }
 
-async function encode(input: EvidenceInput) {
-  const body = JSON.stringify(project(input));
+async function encode(body: string) {
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
   const digest = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
   return { digest, body };
@@ -66,11 +65,14 @@ async function encode(input: EvidenceInput) {
 
 // A receipt and a PR are separate sources. Never count inserts as contributions.
 export async function appendEvidence(db: D1Like, inputs: readonly EvidenceInput[]) {
-  const rows = await Promise.all(inputs.map(encode));
+  const bodies = inputs.map(input => JSON.stringify(project(input)));
+  const rows = await Promise.all([...new Set(bodies)].map(encode));
   if (rows.length) await db.batch(rows.map(({ digest, body }) =>
     db.prepare("INSERT INTO sub_evidence_v2(digest,body) VALUES(?,?) ON CONFLICT(digest) DO NOTHING")
       .bind(digest, body)));
-  return rows.map(row => row.digest);
+  // Return one key per input even when several deliveries shared an insert.
+  const keys = new Map(rows.map(row => [row.body, row.digest]));
+  return bodies.map(body => keys.get(body)!);
 }
 
 // One small closed inventory for the whole table. The expected digests must
@@ -84,7 +86,7 @@ export async function readEvidence(db: D1Like, expected: readonly string[]): Pro
   const rows = await Promise.all(results.map(async ({ digest, body }) => {
     if (!remaining.delete(digest)) throw Error("Unknown evidence");
     const row: EvidenceInput = JSON.parse(body);
-    const check = await encode(row);
+    const check = await encode(JSON.stringify(project(row)));
     if (check.digest !== digest || check.body !== body) throw Error("Invalid evidence digest");
     return row;
   }));

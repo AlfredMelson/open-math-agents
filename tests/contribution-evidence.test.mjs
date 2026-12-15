@@ -392,3 +392,74 @@ test('a later fork cannot erase a disputed predecessor at the branch point',()=>
     assert.deepEqual(results.filter(r=>!r.missing.length).map(r=>r.interval),[{from:600,to:500}])
   }
 })
+test('a different branch or rejected file cannot supply accepted proof history',()=>{
+  const main=bind(shorter(8,500,450))
+  for(const other of [sample('A01',1),shorter(2,600,550)]){
+    for(const state of ['branch','not-merged','rejected','queued']){
+      const row=bind(state==='queued'?site(other):other)
+      if(state==='branch')row.delivery.pr.base='staging'
+      if(state==='not-merged')row.delivery.pr.merged=false
+      if(state==='rejected')row.verified.accepted=false
+      if(state==='queued')row.delivery.receipt.state='queued'
+      for(const rows of [[row,main],[main,row,row]]){
+        assert.deepEqual(observe(rows).filter(r=>!r.missing.length),observe([main]))
+      }
+    }
+  }
+  const rival=structuredClone(main)
+  rival.delivery.pr.base='staging'
+  assert.ok(observe([main,rival]).every(r=>r.missing.length))
+})
+test('one nonqualifying revision retains both source links, distinct revisions stay separate',()=>{
+  const a=shorter(1,500,490),b=shorter(2,500,490,488),s=site(a)
+  const result=mapEvidence([a,b,s,s])
+  assert.deepEqual(result,mapEvidence([s,b,a]))
+  assert.equal(result.length,2)
+  assert.ok(result.every(r=>r.missing.includes('below-threshold')))
+  assert.deepEqual(result.find(r=>r.sources.length===2).sources,[a.pr.url,s.pr.url].sort())
+})
+test('equal-length branch revisions hold later intervals across delivery gaps',()=>{
+  const a=shorter(1,500,450),b=shorter(2,500,450),later=shorter(4,500,450,430,400)
+  b.facts.E01.parentBlob=bind(a).verified.facts.E01.parentBlob
+  const rows=[a,b,later]
+  for(const order of [rows,rows.toReversed()]){
+    const results=mapEvidence(order)
+    assert.equal(results.length,2)
+    assert.ok(results.every(row=>row.missing.includes('conflicting-history')),JSON.stringify(results))
+  }
+})
+test('conflicting bytes at one revision hold the suffix past a gap and preserve the common prefix',()=>{
+  const early=shorter(1,600,520),a=shorter(2,600,520,450),b=shorter(3,600,520,450)
+  b.pr.mergeSha=a.pr.mergeSha
+  a.facts.E01.parentBlob=b.facts.E01.parentBlob=early.blob
+  const later=shorter(5,600,520,450,425,390)
+  const rows=[early,a,b,later]
+  const results=mapEvidence(rows)
+  assert.deepEqual(results,mapEvidence(rows.toReversed()))
+  assert.deepEqual(results.filter(row=>!row.missing.length).map(row=>row.interval),[{from:600,to:520}])
+  assert.deepEqual(results.filter(row=>row.missing.includes('conflicting-history')).map(row=>row.interval.to).sort(),[390,450])
+})
+test('a disputed missing parent cannot be hidden behind matching revision and length',()=>{
+  const a=shorter(1,500,450),b=site(a),later=shorter(4,500,450,430,400)
+  b.facts.E01.parentBlob='c'.repeat(40)
+  for(const rows of [[a,b,later],[later,b,a]])held(...rows)
+})
+test('a disputed interval cannot be selected by off-main delivery order',()=>{
+  const a=shorter(1,500,450),b=site(shorter(1,500,400))
+  a.pr.base=b.pr.base='staging'
+  const result=mapEvidence([a,b])
+  assert.deepEqual(result,mapEvidence([b,a]))
+  assert.equal(result.length,1)
+  assert.ok(result[0].missing.length)
+  assert.equal(result[0].interval,null)
+})
+test('competing original versions hold later improvements across a gap, actor-only disputes do not',()=>{
+  const a=sample('A01'),later=shorter(5,500,480,450,400)
+  for(const other of [sample('A01',2),{...sample('A01',2),blob:a.blob}]){
+    held(a,other,later)
+    held(later,other,a)
+  }
+  const dispute={...a,actors:['other']}
+  const results=mapEvidence([a,dispute,later])
+  assert.deepEqual(results.filter(r=>!r.missing.length).map(r=>r.interval),[{from:450,to:400}])
+})

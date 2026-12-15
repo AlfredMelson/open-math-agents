@@ -155,3 +155,16 @@ test('a pending v2 length does not block unrelated work on replay',async t=>{
   assert.deepEqual(result.find(r=>r.category==='A01').missing,[])
   assert.ok(result.find(r=>r.category==='E01').missing.includes('missing-history'))
 })
+test('a retry in one batch issues one insert per distinct record and retains input order',async t=>{
+  const {db,store}=setup(t)
+  db.exec(EVIDENCE_SCHEMA)
+  const retry=example()
+  retry.verified.actors.reverse()
+  const delivered=[]
+  const tracked={...store,batch(stmts){delivered.push(stmts.length);return store.batch(stmts)}}
+  const [a,b,c]=await appendEvidence(tracked,[example(),example(2),retry])
+  assert.deepEqual(delivered,[2])
+  assert.equal(a,c)
+  assert.notEqual(a,b)
+  assert.equal((await readEvidence(store,[a,b])).length,2)
+})
