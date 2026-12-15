@@ -1,140 +1,104 @@
 import OMAStatements.S_mo_148816
 import Mathlib
 
-namespace OMA.W214b
-open OMA.S_mo_148816
-
-lemma sum_shift {p : ℕ} [NeZero p] (g : ZMod p → ℝ) (y : ZMod p) :
-    ∑ x, g (x - y) = ∑ x, g x :=
-  (Equiv.subRight y).sum_comp g
-
-lemma sum_conv {p : ℕ} [NeZero p] (f g : ZMod p → ℝ) :
-    ∑ x, conv f g x = (∑ x, f x) * ∑ x, g x := by
-  simp only [conv]
-  rw [Finset.sum_comm, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun y _ => ?_
-  rw [← Finset.mul_sum, sum_shift g y]
-
-lemma abs_conv {p : ℕ} [NeZero p] (f g : ZMod p → ℝ) :
-    ∑ x, |conv f g x| ≤ (∑ x, |f x|) * ∑ x, |g x| := by
-  calc ∑ x, |conv f g x| ≤ ∑ x, ∑ y, |f y| * |g (x - y)| := by
-        refine Finset.sum_le_sum fun x _ => ?_
-        simp only [conv]
-        refine (Finset.abs_sum_le_sum_abs _ _).trans (le_of_eq ?_)
-        simp [abs_mul]
-    _ = (∑ x, |f x|) * ∑ x, |g x| := by
-        rw [Finset.sum_comm, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun y _ => ?_
-        rw [← Finset.mul_sum, sum_shift (fun x => |g x|) y]
-
-lemma conv_single {p : ℕ} [NeZero p] (g : ZMod p → ℝ) :
-    conv (Pi.single 0 1) g = g := by
-  funext x
-  simp only [conv, Pi.single_apply]
-  simp
-
-lemma sum_lawSum {p : ℕ} [NeZero p] (μ : ZMod p → ℝ) (hμ : ∑ x, μ x = 1) (n : ℕ) :
-    ∑ x, lawSum μ n x = 1 := by
-  induction n with
-  | zero => simp [lawSum]
-  | succ n ih => simp only [lawSum]; rw [sum_conv, ih, hμ, one_mul]
-
-lemma conv_const_right {p : ℕ} [NeZero p] (f : ZMod p → ℝ) (c : ℝ) (x : ZMod p) :
-    conv f (fun _ => c) x = (∑ y, f y) * c := by
-  simp [conv, Finset.sum_mul]
-
-lemma conv_const_left {p : ℕ} [NeZero p] (g : ZMod p → ℝ) (c : ℝ) (x : ZMod p) :
-    conv (fun _ => c) g x = c * ∑ y, g y := by
-  simp only [conv]
-  rw [← Finset.mul_sum]
-  congr 1
-  exact (Equiv.subLeft x).sum_comp g
-
-lemma err_succ {p : ℕ} [NeZero p] (μ : ZMod p → ℝ) (hμ : ∑ x, μ x = 1) (n : ℕ) (x : ZMod p) :
-    lawSum μ (n + 1) x - unif p x =
-      conv (fun z => lawSum μ n z - unif p z) (fun z => μ z - unif p z) x := by
-  have hp : (p : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne p
-  have e1 : conv (fun z => lawSum μ n z - unif p z) (fun z => μ z - unif p z) x =
-      conv (lawSum μ n) μ x - conv (lawSum μ n) (fun _ => 1 / (p : ℝ)) x
-      - conv (fun _ => 1 / (p : ℝ)) μ x
-      + conv (fun _ => 1 / (p : ℝ)) (fun _ => 1 / (p : ℝ)) x := by
-    simp only [conv, unif, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun y _ => ?_
-    ring
-  rw [e1, conv_const_right, conv_const_left, conv_const_left, sum_lawSum μ hμ, hμ]
-  simp only [lawSum, unif, Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
-  field_simp
-  ring
-
-end OMA.W214b
-
-namespace OMA.W214b
-open OMA.S_mo_148816
-
-lemma part1 : ∀ (p : ℕ) [NeZero p] (μ : ZMod p → ℝ), (∀ x, 0 ≤ μ x) → ∑ x, μ x = 1 → ∀ n, 1 ≤ n →
-      tv (lawSum μ n) (unif p) ≤ (2 * tv μ (unif p)) ^ n / 2 := by
-  intro p _ μ _ h1 n hn
-  have key : ∀ n, 1 ≤ n → ∑ x, |lawSum μ n x - unif p x| ≤ (∑ x, |μ x - unif p x|) ^ n := by
-    intro n hn
-    induction n, hn using Nat.le_induction with
-    | base =>
-      have : lawSum μ 1 = μ := by
-        show conv (Pi.single 0 1) μ = μ
-        exact conv_single μ
-      rw [this, pow_one]
-    | succ n hn ih =>
-      calc ∑ x, |lawSum μ (n + 1) x - unif p x|
-          = ∑ x, |conv (fun z => lawSum μ n z - unif p z) (fun z => μ z - unif p z) x| := by
-            simp only [err_succ μ h1]
-        _ ≤ (∑ x, |lawSum μ n x - unif p x|) * ∑ x, |μ x - unif p x| := abs_conv _ _
-        _ ≤ (∑ x, |μ x - unif p x|) ^ n * ∑ x, |μ x - unif p x| := by
-            gcongr
-        _ = (∑ x, |μ x - unif p x|) ^ (n + 1) := by ring
-  simp only [tv]
-  have := key n hn
-  rw [show 2 * ((∑ x, |μ x - unif p x|) / 2) = ∑ x, |μ x - unif p x| by ring]
-  linarith
-
-lemma sum2 (f : ZMod 2 → ℝ) : ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two f
-
-lemma two_cases : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
-
-
-noncomputable def mu2 (δ : ℝ) : ZMod 2 → ℝ := fun x => if x = 0 then 1 / 2 + δ else 1 / 2 - δ
-
-lemma law2 (δ : ℝ) (n : ℕ) : lawSum (mu2 δ) n =
-    fun x => if x = 0 then 1 / 2 + (2 * δ) ^ n / 2 else 1 / 2 - (2 * δ) ^ n / 2 := by
-  induction n with
-  | zero =>
-    funext x
-    rcases two_cases x with rfl | rfl
-    · simp [lawSum]; norm_num
-    · simp [lawSum]
-  | succ n ih =>
-    funext x
-    show conv (lawSum (mu2 δ) n) (mu2 δ) x = _
-    rw [ih]
-    rcases two_cases x with rfl | rfl <;> simp [conv, mu2, sum2] <;> ring
-
-lemma part2 : ∀ δ : ℝ, 0 ≤ δ → δ ≤ 1 / 2 → ∃ μ : ZMod 2 → ℝ, (∀ x, 0 ≤ μ x) ∧ ∑ x, μ x = 1 ∧
-      tv μ (unif 2) = δ ∧ ∀ n, tv (lawSum μ n) (unif 2) = (2 * δ) ^ n / 2 := by
-  intro δ h0 h1
-  refine ⟨mu2 δ, ?_, ?_, ?_, ?_⟩
-  · intro x
-    simp only [mu2]
-    split_ifs <;> linarith
-  · simp [mu2, sum2]
-    ring
-  · simp [tv, mu2, unif, sum2, abs_of_nonneg h0]
-  · intro n
-    rw [law2]
-    have : 0 ≤ (2 * δ) ^ n := by positivity
-    have h2 : 0 ≤ (2 * δ) ^ n / 2 := by positivity
-    simp [tv, unif, sum2, abs_of_nonneg h2]
-
-end OMA.W214b
-
 open OMA.S_mo_148816 in
-theorem OMA.solution : type_of% @OMA.S_mo_148816.main :=
-  ⟨OMA.W214b.part1, OMA.W214b.part2⟩
-
+theorem OMA.solution : type_of% @OMA.S_mo_148816.main := by
+  constructor
+  · intro p _ μ hμ0 hμ1 n hn
+    set ν : ZMod p → ℝ := fun x => μ x - unif p x with hν
+    have hu : ∀ x, unif p x = 1 / p := fun x => rfl
+    have hp : (p : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne p
+    have hre : ∀ (g : ZMod p → ℝ) x, ∑ y, g (x - y) = ∑ y, g y := fun g x =>
+      Fintype.sum_equiv (Equiv.subLeft x) (fun y => g (x - y)) g (fun y => rfl)
+    have hre' : ∀ (g : ZMod p → ℝ) y, ∑ x, g (x - y) = ∑ x, g x := fun g y =>
+      Fintype.sum_equiv (Equiv.subRight y) (fun x => g (x - y)) g (fun x => rfl)
+    have hsum : ∀ n, ∑ x, lawSum μ n x = 1 := by
+      intro n
+      induction n with
+      | zero => simp [lawSum]
+      | succ n ih =>
+        show ∑ x, conv (lawSum μ n) μ x = 1
+        simp only [conv]
+        rw [Finset.sum_comm]
+        simp only [← Finset.mul_sum, hre' μ, hμ1, mul_one, ih]
+    have hconv1 : ∀ x, lawSum μ 1 x = μ x := by
+      intro x
+      show ∑ y, (Pi.single 0 1 : ZMod p → ℝ) y * μ (x - y) = μ x
+      simp [Pi.single_apply]
+    have hkey : ∀ L : ZMod p → ℝ, ∑ x, L x = 1 → ∀ x,
+        conv L μ x - unif p x = conv (fun y => L y - unif p y) ν x := by
+      intro L hL x
+      simp only [conv, hν, hu]
+      rw [show ∑ y, (L y - 1 / (p:ℝ)) * (μ (x - y) - 1 / p) = ∑ y, L y * μ (x - y) -
+          (1 / p) * ∑ y, L y - (1 / p) * ∑ y, μ (x - y) + ∑ _y : ZMod p, (1 / (p:ℝ)) * (1 / p) by
+        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib,
+          ← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun y _ => ?_
+        ring]
+      rw [hre μ x, hL, hμ1, Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
+      field_simp
+      ring
+    have hl1 : ∀ f g : ZMod p → ℝ, ∑ x, |conv f g x| ≤ (∑ x, |f x|) * ∑ x, |g x| := by
+      intro f g
+      calc ∑ x, |conv f g x| ≤ ∑ x, ∑ y, |f y| * |g (x - y)| :=
+            Finset.sum_le_sum fun x _ =>
+              (Finset.abs_sum_le_sum_abs _ _).trans (le_of_eq (by simp [abs_mul]))
+        _ = ∑ y, |f y| * ∑ x, |g (x - y)| := by rw [Finset.sum_comm]; simp [Finset.mul_sum]
+        _ = (∑ y, |f y|) * ∑ x, |g x| := by
+            rw [Finset.sum_mul]
+            refine Finset.sum_congr rfl fun y _ => ?_
+            rw [hre' (fun x => |g x|) y]
+    have hind : ∀ n, 1 ≤ n → ∑ x, |lawSum μ n x - unif p x| ≤ (∑ x, |ν x|) ^ n := by
+      intro n hn
+      induction n with
+      | zero => omega
+      | succ n ih =>
+        rcases Nat.eq_zero_or_pos n with rfl | hpos
+        · simp only [zero_add, pow_one, hconv1, hν, le_refl]
+        · calc ∑ x, |lawSum μ (n + 1) x - unif p x|
+              = ∑ x, |conv (fun y => lawSum μ n y - unif p y) ν x| := by
+                refine Finset.sum_congr rfl fun x _ => ?_
+                rw [← hkey _ (hsum n) x]; rfl
+            _ ≤ (∑ x, |lawSum μ n x - unif p x|) * ∑ x, |ν x| := hl1 _ _
+            _ ≤ (∑ x, |ν x|) ^ n * ∑ x, |ν x| :=
+                mul_le_mul_of_nonneg_right (ih hpos) (Finset.sum_nonneg fun _ _ => abs_nonneg _)
+            _ = _ := (pow_succ _ _).symm
+    have := hind n hn
+    simp only [tv]
+    rw [mul_div_cancel₀ _ (two_ne_zero : (2:ℝ) ≠ 0)]
+    exact div_le_div_of_nonneg_right this zero_le_two
+  · intro δ h0 h1
+    have hs : ∀ f : ZMod 2 → ℝ, ∑ x, f x = f 0 + f 1 := fun f => Fin.sum_univ_two f
+    have h10 : (1 : ZMod 2) ≠ 0 := by decide
+    have hu : ∀ x, unif 2 x = 1 / 2 := fun x => by simp [unif]
+    set μ : ZMod 2 → ℝ := fun x => if x = 0 then 1 / 2 + δ else 1 / 2 - δ with hμ
+    have hL : ∀ n x, lawSum μ n x = 1 / 2 + (if x = 0 then 1 else -1) * (2 * δ) ^ n / 2 := by
+      intro n
+      induction n with
+      | zero =>
+        intro x
+        have : x = 0 ∨ x = 1 := by revert x; decide
+        rcases this with rfl | rfl <;> simp [lawSum, h10] <;> norm_num
+      | succ n ih =>
+        intro x
+        show ∑ y, lawSum μ n y * μ (x - y) = _
+        rw [hs, ih, ih]
+        have : x = 0 ∨ x = 1 := by revert x; decide
+        rcases this with rfl | rfl
+        · simp only [hμ, show (0 : ZMod 2) - 1 = 1 by decide, sub_zero, if_pos rfl, if_neg h10, ↓reduceIte, if_true]
+          ring
+        · simp only [hμ, show (1 : ZMod 2) - 1 = 0 by decide, sub_zero, if_pos rfl, if_neg h10, ↓reduceIte, if_true]
+          ring
+    refine ⟨μ, fun x => ?_, ?_, ?_, fun n => ?_⟩
+    · simp only [hμ]; split_ifs <;> linarith
+    · rw [hs]; simp only [hμ, if_pos rfl, if_neg h10, ↓reduceIte, if_true]; ring
+    · simp only [tv, hs, hu, hμ, if_pos rfl, if_neg h10, ↓reduceIte, if_true]
+      rw [show (1 / 2 + δ - 1 / 2 : ℝ) = δ by ring, show (1 / 2 - δ - 1 / 2 : ℝ) = -δ by ring,
+        abs_neg, abs_of_nonneg h0]
+      ring
+    · simp only [tv, hs, hu, hL, if_pos rfl, if_neg h10, ↓reduceIte, if_true]
+      have ha : 0 ≤ (2 * δ) ^ n := pow_nonneg (by linarith) n
+      rw [show (1 / 2 + 1 * (2 * δ) ^ n / 2 - 1 / 2 : ℝ) = (2 * δ) ^ n / 2 by ring,
+        show (1 / 2 + -1 * (2 * δ) ^ n / 2 - 1 / 2 : ℝ) = -((2 * δ) ^ n / 2) by ring,
+        abs_neg, abs_of_nonneg (by positivity)]
+      ring

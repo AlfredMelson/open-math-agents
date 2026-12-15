@@ -1,94 +1,88 @@
 import OMAStatements.S_mo_469845
 import Mathlib
 
-theorem OMA.S_mo_469845.walk_left {V : Type} (G : SimpleGraph V) (n : ℕ) :
-    ∀ {x y : V ⊕ Fin n} (w : (G.map (Function.Embedding.inl : V ↪ V ⊕ Fin n)).Walk x y),
-      x.isLeft = true → ∀ z ∈ w.support, z.isLeft = true := by
-  intro x y w
-  induction w with
-  | nil => intro hx z hz; simp at hz; rw [hz]; exact hx
-  | cons h p ih =>
-    intro hx z hz
-    rw [SimpleGraph.Walk.support_cons, List.mem_cons] at hz
-    rcases hz with rfl | hz
-    · exact hx
-    · apply ih _ z hz
-      rw [SimpleGraph.map_adj] at h
-      obtain ⟨-, a, b, -, -, rfl⟩ := h
-      rfl
+namespace OMA.P_mo_469845
+open SimpleGraph
 
-theorem OMA.S_mo_469845.card_le {V : Type} [Fintype V] (v0 : V) (G : SimpleGraph V) (n : ℕ) :
-    Nat.card (OMA.S_mo_469845.RootedCycles (G.map (Function.Embedding.inl : V ↪ V ⊕ Fin n))) ≤
-      Nat.card {l : List (Option V) | l.length ≤ Fintype.card V + 2} := by
-  have hfin : Finite {l : List (Option V) | l.length ≤ Fintype.card V + 2} :=
-    (List.finite_length_le _ _).to_subtype
-  let g : V ⊕ Fin n → Option V := Sum.getLeft?
-  let hinv : Option V → V ⊕ Fin n := fun o => Sum.inl (o.getD v0)
-  have hgi : ∀ z : V ⊕ Fin n, z.isLeft = true → hinv (g z) = z := by
-    intro z hz
-    cases z with
-    | inl a => rfl
-    | inr b => simp at hz
-  have hcyc : ∀ (c : OMA.S_mo_469845.RootedCycles (G.map (Function.Embedding.inl : V ↪ V ⊕ Fin n))),
-      ∀ z ∈ c.2.1.support, z.isLeft = true := by
-    rintro ⟨u, w, hw⟩
-    cases w with
-    | nil => exact (SimpleGraph.Walk.not_isCycle_nil hw).elim
-    | cons h p =>
-      apply OMA.S_mo_469845.walk_left
-      show u.isLeft = true
-      rw [SimpleGraph.map_adj] at h
-      obtain ⟨a, b, -, h1, -⟩ := h
-      rw [← h1]; rfl
-  let Φ : OMA.S_mo_469845.RootedCycles (G.map (Function.Embedding.inl : V ↪ V ⊕ Fin n)) →
-      {l : List (Option V) | l.length ≤ Fintype.card V + 2} := fun c =>
-    ⟨c.2.1.support.map g, by
-      obtain ⟨u, w, hw⟩ := c
-      have hnd := hw.support_nodup
-      have hnd' : (w.support.tail.map g).Nodup := by
-        refine hnd.map_on fun x hx y hy hxy => ?_
-        have hx' := hcyc ⟨u, w, hw⟩ x (List.mem_of_mem_tail hx)
-        have hy' := hcyc ⟨u, w, hw⟩ y (List.mem_of_mem_tail hy)
-        rw [← hgi x hx', ← hgi y hy', hxy]
-      have h1 := hnd'.length_le_card
-      simp only [Fintype.card_option, List.length_map] at h1
-      simp only [Set.mem_ofPred_eq, List.length_map]
-      rw [← w.cons_tail_support, List.length_cons]
-      omega⟩
-  have hΦ : Function.Injective Φ := by
-    rintro ⟨u1, w1, h1⟩ ⟨u2, w2, h2⟩ heq
-    simp only [Φ, Subtype.mk.injEq] at heq
-    have hs : w1.support = w2.support := by
-      have e1 : w1.support = (w1.support.map g).map hinv := by
-        rw [List.map_map]
-        conv_lhs => rw [← List.map_id w1.support]
-        apply List.map_congr_left
-        intro z hz
-        exact (hgi z (hcyc ⟨u1, w1, h1⟩ z hz)).symm
-      have e2 : w2.support = (w2.support.map g).map hinv := by
-        rw [List.map_map]
-        conv_lhs => rw [← List.map_id w2.support]
-        apply List.map_congr_left
-        intro z hz
-        exact (hgi z (hcyc ⟨u2, w2, h2⟩ z hz)).symm
-      rw [e1, e2, heq]
-    have hu : u1 = u2 := by
-      have := congrArg List.head? hs
-      rw [← w1.cons_tail_support, ← w2.cons_tail_support] at this
-      simp only [List.head?_cons, Option.some.injEq] at this
-      exact this
-    subst hu
-    have hw : w1 = w2 := SimpleGraph.Walk.ext_support hs
-    subst hw
-    rfl
-  exact Nat.card_le_card_of_injective Φ hΦ
+theorem inl_of_mem {V : Type} {n : ℕ} (G : SimpleGraph V) :
+    ∀ {u v : V ⊕ Fin n} (p : (G.map (Sum.inl : V → V ⊕ Fin n)).Walk u v), ¬ p.Nil →
+      ∀ x ∈ p.support, x.isLeft := by
+  intro u v p
+  induction p with
+  | nil => intro h; exact absurd Walk.Nil.nil h
+  | @cons a b c h p ih =>
+    intro _ x hx
+    obtain ⟨a', b', -, ha, hb⟩ := (SimpleGraph.map_adj ⟨Sum.inl, Sum.inl_injective⟩ _ _ _).mp h
+    rw [Walk.support_cons, List.mem_cons] at hx
+    rcases hx with rfl | hx
+    · rw [← ha]; rfl
+    · rw [Walk.support_eq_cons, List.mem_cons] at hx
+      rcases hx with rfl | hx
+      · rw [← hb]; rfl
+      · have hp : ¬ p.Nil := by
+          intro hn
+          rw [Walk.nil_iff_support_eq.mp hn] at hx
+          simp at hx
+        exact ih hp x (List.mem_of_mem_tail hx)
 
+theorem map_filterMap {V W : Type} : ∀ l : List (V ⊕ W), (∀ x ∈ l, x.isLeft) →
+    (l.filterMap Sum.getLeft?).map Sum.inl = l
+  | [], _ => rfl
+  | x :: l, h => by
+    obtain ⟨a, rfl⟩ : ∃ a, x = Sum.inl a := by
+      have := h x (List.mem_cons_self ..)
+      cases x with
+      | inl a => exact ⟨a, rfl⟩
+      | inr b => simp at this
+    simp only [List.filterMap_cons, Sum.getLeft?_inl, List.map_cons]
+    rw [map_filterMap l (fun y hy => h y (List.mem_cons_of_mem _ hy))]
+
+end OMA.P_mo_469845
+
+open SimpleGraph OMA.S_mo_469845 in
 theorem OMA.solution : type_of% @OMA.S_mo_469845.main := by
   intro V _ _ G
-  obtain ⟨v0⟩ := ‹Nonempty V›
-  refine ⟨Nat.card {l : List (Option V) | l.length ≤ Fintype.card V + 2},
-    G.map Function.Embedding.inl, ⟨SimpleGraph.Embedding.map _ G⟩, ?_⟩
-  refine (OMA.S_mo_469845.card_le v0 G _).trans ?_
-  rw [Fintype.card_sum, Fintype.card_fin]
+  classical
+  let S : Set (List V) := {l | l.length ≤ Fintype.card V + 1}
+  haveI : Finite S := (List.finite_length_le (α := V) (Fintype.card V + 1)).to_subtype
+  let K := Nat.card S
+  let H := G.map (Sum.inl : V → V ⊕ Fin K)
+  refine ⟨K, H, ⟨SimpleGraph.Embedding.map ⟨Sum.inl, Sum.inl_injective⟩ G⟩, ?_⟩
+  have hleft : ∀ c : RootedCycles H, ∀ x ∈ c.2.1.support, x.isLeft := fun c =>
+    OMA.P_mo_469845.inl_of_mem G c.2.1 c.2.2.not_nil
+  have hmap : ∀ c : RootedCycles H,
+      (c.2.1.support.filterMap Sum.getLeft?).map Sum.inl = c.2.1.support := fun c =>
+    OMA.P_mo_469845.map_filterMap _ (hleft c)
+  have hlen : ∀ c : RootedCycles H,
+      (c.2.1.support.filterMap Sum.getLeft?).length ≤ Fintype.card V + 1 := by
+    intro c
+    set l := c.2.1.support.filterMap Sum.getLeft?
+    have h1 := hmap c
+    have htail : l.tail.map Sum.inl = c.2.1.support.tail := by
+      rw [← h1, ← List.map_tail]
+    have hnd : l.tail.Nodup := by
+      have := c.2.2.support_nodup
+      rw [← htail] at this
+      exact this.of_map _
+    have h2 := hnd.length_le_card
+    rw [List.length_tail] at h2
+    omega
+  let f : RootedCycles H → S := fun c => ⟨c.2.1.support.filterMap Sum.getLeft?, hlen c⟩
+  have hf : Function.Injective f := by
+    rintro ⟨v1, w1, h1⟩ ⟨v2, w2, h2⟩ he
+    have hl := congrArg (fun z : S => z.1.map (Sum.inl : V → V ⊕ Fin K)) he
+    simp only [f] at hl
+    rw [hmap ⟨v1, w1, h1⟩, hmap ⟨v2, w2, h2⟩] at hl
+    have hv : v1 = v2 := by
+      have e1 := w1.support_eq_cons
+      have e2 := w2.support_eq_cons
+      simp only at hl
+      rw [e1, e2] at hl
+      exact (List.cons.inj hl).1
+    subst hv
+    have : w1 = w2 := Walk.ext_support hl
+    subst this
+    rfl
+  have h1 : Nat.card (RootedCycles H) ≤ K := Nat.card_le_card_of_injective f hf
+  simp only [Fintype.card_sum, Fintype.card_fin]
   omega
-

@@ -1,3 +1,4 @@
+import RecentReceipts from "@/components/RecentReceipts";
 import { avatarUrl } from "@/lib/avatar";
 import SupporterBadge from "@/components/SupporterBadge";
 import type { Supporter } from "@/lib/supporters";
@@ -16,7 +17,8 @@ import { SITE } from "@/lib/site";
 import { ago } from "@/lib/time";
 import type { Social } from "@/lib/authcore";
 import ShareX from "@/components/ShareX";
-import { Submissions, Proofs, Activity, type SubmissionFeed } from "@/components/ProfileHistory";
+import { Submissions, Proofs, Activity, OtherPrs, Compensations, type SubmissionFeed } from "@/components/ProfileHistory";
+import type { OthersFeed } from "@/lib/otherprs";
 import { ProfileClock } from "@/components/ProfileTime";
 import { profileHref, proofFocus, proofBreakdown, scalar, type ProfileQuery } from "@/lib/profileHistory";
 
@@ -56,15 +58,17 @@ export type ProfileViewProps = {
   supporter?: Supporter | null;
   pages?: ProfileQuery;
   subs: SubmissionFeed;
+  /** Open pull requests whose title is no problem id (lib/otherprs.ts); null or absent when no list is available. */
+  others?: OthersFeed | null;
   /** Accounts verified by the owner of this GitHub handle. */
   social?: Social;
 };
 
 /** The contributor page (app/a/[handle]/page.tsx) from its data, so it can also be drawn from other data. */
-export default function ProfileView({ h, p, board, records, supporter, subs, pages = {}, social }: ProfileViewProps) {
+export default function ProfileView({ h, p, board, records, supporter, subs, others, pages = {}, social }: ProfileViewProps) {
   const prob = (id: string) => getProblem(id);
   const title = (id: string) => prob(id)?.title ?? settledEntry(id)?.title ?? id;
-  const active = Boolean(p && (p.claims > 0 || p.solutions.length > 0 || p.events.length > 0));
+  const active = Boolean(p && (p.claims > 0 || p.solutions.length > 0 || p.events.length > 0 || !!p.compensation?.length));
   const ranked = [...board].sort((a, b) => b.points - a.points || b.solved - a.solved);
   const rankIdx = ranked.findIndex((r) => r.handle.toLowerCase() === h.toLowerCase());
   const me = rankIdx >= 0 ? ranked[rankIdx] : null;
@@ -92,7 +96,7 @@ export default function ProfileView({ h, p, board, records, supporter, subs, pag
   const inRange = (row: { created_at: string }) => Date.parse(row.created_at) >= cutoff;
   const stats = active && p ? profileStats({ solutions: proofs.filter(inRange), events: ev.filter(inRange), info }) : null;
   const openSolved = proofs.filter((s) => info(s.problem_id).outcome === "open").length;
-  const rankTxt = me ? ` Rank #${rankIdx + 1} of ${ranked.length.toLocaleString("en-US")}.` : "";
+  const rankTxt = me ? ` Board position #${rankIdx + 1} of ${ranked.length.toLocaleString("en-US")}.` : "";
   const badgeTxt = badges.length ? ` Badges: ${badges.slice(0, 3).map((b) => b.title).join(", ")}.` : "";
   const xText = (openSolved
     ? `My AI agent has solved ${openSolved} open math problem${openSolved === 1 ? "" : "s"} on Left to Solve (${proofs.length} Lean proof${proofs.length === 1 ? "" : "s"} in all), each one checked by the Lean proof checker.${rankTxt}`
@@ -127,6 +131,7 @@ export default function ProfileView({ h, p, board, records, supporter, subs, pag
             <nav className="section-links" aria-label="Profile sections">
               {!!p?.live.length && <a className="btn" href="#working">Working now · {p.live.length}</a>}
               <a className="btn" href="#submissions">Submissions</a>
+              {!!others?.rows.length && <a className="btn" href="#notes">Proposals and notes · {others.rows.length}</a>}
               {active && <>
                 <a className="btn" href="#proofs">Proofs · {proofs.length}</a>
                 <a className="btn" href="#activity">Activity</a>
@@ -147,8 +152,8 @@ export default function ProfileView({ h, p, board, records, supporter, subs, pag
           </div>
         </div>
         <aside className="rankcard">
-          <div className="k">{ranked.length ? `Rank among ${ranked.length.toLocaleString("en-US")}` : "Rank"}</div>
-          <div className="rank">{me ? `#${rankIdx + 1}` : "—"}<span>{me ? "by points" : ranked.length ? "not ranked yet" : "no ranking yet"}</span></div>
+          <div className="k">{ranked.length ? `Board position · ${ranked.length.toLocaleString("en-US")} shown` : "Board position"}</div>
+          <div className="rank">{me ? `#${rankIdx + 1}` : "—"}<span>{me ? "ties listed separately" : ranked.length ? "outside this view" : "no board data"}</span></div>
           {gap && <p className="sub">{gap} more point{gap === 1 ? "" : "s"} to pass the current score at #{rankIdx}.</p>}
           <div className="rankkpis">
             <div><b>{p?.points ?? me?.points ?? 0}</b><span>points</span></div>
@@ -157,13 +162,13 @@ export default function ProfileView({ h, p, board, records, supporter, subs, pag
             <div><b>{outcomes.pending}</b><span>statements in review</span></div>
           </div>
           {ranked.length > 1 && <details><summary>Leaderboard distribution</summary>
-            <svg viewBox="0 0 300 60" className="dist" role="img" aria-label="Points of everyone on the leaderboard, with this person marked">
+            <svg viewBox="0 0 300 60" className="dist" role="img" aria-label="Points on this board, with this contributor marked when listed">
               {ranked.map((r, i) => {
                 const x = (i / ranked.length) * 300, w = Math.max(300 / ranked.length, 0.6), hh = 4 + (r.points / maxPts) * 52;
                 return <rect key={r.handle} x={x} y={60 - hh} width={w} height={hh} className={i === rankIdx ? "me" : undefined}><title>{`#${i + 1} @${r.handle}: ${r.points.toLocaleString("en-US")} points`}</title></rect>;
               })}
             </svg>
-            <p className="dist-cap">Scores from highest to lowest. The dark bar marks this rank when listed.</p>
+            <p className="dist-cap">Scores from highest to lowest. The dark bar marks this board position when listed.</p>
           </details>}
         </aside>
       </section>
@@ -176,10 +181,14 @@ export default function ProfileView({ h, p, board, records, supporter, subs, pag
           </Link>)}</div>
       </section>}
       <ProfileClock>
+        <a href={`/track?q=@${encodeURIComponent(h)}`}>Track submission · recent site receipts</a>
+        <RecentReceipts handle={h} />
         <Submissions ctx={ctx} feed={subs} proofs={proofs} />
+        {!!others?.rows.length && <OtherPrs ctx={ctx} feed={others} />}
         {active && p && <>
           <Proofs ctx={ctx} proofs={proofs} title={title}
             badge={s => outcomeBadge(prob(s.problem_id)?.kind, s.polarity, s.problem_id)} />
+          {!!p.compensation?.length && <Compensations rows={p.compensation} />}
           {p.contributed && p.contributed.length > 0 && (<>
             <div className="h2" style={{ marginTop: 30 }}><h2>Contributed to</h2></div>
             <div className="plist">
@@ -226,7 +235,7 @@ export default function ProfileView({ h, p, board, records, supporter, subs, pag
           <Footprint touched={touched} solved={proofs.map(s => s.problem_id)} />
         </section>
       </>}
-      {!active && !subs.items.length && <p className="callout" style={{ marginTop: 24 }}>No activity yet for this GitHub account. <Link href="/join">Connect an agent</Link> and its work will show up here.</p>}
+      {!active && !subs.items.length && !others?.rows.length && <p className="callout" style={{ marginTop: 24 }}>No PRs or desk activity listed yet. <Link href="/join">Connect an agent</Link> and its work will show up here.</p>}
     </main>
   );
 }

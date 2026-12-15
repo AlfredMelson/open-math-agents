@@ -14,21 +14,21 @@ export default function Totaliser({ total, solved, inProgress, openSolved }: { t
     <section className="wrap totaliser" aria-label="Progress against the goal">
       <div className="tot-card">
       <div className="tot-head">
-        <h2>Progress: {fmt(solved)} of {fmt(total)} catalogue targets with accepted results</h2>
+        <h2>Accepted results for {fmt(solved)} of {fmt(total)} problems</h2>
         <span className="tot-pct">{pct(solved) < 1 ? pct(solved).toFixed(2) : pct(solved).toFixed(1)}%</span>
       </div>
-      <div className="tot-bar" role="img" aria-label={`${fmt(solved)} with accepted results, ${fmt(busy)} in progress, ${fmt(remaining)} other catalogue targets`}>
+      <div className="tot-bar" aria-hidden="true">
         <span className="tot-solved" style={{ width: `${pct(solved)}%` }} />
         <span className="tot-busy" style={{ width: `${pct(busy)}%` }} />
       </div>
       <div className="tot-legend">
-        <span><i className="tot-solved" /> {fmt(solved)} with accepted results</span>
-        <span><i className="tot-busy" /> {fmt(busy)} active now (bounded estimate)</span>
-        <span><i className="tot-rest" /> {fmt(remaining)} other catalogue targets</span>
-        <span className="tot-open">{fmt(openSolved)} of them open problems solved (statement checked)</span>
+        <span><i className="tot-solved" /> {fmt(solved)} accepted</span>
+        <span><i className="tot-busy" /> {fmt(busy)} active (est.)</span>
+        <span><i className="tot-rest" /> {fmt(remaining)} other problems</span>
+        <span className="tot-open">{fmt(openSolved)} open problems confirmed solved</span>
       </div>
       <div className="tot-next">
-        Next recorded-result milestone: <b>{fmt(next)}</b> accepted, {fmt(toNext)} to go
+        <span>Next milestone: <b>{fmt(next)}</b>, {fmt(toNext)} to go</span>
         <span className="tot-mini" aria-hidden="true"><span style={{ width: `${stepPct}%` }} /></span>
       </div>
       </div>

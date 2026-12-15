@@ -30,7 +30,8 @@ elif [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then
 else
   writer_api_merge() { gh "$@"; }
 fi
-T0=$(date +%s); TL=""; tick() { TL="$TL $1=$(( $(date +%s) - T0 ))"; }
+T0=$(date +%s); TL=""
+tick() { TL="$TL $1=$(( ${EPOCHSECONDS:-$(date +%s)} - T0 ))"; }
 trap 'if declare -F prepath_disarm >/dev/null; then prepath_disarm --exit; fi; tick end; echo "Tphases=${TL# }"' EXIT
 # Comments and labels go through REST: the GraphQL budget of GITHUB_TOKEN (about 1,000 points an hour for the whole
 # repository) is kept for the merge itself.
@@ -250,6 +251,7 @@ pull_request_gone() {
   grep -q 'HTTP 404' gone.err || return 1
   rm -f -- "$GONE_DIR/$PR"
 }
+REVIEW_TREE="" REVIEW_PENDING=""
 if ! read_pr 2> pr.err; then
   cat pr.err >&2
   if pull_request_gone; then echo "skip: pull request #$PR not found (deleted), nothing to report"; exit 0; fi
@@ -325,27 +327,183 @@ main_graph() {  # $1: a commit of main. Afterwards the shared commits-only graph
         --depth "${HEAD_GRAPH_DEPTH:-20000}" origin "+$1:refs/graph/main"
   ) 9> "$HEAD_GRAPH.lock"
 }
+# Per-review fetches (head_files, the merge ref, the lint and landed reads of main below) and the group leader's
+# refs (git_merge.sh) write their objects into this slot's repository, and nothing collects them before the slot's
+# next refresh: 12 Dec 03:38Z, 48 slots held 11.2 GB of such private packs and 2.6 GB of loose objects (disk_diag),
+# the review disk fell ~260 MB/min. So, before this review's first fetch, put the slot back as it was copied: the
+# first review after a slot copy records its refs, packs, loose objects and shallow file; each later one resets the
+# lint-checkout index paths to HEAD, puts every ref back (deletes new ones, restores moved ones, one transaction),
+# drops the reflogs and FETCH_HEAD, restores the shallow file and only then deletes every pack and loose object
+# that is not on the record. No reachability walk; every step that fails stops before any object is deleted.
+# A refresh (rsync --delete) removes the record, so it is taken again. MERGER_SLOT_CLEAN=0 turns it off.
+slot_clean() {
+  [[ ${MERGER_SLOT_CLEAN:-1} != 0 ]] || return 0
+  local gd rec n=0 kb=0 f name oid ref sym
+  gd=$(git -C base rev-parse --absolute-git-dir 2>/dev/null) && [[ -d $gd/objects/pack ]] || return 0
+  rec=$gd/oma-slot-objects
+  [[ ! -e $gd/gc.pid ]] || return 0   # a repack in progress here may be moving recorded objects into a new pack
+  if [[ ! -s $rec/list ]]; then
+    # never let git repack this slot behind the record's back (actions/checkout sets 0; the slot copies that config),
+    # and keep no reflog that could point at an object this cleanup deletes
+    [[ $(git -C base config --get gc.auto 2>/dev/null) == 0 ]] || git -C base config gc.auto 0 || return 0
+    [[ $(git -C base config --get maintenance.auto 2>/dev/null) == false ]] || git -C base config maintenance.auto false || return 0
+    [[ $(git -C base config --get core.logAllRefUpdates 2>/dev/null) == false ]] || git -C base config core.logAllRefUpdates false || return 0
+    rm -rf -- "$rec" && mkdir -p "$rec" || return 0
+    if [[ -f $gd/shallow ]]; then cp -p -- "$gd/shallow" "$rec/shallow" || { rm -rf -- "$rec"; return 0; }; fi
+    git -C base for-each-ref --format='%(objectname) %(refname) %(symref)' > "$rec/refs" || { rm -rf -- "$rec"; return 0; }
+    ( cd "$gd/objects" && { find pack -maxdepth 1 -type f -name 'pack-*'; find . -mindepth 2 -maxdepth 2 -type f -path './[0-9a-f][0-9a-f]/*'; } ) |
+      LC_ALL=C sort > "$rec/list.new" && echo end >> "$rec/list.new" && mv -- "$rec/list.new" "$rec/list" || rm -rf -- "$rec"
+    return 0
+  fi
+  [[ $(tail -n 1 "$rec/list") == end && -f $rec/refs ]] || { rm -rf -- "$rec"; return 0; }   # a cut record: take it again
+  # A git that outlived the previous review here (an inner timeout's fetch or push survives the worker's outer
+  # timeout: each GNU timeout is its own process group) may still be writing refs or reading objects: leave the
+  # slot alone this time. Busy = a live process, other than this review's own
+  # (its launcher above, its watchdog and children below), that works in the slot, names its .git or this slot's
+  # work_N/base, or has its .git in GIT_DIR/alternates. One scan of /proc; no /proc or a failed scan skips.
+  local busy
+  busy=$(python3 -I - "${gd%/.git}" "$gd" "$$" 2>/dev/null <<'PY'
+import os, re, sys
+top, gd, me = sys.argv[1], sys.argv[2], int(sys.argv[3])
+m = re.search(r"/base_([0-9]+)$", top)
+work = os.path.join(os.path.dirname(top), "work_" + m.group(1), "base") if m else None
+ppid = {}
+for d in os.listdir("/proc"):
+    if d.isdigit():
+        try:
+            st = open("/proc/%s/stat" % d).read()
+            ppid[int(d)] = int(st[st.rindex(")") + 2:].split()[1])
+        except (OSError, ValueError):
+            pass
+if not ppid:
+    print("no /proc"); sys.exit(0)
+own, p = set(), me
+while p > 1 and p not in own:          # this review's launcher chain
+    own.add(p); p = ppid.get(p, 0)
+def mine(p):                           # this review's watchdog, its children, this scan
+    seen = set()
+    while p > 1 and p not in seen:
+        if p == me: return True
+        seen.add(p); p = ppid.get(p, 0)
+    return False
+needles = [gd + "/", gd + "\0", top + "\0"] + ([work] if work else [])
+for p in ppid:
+    if p in own or p == os.getpid() or mine(p):
+        continue
+    try:
+        cwd = os.readlink("/proc/%d/cwd" % p)
+    except OSError:
+        continue                       # not ours to read: another user's process
+    if cwd == top or cwd.startswith(top + "/"):
+        print("pid %d works in the slot" % p); sys.exit(0)
+    for f in ("cmdline", "environ"):
+        try:
+            b = open("/proc/%d/%s" % (p, f), "rb").read().decode("utf-8", "replace") + "\0"
+        except OSError:
+            continue
+        if any(n in b for n in needles):
+            print("pid %d names the slot" % p); sys.exit(0)
+PY
+  ) || busy="scan failed"
+  if [[ -n $busy ]]; then echo "slot clean: skipped ($busy)"; return 0; fi
+  # Nobody else is in the slot, so every lock and temporary object file left in it is a leftover of a killed git
+  # (head_files' 30 s fetch timeout kills about half of them: 12 Dec 07:30-07:50Z, 47 of 48 cleanups skipped on
+  # such files when they still counted as "busy"). Remove them first: a ref lock would fail the ref transaction.
+  local stale=0 stale_names="" age
+  while IFS= read -r -d '' f; do
+    if (( stale < 3 )); then   # name the first few (path in .git, age), so the vlog shows what killed gits leave
+      age=$(( $(date +%s) - $(stat -c %Y "$f" 2>/dev/null || date +%s) ))
+      stale_names+=" ${f#"$gd"/}:${age}s"
+    fi
+    kb=$(( kb + $(stat -c %b "$f" 2>/dev/null || echo 0) / 2 )); rm -f -- "$f" && stale=$((stale + 1))
+  done < <(
+    find "$gd" -maxdepth 4 -type f \( -name '*.lock' -o -name 'tmp_pack_*' -o -name 'tmp_idx_*' -o -name 'tmp_rev_*' \
+      -o -name 'tmp_obj_*' -o -name 'tmp_bitmap_*' -o -name 'tmp_mtimes_*' \) ! -path "$rec/*" -print0 2>/dev/null)
+  git -C base reset -q -- statements reductions data content/proposals 2>/dev/null || return 0
+  # refs: every ref that is not on the record goes, every recorded one gets its recorded value (symbolic refs are left)
+  awk 'NF == 2 {print $2}' "$rec/refs" > "$rec/refnames" &&
+    git -C base for-each-ref --format='%(objectname) %(refname) %(symref)' > "$rec/refs.now" || return 0
+  {
+    while read -r oid ref sym; do
+      [[ -z $sym ]] || continue
+      grep -qxF -- "$ref" "$rec/refnames" || printf 'delete %s\n' "$ref"
+    done < "$rec/refs.now"
+    while read -r oid ref sym; do
+      [[ -z $sym ]] || continue
+      [[ $(git -C base rev-parse -q --verify "$ref" 2>/dev/null) == "$oid" ]] || printf 'update %s %s\n' "$ref" "$oid"
+    done < "$rec/refs"
+  } > "$rec/refs.todo" || return 0
+  if [[ -s $rec/refs.todo ]]; then git -C base update-ref --stdin < "$rec/refs.todo" || return 0; fi
+  rm -f -- "$gd/FETCH_HEAD" && rm -rf -- "$gd/logs/refs/oma" "$gd/logs/refs/remotes" || return 0
+  # shallow: replaced whole (a truncated shallow file reads as "not shallow": walks from HEAD then fail)
+  if [[ -f $rec/shallow ]]; then
+    cp -p -- "$rec/shallow" "$gd/shallow.oma-tmp" && mv -f -- "$gd/shallow.oma-tmp" "$gd/shallow" ||
+      { rm -f -- "$gd/shallow.oma-tmp"; return 0; }
+  else
+    rm -f -- "$gd/shallow" || return 0
+  fi
+  while IFS= read -r f; do
+    name=${f##*/}
+    # packs: whole pack-<hash>.* sets only (never a tmp_pack_* or tmp_idx_* that some other git may be writing)
+    [[ $f == pack/pack-* || $f =~ ^\./[0-9a-f]{2}/[0-9a-f]{38,62}$ ]] || continue
+    [[ $f == pack/* && ! $name =~ ^pack-[0-9a-f]{40,64}\.(pack|idx|rev|bitmap|keep|promisor|mtimes)$ ]] && continue
+    kb=$(( kb + $(stat -c %b "$gd/objects/$f" 2>/dev/null || echo 0) / 2 ))
+    rm -f -- "$gd/objects/$f" && n=$((n + 1))
+  done < <( cd "$gd/objects" && { find pack -maxdepth 1 -type f -name 'pack-*'; find . -mindepth 2 -maxdepth 2 -type f -path './[0-9a-f][0-9a-f]/*'; } |
+            LC_ALL=C sort | LC_ALL=C comm -23 - <(sed '$d' "$rec/list") )
+  (( n == 0 && stale == 0 )) || echo "slot clean: $n files, $(( kb / 1024 )) MB, $stale leftover lock/tmp${stale_names:+ (}${stale_names# }${stale_names:+)}"
+}
 head_files() {
   local main
   [[ -r ${GITHUB_WORKSPACE:-}/base/.github/batch-head-routes ]] || return 1
   # Bounded, so a slow GitHub sends the review on to the merge ref instead of holding the slot.
-  timeout 30 git -C base fetch -q --atomic --no-tags --no-write-fetch-head --refmap= --depth 2 origin \
-    "+refs/pull/$PR/head:refs/oma/review/head" "+refs/heads/main:refs/oma/review/main" 2>/dev/null &&
-    [[ $(git -C base rev-parse --verify refs/oma/review/head) == "$HEAD_SHA" ]] &&
+  if ! timeout -k 5 30 git -C base fetch -q --atomic --no-tags --no-write-fetch-head --refmap= --depth 2 origin \
+      "+refs/pull/$PR/head:refs/oma/review/head" "+refs/heads/main:refs/oma/review/main" 2>/dev/null; then
+    HEAD_FETCH_FAILED=1
+    if declare -F tick >/dev/null; then tick headfetchfail; fi
+    return 1
+  fi
+  if declare -F tick >/dev/null; then tick headfetched; fi
+  [[ $(git -C base rev-parse --verify refs/oma/review/head) == "$HEAD_SHA" ]] &&
     main=$(git -C base rev-parse --verify refs/oma/review/main) || return 1
-  main_graph "$main" || return 1
+  if ! main_graph "$main"; then
+    if declare -F tick >/dev/null; then tick graphfail; fi
+    return 1
+  fi
+  if declare -F tick >/dev/null; then tick graphready; fi
   GIT_NO_LAZY_FETCH=1 python3 -I base/tools/batch_heads.py files base "$HEAD_GRAPH" "$main" "$PR" "$HEAD_SHA" > head-files.json || return 1
   mv head-files.json files.json && echo "$main" > mergebase.txt
 }
-GITREF=0
+slot_clean || :
+# Only after transport failure. A successful fetch with a moved head, a
+# conflicting diff or an incomplete ancestry keeps the normal merge route.
+projected_addition() {
+  local ROOT=${GITHUB_WORKSPACE:-} tree=${REVIEW_TREE:-} staged=0
+  [[ $HEAD_FETCH_FAILED == 1 && -n $ROOT && ${PWD##*/work_} =~ ^([1-9]|1[0-6])$ &&
+     ( -n $tree || -n ${REVIEW_PENDING:-} ) ]] &&
+    [[ $(step_read_mode "${PWD##*/work_}" merger-pr-reads) == use ]] || return 1
+  if [[ -z $tree ]]; then
+    tree=$(read_unhinted_addition) || return 1
+    staged=1
+  fi
+  python3 -I base/tools/review_patch.py --projection "$REPO" "$PR" "$HEAD_SHA" \
+    <<< "$tree" > projected-files.json || return 1
+  mv -- projected-files.json files.json || return 1
+  REVIEW_TREE=$tree
+  if (( staged )); then tick pathverified; fi
+  return 0
+}
+GITREF=0 REST_FILES=0 HEAD_FETCH_FAILED=0 PROJECTED_FILES=0
 if head_files; then
   tick headref; GITREF=1
+elif projected_addition; then
+  tick projectedfiles; PROJECTED_FILES=1
 elif [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-rejected-diff" ]] &&
     PR="$PR" bash base/tools/rejected_diff.sh > files.json; then
   tick filteredrefs
 # Bounded like every other read before the filing-order path is published: while this fetch hangs (GitHub read
 # failures, 9 Dec), every later review waits for this one (tools/merger_turn.py).
-elif timeout -k 5 "${MERGE_REF_FETCH_TIMEOUT:-60}" git -C base fetch -q --depth 2 origin "refs/pull/$PR/merge" 2>/dev/null \
+elif timeout -k 5 "${MERGE_REF_FETCH_TIMEOUT:-60}" git -C base fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" 2>/dev/null \
    && [ "$(git -C base rev-parse FETCH_HEAD^2 2>/dev/null)" = "$HEAD_SHA" ]; then
   git -C base diff --name-status FETCH_HEAD^1 FETCH_HEAD > names.txt
   python3 -I -c '
@@ -356,6 +514,7 @@ json.dump([{"filename": r[-1], "status": st.get(r[0][0], r[0])} for r in rows], 
   git -C base rev-parse FETCH_HEAD^1 > mergebase.txt   # main as GitHub merged it (parent shas kept: later fetches move FETCH_HEAD)
   GITREF=1
 else
+  REST_FILES=1
   gh_get "repos/$REPO/pulls/$PR/files" files.json '
     type == "array" and all(.[]; type == "object" and
     (.filename | type == "string") and (.status | type == "string"))'
@@ -408,23 +567,68 @@ fi
 # revive it and win the race against those who waited for the prerequisite as join.txt asks. A proof whose
 # prerequisite was on main when it was filed is not affected.
 PREFILED_LABEL=filed-early PREFILED=0 PREREQ=""
+# Reopened by the owner after a wrongful filed-early close (tools/reopen_filed_early.py, 12 Dec): a pull request with
+# this label is judged as if it had been opened at FILED_EARLY_REOPEN_AT (its reopening), and never as grandfathered:
+# its leftover filed-early label is not final, and its own proof (whose prerequisite was on main by then) passes. The
+# exemption is not a free pass for its head: the author can push any other file to it, and a proof of a problem whose
+# statement or reduction reaches main after FILED_EARLY_REOPEN_AT is filed early as usual (else a reopened pull
+# request, oldest first in the merger's queue, could be pre-filed for every future statement). Only a maintainer (or
+# the reopen workflow's token) can set a label, so a contributor cannot exempt their own pull request.
+PREFILED_EXEMPT_LABEL=filed-early-reopened
+FILED_EARLY_REOPEN_AT=${OMA_FILED_EARLY_REOPEN_AT:-2026-12-12T13:30:00Z}
+[[ $FILED_EARLY_REOPEN_AT =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ ]] || FILED_EARLY_REOPEN_AT=2026-12-12T13:30:00Z
+filed_early_exempt() {
+  jq -e --arg l "$PREFILED_EXEMPT_LABEL" '(.labels // []) | map(.name) | index($l) != null' pr.json >/dev/null 2>&1
+}
+# Grace (seconds): a proof opened less than this long before its prerequisite reached main is not filed early. The
+# moment a file reaches main is the merger's push, which GitHub's merged_at trails by seconds to minutes; the
+# grace also absorbs the clock of the runner that made the merge commit.
+FILED_EARLY_GRACE=${OMA_FILED_EARLY_GRACE:-300}
+[[ $FILED_EARLY_GRACE =~ ^[0-9]{1,6}$ ]] || FILED_EARLY_GRACE=300
+# The merge commit's committer time may move the arrival at most this many seconds before merged_at (12 Dec audit:
+# the lag was 20 s to 16 min). A committer date is whatever the commit says: a commit not made by the merger (a
+# fast-forward, a commit built long before its push) cannot backdate a prerequisite by more than this.
+FILED_EARLY_MAX_LAG=${OMA_FILED_EARLY_MAX_LAG:-1800}
+[[ $FILED_EARLY_MAX_LAG =~ ^[0-9]{1,6}$ ]] || FILED_EARLY_MAX_LAG=1800
 # Grandfathering (owner, 1 Dec, #164493): a pull request opened before the rule existed (commit 9f67fe6b5, 30 Nov
 # 09:35:32 UTC) is judged under the old rule: once its prerequisite is on main it is checked and merged normally.
 # Pull requests already labelled filed-early stay closed.
 FILED_EARLY_RULE_AT=${OMA_FILED_EARLY_RULE_AT:-2026-11-30T09:35:32Z}  # tests move the cutoff
 grandfathered() {
   local created
+  ! filed_early_exempt || return 1   # reopened: judged as opened at its reopening (FILED_EARLY_REOPEN_AT)
   created=$(jq -r '.created_at // empty' pr.json)
   [[ $created =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ && $created < $FILED_EARLY_RULE_AT ]]
 }
+# Only the trusted merger writes these observations. A late confirmation never
+# proves a filing was early. Failure to record one must not interrupt credit.
+record_publication() (
+  [[ -n ${GITHUB_WORKSPACE:-} && ${MERGE_SHA:-} =~ ^[0-9a-f]{40}$ &&
+     $FPATH =~ ^(statements|reductions)/[A-Za-z0-9_.\'-]+\.lean$ ]] || return 0
+  local now
+  now=$(date -u +%s) || return 1
+  {
+    flock -x -w 5 9 || return 1
+    # Invalidate a torn tail before appending the next complete observation.
+    if [[ -n $(tail -c 1 "$GITHUB_WORKSPACE/publications.tsv") ]]; then printf '\t\n' >&9 || return 1; fi
+    printf '%s\t%s\t%s\n' "$now" "$MERGE_SHA" "$FPATH" >&9
+  } 9>> "$GITHUB_WORKSPACE/publications.tsv"
+)
+
 prerequisite_of() {  # the file a proof of $PID waits for: its step's reduction, or its statement
   if [[ $PID =~ ^(.+\.R[0-9]{1,2})\.H[1-4]$ ]]; then echo "reductions/${BASH_REMATCH[1]}.lean"; else echo "statements/$PID.lean"; fi
 }
-# When the prerequisite reached main: the merged_at of the pull request that brought its first commit (REST
-# commits/<sha>/pulls). A commit's own date is the contributor's, hours before the merge (statements/mo-156106.lean:
-# 29 Nov 21:25, merged 30 Nov 08:58), so it is never used. No API here reads base: the slots share it, and its
+# When the prerequisite reached main: the earlier of the merged_at of the pull request that brought its first commit
+# (REST commits/<sha>/pulls) and the committer time of that pull request's merge commit on main (its
+# merge_commit_sha: the merger's own two-parent commit, dated by the merger's runner when it made it, before it pushed
+# it). The merger lands pull requests by git push (tools/git_merge.sh); GitHub sets merged_at only when it has
+# processed that push, 20 s to 16 min later (12 Dec audit: 430 proofs opened in that window, with the statement
+# already on main, were closed for good as filed early; e.g. statements/mo-224887.lean on main 02:58:11, proof
+# #262496 opened 02:58:43, merged_at 02:58:49). The committer time is the one main_sync.py and the site's filed-early
+# check use. The contributor's commit date is still never used: it is the contributor's clock, hours before the merge
+# (statements/mo-156106.lean: 29 Nov 21:25, merged 30 Nov 08:58). No API here reads base: the slots share it, and its
 # FETCH_HEAD can be another slot's fetch (two good PRs were closed that way on 30 Nov).
-# Prints "absent", or "at <ISO time>"; fails on any doubt (an error, an odd answer, no merged pull request).
+# Prints "absent", or "at <ISO time> [merge SHA]"; fails on any doubt (an error, an odd answer, no merged pull request).
 # Resolve the oldest commit from live main on each call. The merged time tied
 # to that exact commit can be reused across worker slots on the same runner.
 prerequisite_reached() {
@@ -447,28 +651,49 @@ prerequisite_reached() {
     if [[ $cache_key =~ ^[0-9a-f]{64}$ ]]; then
       cache_file="$cache_dir/$cache_key"
       if [[ -r "$cache_file" ]] && IFS=$'\t' read -r c_repo c_prereq c_first cached < "$cache_file" 2>/dev/null; then
-        if [[ "$c_repo" == "$REPO" && "$c_prereq" == "$PREREQ" && "$c_first" == "$first" &&
-              $cached =~ ^at\ [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then
-          echo "$cached"
-          return 0
+        if [[ "$c_repo" == "$REPO" && "$c_prereq" == "$PREREQ" && "$c_first" == "$first" ]]; then
+          if [[ $cached =~ ^at3\ [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\ [0-9a-f]{40}$ ]]; then
+            echo "at ${cached#at3 }"
+            return 0
+          fi
+          if [[ $cached =~ ^at2\ [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then
+            echo "at ${cached#at2 }"  # legacy cache: keep the capped decision without another lookup
+            return 0
+          fi
         fi
       fi
     fi
   fi
   # Every pull request built on that commit is listed (proofs of its steps too): only the one titled with the
   # prerequisite's id is the one that brought it.
-  at=$(timeout 20 gh api "repos/$REPO/commits/$first/pulls?per_page=100" 2>/dev/null |
+  local brought merge_sha committed
+  brought=$(timeout 20 gh api "repos/$REPO/commits/$first/pulls?per_page=100" 2>/dev/null |
     jq -r --arg id "$(basename "$PREREQ" .lean)" '[.[] | select(.merged_at != null and .base.ref == "main" and
-      ((.title // "") | gsub("^\\s+|\\s+$"; "")) == $id) | .merged_at] | min // empty' 2>/dev/null) || return 1
+      ((.title // "") | gsub("^\\s+|\\s+$"; "")) == $id)] | sort_by(.merged_at) | first // empty |
+      "\(.merged_at) \(.merge_commit_sha // "-")"' 2>/dev/null) || return 1
+  read -r at merge_sha <<< "$brought"
   [[ $at =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || return 1
+  # merged_at trails the push: the merge commit's committer time is when the file was put on main. No merge commit,
+  # or an unreadable one, is a doubt (never merged_at alone: that is the lag that closed good pull requests).
+  [[ $merge_sha =~ ^[0-9a-f]{40}$ ]] || return 1
+  committed=$(timeout 20 gh api "repos/$REPO/commits/$merge_sha" --jq '.commit.committer.date // empty' 2>/dev/null) || return 1
+  [[ $committed =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}(Z|[+-][0-9]{2}:[0-9]{2})$ ]] || return 1
+  committed=$(date -u -d "$committed" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || return 1
+  [[ $committed =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || return 1
+  if [[ $committed < $at ]]; then
+    local at_s c_s
+    at_s=$(date -u -d "$at" +%s 2>/dev/null) && c_s=$(date -u -d "$committed" +%s 2>/dev/null) || return 1
+    (( c_s >= at_s - FILED_EARLY_MAX_LAG )) || c_s=$(( at_s - FILED_EARLY_MAX_LAG ))
+    at=$(date -u -d "@$c_s" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || return 1
+  fi
   if [[ -n "$cache_file" ]] && mkdir -p "$cache_dir" 2>/dev/null &&
      tmp=$(mktemp "$cache_file.tmp.XXXXXX" 2>/dev/null); then
-    if ! printf '%s\t%s\t%s\tat %s\n' "$REPO" "$PREREQ" "$first" "$at" 2>/dev/null > "$tmp" ||
+    if ! printf '%s\t%s\t%s\tat3 %s %s\n' "$REPO" "$PREREQ" "$first" "$at" "$merge_sha" 2>/dev/null > "$tmp" ||
        ! mv -f "$tmp" "$cache_file" 2>/dev/null; then
       rm -f "$tmp" 2>/dev/null || true
     fi
   fi
-  echo "at $at"
+  echo "at $at $merge_sha"
 }
 filed_before_prerequisite() {  # $1 = rejected (a missing prerequisite counts) or accepted (it must have been merged)
   local created r
@@ -476,12 +701,39 @@ filed_before_prerequisite() {  # $1 = rejected (a missing prerequisite counts) o
   PREREQ=$(prerequisite_of)
   created=$(jq -r '.created_at // empty' pr.json)
   [[ $created =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ ]] || return 1
+  if filed_early_exempt && [[ $created < $FILED_EARLY_REOPEN_AT ]]; then created=$FILED_EARLY_REOPEN_AT; fi
   r=$(prerequisite_reached) || return 1
   # absent: a proof of a catalogue problem has no statements/ file at all; only a missing-prerequisite rejection means it
   if [[ $r == absent ]]; then [[ $1 == rejected ]]; return; fi
-  [[ $created < ${r#at } ]]
+  # filed early only when opened more than the grace before the prerequisite reached main (any unreadable time: no)
+  local opened reached at sha now
+  read -r at sha <<< "${r#at }"
+  opened=$(date -u -d "$created" +%s 2>/dev/null) && reached=$(date -u -d "$at" +%s 2>/dev/null) || return 1
+  [[ $opened =~ ^[0-9]+$ && $reached =~ ^[0-9]+$ ]] || return 1
+  (( opened + FILED_EARLY_GRACE < reached )) || return 1
+  # Only overturn a proposed rejection for this exact path and merge. Do
+  # not apply the grace period again to a post-publication observation.
+  if [[ -n ${GITHUB_WORKSPACE:-} && -r $GITHUB_WORKSPACE/publications.tsv && -n $sha ]] &&
+     now=$(date -u +%s) &&
+     python3 -IS -c '
+import sys
+now, opened = map(int, sys.argv[1:3])
+suffix = ("\t" + sys.argv[3] + "\t" + sys.argv[4] + "\n").encode()
+for line in sys.stdin.buffer:
+    stamp = line[:10]
+    if (line[10:] == suffix and stamp.isdigit() and stamp[:1] != b"0"
+            and now - 604800 < int(stamp) <= min(now, opened)):
+        sys.exit(0)
+sys.exit(1)' "$now" "$opened" "$sha" "$PREREQ" < "$GITHUB_WORKSPACE/publications.tsv"; then
+    return 1
+  fi
+  return 0
 }
-if jq -e --arg l "$PREFILED_LABEL" '(.labels // []) | map(.name) | index($l) != null' pr.json >/dev/null 2>&1; then
+if filed_early_exempt; then
+  echo "labelled $PREFILED_EXEMPT_LABEL (reopened): judged as opened at $FILED_EARLY_REOPEN_AT"
+fi
+if ! filed_early_exempt &&
+   jq -e --arg l "$PREFILED_LABEL" '(.labels // []) | map(.name) | index($l) != null' pr.json >/dev/null 2>&1; then
   PREFILED=1; [[ $FPATH =~ ^proofs/ ]] && PREREQ=$(prerequisite_of)
 elif [[ $VERDICT == rejected ]] &&
      [[ $REASON == *"has no Lean statement yet: send statements/"* || $REASON == *"a step needs its reduction merged first: wait for reductions/"* ]] &&
@@ -548,37 +800,158 @@ writer_admission_mode() {
   esac
   printf "%s\n" "$mode"
 }
+# GitHub has already advertised this exact main. If the dispatcher's checkout
+# has it, transfer the delta locally. Do not follow a moved HEAD, share refs
+# or leave a dependency on objects a future base gc could drop. A busy
+# refresh, a stale dispatcher or a failed local transfer keeps the origin path.
+local_lint_main() (
+  local sha=$1 root=${GITHUB_WORKSPACE:-}
+  [[ $root == /* && $sha =~ ^[0-9a-f]{40}$ && -d $root/base/.git &&
+     -f $root/base.lock && ! base -ef $root/base && ${MERGER_LOCAL_LINT:-1} == 1 ]] || return 1
+  exec 7>> "$root/base.lock" || return 1
+  flock -s -n 7 &&
+    [[ $(git -C "$root/base" rev-parse --verify HEAD) == "$sha" ]] &&
+    timeout -k 1 6 git -C base fetch -q --no-tags --no-recurse-submodules --no-write-fetch-head \
+      --no-auto-maintenance --depth=1 "file://$root/base" "$sha" &&
+    git --no-lazy-fetch -C base cat-file -e "$sha^{commit}"
+)
+# The runner's main as the dispatcher read it less than MERGER_LOCAL_MAIN_AGE (300) seconds ago (merger_loop.sh stamps
+# base_refreshed_at "<epoch> <sha>" after a good refresh, drops it on a failed reset): printed when the stamp is still
+# the checkout's HEAD. 13 Dec: GitHub's ls-refs for the live advertisement above times out under gitmon throttling (129
+# of 159 reviews 20:00-22:00Z then fetched main over the network). Not live-confirmed: a lint failure on it is checked
+# again on live main (lint_live_retry). Off: env MERGER_LOCAL_MAIN=0 or .github/merger-local-main 'off'.
+recent_runner_main() {
+  local root=${GITHUB_WORKSPACE:-} ctl="" at sha
+  [[ ${MERGER_LOCAL_MAIN:-1} == 1 && -z ${WRITER_ADMISSION:-} && $root == /* && -r $root/base_refreshed_at ]] || return 1
+  read -r ctl 2>/dev/null < "$root/base/.github/merger-local-main" || :
+  [[ ${ctl,,} != off* ]] || return 1
+  read -r at sha < "$root/base_refreshed_at" && [[ $at =~ ^[1-9][0-9]*$ && $sha =~ ^[0-9a-f]{40}$ ]] || return 1
+  (( $(date -u +%s) - at < ${MERGER_LOCAL_MAIN_AGE:-300} )) || return 1
+  [[ $(git -C "$root/base" rev-parse --verify -q HEAD) == "$sha" ]] && printf '%s\n' "$sha"
+}
+# main ($1) provably has no content/proposals: its root and content trees are read here without a lazy fetch (an
+# unreadable tree is "unknown", never "absent")
+main_lacks_proposals() {
+  local top sub
+  top=$(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$1" 2>/dev/null) || return 1
+  grep -qx content <<< "$top" || return 0
+  sub=$(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$1:content" 2>/dev/null) || return 1
+  ! grep -qx proposals <<< "$sub"
+}
+lint_keep_turn() {  # like save_writer_turn below: a retried review keeps its place in the file's filing order
+  [[ -n ${OMA_WRITER_TURN:-} && $PR =~ ^[1-9][0-9]{0,8}$ && -n $FPATH ]] || return 0
+  mkdir -p -- "${OMA_WRITER_TURN%/*}" && printf '%s\t%s\n' "$PR" "$FPATH" > "$OMA_WRITER_TURN.tmp" &&
+    mv -- "$OMA_WRITER_TURN.tmp" "$OMA_WRITER_TURN" || true
+}
+# Lint failed on a tree that is not live main's (the runner's recent main, or a fetch or checkout that failed): once
+# more on live main before any rejection. Live main unreadable: no verdict now (exit 1, the run is retried later), its
+# file turn kept, and the failed read counted by the dispatcher's back-off ("GitHub read failed or timed out").
+lint_live_retry() {
+  (( ! (lint_main_live && lint_base_ready) )) || return 1
+  tick lintlive
+  local keep="" ok=0 fetched=0
+  if [[ -f base/$FPATH ]]; then
+    cp -- "base/$FPATH" lint-file.tmp || { lint_keep_turn; echo "lint: could not keep a copy of $FPATH: no verdict, retried later" >&2; exit 1; }
+    keep=1
+  fi
+  if timeout -k 5 "${LINT_LIVE_FETCH_TIMEOUT:-120}" git -C base fetch -q --no-tags --depth 1 origin main 2>/dev/null &&
+     lint_main=$(git -C base rev-parse --verify 'FETCH_HEAD^{commit}'); then
+    fetched=1
+    if git -C base checkout -q "$lint_main" -- statements reductions data 2>/dev/null; then
+      ok=1
+      if ! git -C base checkout -q "$lint_main" -- content/proposals 2>/dev/null && ! main_lacks_proposals "$lint_main"; then ok=0; fi
+    fi
+    [[ -z $keep ]] || cp -- lint-file.tmp "base/$FPATH" || ok=0
+  fi
+  if (( ok )); then
+    lint_main_live=1; lint_base_ready=1; lint_props=1
+    trusted_lint; return
+  fi
+  lint_keep_turn
+  if (( fetched )); then
+    echo "lint: live main $lint_main fetched but its checkout or the file restore failed in this slot: no verdict, retried later" >&2
+  else
+    echo "lint ran on a tree that is not live main's, and GitHub read failed or timed out for live main: no verdict, retried later" >&2
+  fi
+  exit 1
+}
 WRITER_ADMISSION=""
 if [ "$VERDICT" = "accepted" ]; then
+  # The files API can supply the diff even when we already fetched the head.
+  # Read only this immutable blob, never a worktree copy. On a failed read
+  # retry the review without first fetching a moving main or installing bytes.
+  if git --no-lazy-fetch -C base cat-file blob "$HEAD_SHA:$FPATH" > checked.lean.part 2>/dev/null; then
+    blob_phase=bloblocal
+  elif [[ ${PROJECTED_FILES:-0} == 1 && $MODE == new ]] &&
+      python3 -I base/tools/review_patch.py --projection "$REPO" "$PR" "$HEAD_SHA" "$FPATH" \
+        <<< "$REVIEW_TREE" > checked.lean.part; then
+    blob_phase=blobprojected
+  # A complete addition in the REST diff can be reused only when the
+  # existing metadata read independently pins this exact regular blob.
+  # A miss, including a partial write, goes through the pinned Contents read.
+  elif [[ $REST_FILES == 1 && $MODE == new && -n $REVIEW_TREE ]] &&
+      python3 -I base/tools/review_patch.py "$REPO" "$PR" "$HEAD_SHA" "$FPATH" \
+        <<< "$REVIEW_TREE" > checked.lean.part; then
+    blob_phase=blobpatch
+  else
+    rm -f checked.lean.part
+    tick blobapi
+    gh_checked_file "$FPATH" "$HEAD_SHA" checked.lean
+    blob_phase=blobready
+  fi
+  if [[ $blob_phase != blobready ]]; then
+    [[ ! -d checked.lean ]] && mv -f checked.lean.part checked.lean || { rm -f checked.lean.part; exit 1; }
+  fi
+  tick "$blob_phase"
   WRITER_ADMISSION=$(writer_admission_mode) || WRITER_ADMISSION=""
   # main moves every few seconds (merges): lint against its latest statements, reductions and catalogue, so a proof of a
   # problem whose statement was merged minutes ago is not refused for a missing statement
-  lint_base_ready=0; lint_main=""
-  if (( GITREF )) && read -r reviewed_main < mergebase.txt && [[ $reviewed_main =~ ^[0-9a-f]{40}$ ]] &&
-      [[ $(python3 -I base/tools/verify_writer_head.py --group refs/heads/main 2>/dev/null) == "$reviewed_main"$'\t'refs/heads/main ]]; then
-    lint_main=$reviewed_main
-    tick lintreuse
-  elif git -C base fetch -q --depth 1 origin main 2>/dev/null; then
+  # lint_main_live: the lint tree is live main's (set once its checkout is complete); only then may lint reject
+  lint_base_ready=0; lint_props=0; lint_main=""; lint_main_live=0; lint_live_main=1
+  # The files API fallback can also have the current main on disk.
+  # Use only an exact, successful live advertisement and a local commit.
+  # A previous merge ref's first parent alone cannot authorize reuse.
+  if { advertised=$(python3 -I base/tools/verify_writer_head.py --group refs/heads/main 2>/dev/null) ||
+       { declare -F verified_lint_main >/dev/null && advertised=$(verified_lint_main 2>/dev/null) && tick lintrefapi; }; } &&
+      candidate=${advertised%%$'\t'*} && [[ $candidate =~ ^[0-9a-f]{40}$ && $advertised == "$candidate"$'\t'refs/heads/main ]]; then
+    if git --no-lazy-fetch -C base cat-file -e "$candidate^{commit}" 2>/dev/null; then
+      lint_main=$candidate; tick lintreuse
+    elif local_lint_main "$candidate" 2>/dev/null; then
+      lint_main=$candidate; tick lintlocal
+    fi
+  fi
+  if [[ -z $lint_main ]] && candidate=$(recent_runner_main) &&
+     { git --no-lazy-fetch -C base cat-file -e "$candidate^{commit}" 2>/dev/null || local_lint_main "$candidate" 2>/dev/null; }; then
+    lint_main=$candidate; lint_live_main=0; tick lintrecent
+  fi
+  if [[ -z $lint_main ]] && timeout -k 5 "${LINT_MAIN_FETCH_TIMEOUT:-60}" git -C base fetch -q --no-tags --depth 1 origin main 2>/dev/null; then
     lint_main=$(git -C base rev-parse --verify 'FETCH_HEAD^{commit}') || lint_main=""
+    tick lintremote
   fi
   if [[ -n $lint_main ]]; then
     git -C base checkout -q "$lint_main" -- statements reductions data 2>/dev/null && lint_base_ready=1
-    if git -C base checkout -q "$lint_main" -- content/proposals 2>/dev/null && [[ -n $WRITER_ADMISSION ]] && (( lint_base_ready )); then
+    lint_props=0   # 1: content/proposals checked out, 2: main has none
+    if git -C base checkout -q "$lint_main" -- content/proposals 2>/dev/null; then lint_props=1
+    elif main_lacks_proposals "$lint_main"; then lint_props=2; fi
+    (( lint_base_ready && lint_props && lint_live_main )) && lint_main_live=1   # only a complete live tree may reject
+    if (( lint_props == 1 )) && [[ -n $WRITER_ADMISSION ]] && (( lint_base_ready )); then
       printf '%s\n' "$lint_main" > writer-lint-base
     fi
   fi
   mkdir -p "base/$(dirname "$FPATH")"
   if [ "$MODE" = replace ]; then
     # Shortest-proof rule, re-checked here with trusted code: the proof on main right now against the checked one.
-    if [ "$GITREF" = 1 ] && git -C base show "$(cat mergebase.txt):$FPATH" > old.lean 2>/dev/null; then :; else
-      gh api "repos/$REPO/contents/$FPATH?ref=main" --jq .content | base64 -d > old.lean
+    incumbent=$lint_main
+    if [ "$GITREF" = 1 ]; then incumbent=$(<mergebase.txt); fi
+    [[ $incumbent =~ ^[0-9a-f]{40}$ && ! -d old.lean ]] || exit 1
+    if [ "$GITREF" = 1 ] && git -C base show "$incumbent:$FPATH" > old.lean.part 2>/dev/null; then
+      mv -f old.lean.part old.lean
+    else
+      rm -f old.lean.part
+      gh_checked_file "$FPATH" "$incumbent" old.lean
     fi
   fi
-  if [ "$GITREF" = 1 ] && git -C base show "$HEAD_SHA:$FPATH" > checked.lean 2>/dev/null; then
-    cp checked.lean "base/$FPATH"
-  else
-    gh api "repos/$REPO/contents/$FPATH?ref=$HEAD_SHA" --jq .content | base64 -d > "base/$FPATH"
-  fi
+  cp checked.lean "base/$FPATH"
   if [ "$MODE" = replace ]; then
     read -r RES NEWLEN OLDLEN < <(python3 -I base/tools/prooflen.py old.lean "base/$FPATH")
     if [ "$RES" != shorter ]; then
@@ -587,7 +960,11 @@ if [ "$VERDICT" = "accepted" ]; then
   fi
 tick lintprep
   if [ "$VERDICT" != accepted ]; then :
-  elif ! trusted_lint; then
+  elif ! trusted_lint && ! lint_live_retry; then
+    VERDICT=rejected; REASON="lint (trusted re-check): $(python3 -I -c 'import json,os;print("; ".join(json.load(open(os.environ.get("RELINT","/tmp/relint.json")))["errors"]))')"
+  elif (( ! (lint_base_ready && lint_props) )) && ! lint_live_retry; then
+    # No complete main tree was checked out (every main read failed, or its checkout failed), so the pass above was on
+    # the slot's own or a partial tree: it counts only after the same live re-check (a failure rejects; live main unreadable: no verdict, retried later with its file turn kept).
     VERDICT=rejected; REASON="lint (trusted re-check): $(python3 -I -c 'import json,os;print("; ".join(json.load(open(os.environ.get("RELINT","/tmp/relint.json")))["errors"]))')"
   elif [[ $MODE == new ]] && ! grandfathered && filed_before_prerequisite accepted; then
     # Opened before its statement or reduction was merged, pushed again after (#143154): checked here, at its merge turn.
@@ -640,7 +1017,8 @@ case "$VERDICT" in
     # wait and a group turn: such reviews took ~12% of slot time. Only an exact listing in that main's tree counts
     # (no lazy fetch); any doubt, a durable-writer offer or MERGER_EARLY_ON_MAIN=0 takes the usual path.
     EARLY_ON_MAIN=0
-    if [[ ${MODE:-} == new && -n ${lint_main:-} && -z ${WRITER_ADMISSION:-} && ${MERGER_EARLY_ON_MAIN:-1} == 1 ]] &&
+    # only on a live main: a file the runner's recent main lists may have been removed from main since (13 Dec)
+    if [[ ${MODE:-} == new && -n ${lint_main:-} && ${lint_main_live:-0} == 1 && -z ${WRITER_ADMISSION:-} && ${MERGER_EARLY_ON_MAIN:-1} == 1 ]] &&
        ! [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 && -n ${GITHUB_WORKSPACE:-} &&
             ( -e $GITHUB_WORKSPACE/writer-has-claims || -e $GITHUB_WORKSPACE/writer-block-main ) ]] &&
        [[ $(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$lint_main" -- "$FPATH" 2>/dev/null) == "$FPATH" ]]; then
@@ -658,6 +1036,24 @@ case "$VERDICT" in
           if [[ -s "$HOLD" ]] && grep -qx "$PR" <(sed 's/#.*//; s/[^0-9]//g' "$HOLD"); then
             touch order_hold.flag; echo "held before merge"; exit 0
           fi
+        fi
+        # Waited behind an earlier review of the same file (12 Dec 13:30-15:24Z: 72 of 87 such reviews then ended
+        # "already on main", ~5 min later, after a group turn): read the file at the LIVE main now (one ls-remote, one
+        # contents read of that exact commit, App token through the gh wrapper) and decide it here when it is listed
+        # there. Any doubt (a read that fails, a 404, budget_low, a durable-writer offer, MERGER_POST_ORDER_ON_MAIN=0 or
+        # the control file $GITHUB_WORKSPACE/base/.github/merger-post-order-on-main saying "off"): the usual path.
+        post_ctl=""; read -r post_ctl 2>/dev/null < "${GITHUB_WORKSPACE:-.}/base/.github/merger-post-order-on-main" || :
+        if [[ $ORDER_RESULT == same && $OMA_ORDER_MODE != observe && ${MODE:-} == new && -z ${WRITER_ADMISSION:-} &&
+              ${MERGER_POST_ORDER_ON_MAIN:-1} == 1 && ${post_ctl,,} != off* && ! -e ${GITHUB_WORKSPACE:-.}/budget_low ]] &&
+           ! [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 && -n ${GITHUB_WORKSPACE:-} &&
+                ( -e $GITHUB_WORKSPACE/writer-has-claims || -e $GITHUB_WORKSPACE/writer-block-main ) ]] &&
+           post_live=$(timeout -k 1 15 git -C base ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) &&
+           [[ $post_live =~ ^[0-9a-f]{40}$ ]] &&
+           post_enc=$(jq -rn --arg p "$FPATH" '$p | split("/") | map(@uri) | join("/")') &&
+           post_path=$(timeout -k 1 20 bash -c 'gh "$@"' _ api "repos/$REPO/contents/$post_enc?ref=$post_live" --jq '.type + " " + .path' 2>/dev/null) &&
+           [[ $post_path == "file $FPATH" ]]; then
+          EARLY_ON_MAIN=1; lint_main=$post_live; tick postorderonmain
+          { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
         fi
       elif [[ "$OMA_ORDER_MODE" = observe ]]; then tick orderunavailable
       else
@@ -733,12 +1129,12 @@ case "$VERDICT" in
       gh api -X DELETE "repos/$REPO/issues/$PR/labels/needs-human-review" >/dev/null 2>&1 || true
     fi
     {
-      MERGED=0; GMRC=1; OUT=""
+      MERGED=0; GMRC=1; OUT=""; MERGE_SHA=""; publication_ok=1  # only this attempt can confirm a publication
       (( ! ${EARLY_ON_MAIN:-0} )) || GMRC=2
       gitmerge() {
         local ready=no
         jq -e '.draft == false' pr.json >/dev/null && ready=yes
-        PR="$PR" HEAD_SHA="$HEAD_SHA" FPATH="$FPATH" MODE="$MODE" OMA_WRITER_READY="$ready" \
+        PR="$PR" HEAD_SHA="$HEAD_SHA" FPATH="$FPATH" MODE="$MODE" OMA_WRITER_READY="$ready" OMA_VERDICT_T0="$T0" \
           TITLE="$(jq -r '.title // ""' pr.json)" bash base/tools/git_merge.sh 2> git_merge.log
       }
       # Merge by git first while tools/merge_by_git is on main (delete that one file to go back to the merge API):
@@ -750,7 +1146,7 @@ case "$VERDICT" in
       if [ -f base/tools/merge_by_git ] && [ -f base/tools/git_merge.sh ]; then
         tick premerge
         if (( ${EARLY_ON_MAIN:-0} )); then
-          GMRC=2; echo "already on main ($FPATH listed at $lint_main)" > git_merge.log; echo "git merge (2): already on main, seen before the file-order wait"
+          GMRC=2; echo "already on main ($FPATH listed at $lint_main)" > git_merge.log; echo "git merge (2): already on main, seen before the group turn"
         elif GM="$(gitmerge)"; then MERGED=1; MERGE_SHA="$GM"; echo "merged by git: $GM"; else GMRC=$?; echo "git merge ($GMRC): $(tail -c 300 git_merge.log)"; fi
       fi
       if [ "$GMRC" = 3 ]; then exit 1; fi  # The original review row stays available after a deferred grouped push.
@@ -780,6 +1176,7 @@ case "$VERDICT" in
         # "Resource not accessible by integration", as it does for many of these pull requests, gh pr merge (GraphQL).
         HTTP_RC=0
         if OUT="$(writer_api_merge api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$HEAD_SHA" 2>&1)"; then
+          [[ $FPATH == proofs/* ]] || jq -e '.merged == true' <<< "$OUT" >/dev/null 2>&1 || publication_ok=0
           MERGED=1; MERGE_SHA="$(printf '%s' "$OUT" | jq -r '.sha // empty' 2>/dev/null || true)"; break
         else HTTP_RC=$?; fi
         if [[ $HTTP_RC == 75 ]]; then exit 1; fi
@@ -796,8 +1193,9 @@ case "$VERDICT" in
           OUT="$(writer_api_merge pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA" 2>&1)" || HTTP_RC=$?
           if [[ $HTTP_RC == 75 ]]; then exit 1; fi
           if [[ $HTTP_RC == 0 ]]; then
+            publication_ok=0  # a commit subject alone cannot authenticate the GraphQL merge SHA
             # GitHub's REST answer can lag behind a GraphQL merge.
-            MERGE_SHA="$(git -C base fetch -q --depth 100 origin main 2>/dev/null && git -C base log -100 --format='%H %s' FETCH_HEAD | grep -m1 -E " \(#$PR\)\$" | cut -d' ' -f1 || true)"
+            MERGE_SHA="$(git -C base fetch -q --no-tags --depth 100 origin main 2>/dev/null && git -C base log -100 --format='%H %s' FETCH_HEAD | grep -m1 -E " \(#$PR\)\$" | cut -d' ' -f1 || true)"
             MERGED=1; break
           fi
         fi
@@ -825,7 +1223,7 @@ case "$VERDICT" in
       # (1 Dec: >300 s and >700 MB even without blobs), so no pull request was ever recognised, and each try loaded GitHub.
       if [ "$MERGED" = 0 ] && [ "$GMRC" = 2 ]; then
         LANDED=""
-        if LMAIN=$(timeout 30 git -C base ls-remote origin refs/heads/main 2>/dev/null | cut -f1) &&
+        if LMAIN=$(timeout 30 git -C base ls-remote --heads origin refs/heads/main 2>/dev/null | cut -f1) &&
            [[ $LMAIN =~ ^[0-9a-f]{40}$ ]] && main_graph "$LMAIN"; then
           while IFS=$'\t' read -r LC LP LS; do
             [[ $LS == *" (#$PR)" ]] || continue
@@ -847,6 +1245,9 @@ case "$VERDICT" in
       fi
       if [ "$MERGED" = 1 ]; then
         tick merged
+        if (( publication_ok )) && [[ $FPATH != proofs/* ]]; then
+          record_publication || echo "could not record publication of $FPATH" >&2
+        fi
         # A merge made with GITHUB_TOKEN triggers no other workflow, so credit it here.
         if [[ -e writer-receipt.flag && -n ${CREDIT_RETRY_FILE:-} ]]; then
           CREDIT_FILES=files.json CREDIT_PR=pr.json MERGE_SHA="$MERGE_SHA" bash base/tools/credit.sh "$PR" > credit-result.txt || true
@@ -899,6 +1300,8 @@ case "$VERDICT" in
       touch rerun.flag
       comment "**FAULT** (our side, not your proof): $REASON. Re-running the check automatically (attempt $((RUN_ATTEMPT + 1)) of 3). [Run]($RUN_URL)"
     else
+      # Reporting an infrastructure fault does not settle a new proof.
+      if [[ $MODE == new && $FPATH == proofs/* ]]; then touch proof-fault.flag; fi
       comment "**FAULT** (our side, not your proof): $REASON. Three attempts failed; a maintainer has been notified. Pushing any new commit also re-runs the check. [Run]($RUN_URL)"
     fi ;;
 esac

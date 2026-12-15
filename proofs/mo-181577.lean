@@ -1,178 +1,148 @@
 import OMAStatements.S_mo_181577
 import Mathlib
 
-open Finset in
-theorem OMA.sphere_card {F : Type} [Field F] [Fintype F] [DecidableEq F] (n e : ℕ)
-    (c : Fin n → F) :
-    (univ.filter (fun r : Fin n → F => hammingDist c r = e)).card
-      = n.choose e * (Fintype.card F - 1) ^ e := by
-  classical
-  have hfib := Finset.card_eq_sum_card_fiberwise
-    (s := univ.filter (fun r : Fin n → F => hammingDist c r = e))
-    (t := powersetCard e (univ : Finset (Fin n)))
-    (f := fun r : Fin n → F => univ.filter (fun i => c i ≠ r i))
-    (by
-      intro r hr
-      simp only [mem_coe, mem_filter, mem_univ, true_and] at hr
-      simp only [mem_coe, mem_powersetCard, subset_univ, true_and]
-      exact hr)
-  rw [hfib]
-  have hS : ∀ S ∈ powersetCard e (univ : Finset (Fin n)),
-      ((univ.filter (fun r : Fin n → F => hammingDist c r = e)).filter
-        (fun r => univ.filter (fun i => c i ≠ r i) = S)).card = (Fintype.card F - 1) ^ e := by
-    intro S hSm
-    have hSc : S.card = e := (mem_powersetCard.mp hSm).2
-    have hEq : (univ.filter (fun r : Fin n → F => hammingDist c r = e)).filter
-        (fun r => univ.filter (fun i => c i ≠ r i) = S)
-        = Fintype.piFinset (fun i => if i ∈ S then univ.erase (c i) else {c i}) := by
-      ext r
-      simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset]
-      constructor
-      · rintro ⟨-, hf⟩ i
-        by_cases hi : i ∈ S
-        · rw [if_pos hi]
-          rw [← hf] at hi
-          simp only [mem_filter, mem_univ, true_and] at hi
-          simp only [mem_erase, mem_univ, and_true]
-          exact fun h => hi h.symm
-        · rw [if_neg hi]
-          rw [← hf] at hi
-          simp only [mem_filter, mem_univ, true_and, not_not] at hi
-          simp only [mem_singleton]
-          exact hi.symm
-      · intro h
-        have hf : univ.filter (fun i => c i ≠ r i) = S := by
-          ext i
-          simp only [mem_filter, mem_univ, true_and]
-          have hi := h i
-          by_cases hiS : i ∈ S
-          · rw [if_pos hiS] at hi
-            simp only [mem_erase, mem_univ, and_true] at hi
-            exact ⟨fun _ => hiS, fun _ h' => hi h'.symm⟩
-          · rw [if_neg hiS] at hi
-            simp only [mem_singleton] at hi
-            exact ⟨fun h' => absurd hi.symm h', fun h' => absurd h' hiS⟩
-        refine ⟨?_, hf⟩
-        show (univ.filter (fun i => c i ≠ r i)).card = e
-        rw [hf, hSc]
-    rw [hEq, Fintype.card_piFinset]
-    have hterm : ∀ i : Fin n, (if i ∈ S then univ.erase (c i) else ({c i} : Finset F)).card
-        = if i ∈ S then (Fintype.card F - 1) else 1 := by
-      intro i
-      by_cases hi : i ∈ S
-      · simp [hi, card_erase_of_mem, Finset.card_univ]
-      · simp [hi]
-    rw [Finset.prod_congr rfl (fun i _ => hterm i), Finset.prod_ite_mem, Finset.univ_inter,
-      Finset.prod_const, hSc]
-  rw [Finset.sum_congr rfl hS, Finset.sum_const, card_powersetCard, Finset.card_univ,
-    Fintype.card_fin, smul_eq_mul]
+namespace OMA.P_mo_181577
 
-open Finset in
-theorem OMA.ball_card {F : Type} [Field F] [Fintype F] [DecidableEq F] (n e : ℕ)
-    (c : Fin n → F) :
-    (univ.filter (fun r : Fin n → F => hammingDist c r ≤ e)).card
-      = ∑ i ∈ range (e + 1), n.choose i * (Fintype.card F - 1) ^ i := by
-  classical
-  have hfib := Finset.card_eq_sum_card_fiberwise
-    (s := univ.filter (fun r : Fin n → F => hammingDist c r ≤ e))
-    (t := range (e + 1))
-    (f := fun r : Fin n → F => hammingDist c r)
-    (by
-      intro r hr
-      simp only [mem_coe, mem_filter, mem_univ, true_and] at hr
-      simp only [mem_coe, mem_range]
-      omega)
-  rw [hfib]
-  refine Finset.sum_congr rfl ?_
-  intro i hi
-  rw [← OMA.sphere_card n i c]
-  congr 1
-  ext r
-  simp only [mem_filter, mem_univ, true_and]
-  have := mem_range.mp hi
-  constructor
-  · rintro ⟨-, h⟩
-    exact h
-  · intro h
-    exact ⟨by omega, h⟩
+open Polynomial
 
-theorem OMA.rs_card {F : Type} [Field F] [Fintype F] [DecidableEq F] (n k : ℕ) (α : Fin n → F)
-    (hα : Function.Injective α) (hk : k + 1 ≤ n) :
-    Set.ncard (OMA.S_mo_181577.RS n k α) = Fintype.card F ^ (k + 1) := by
-  classical
-  let g : Polynomial.degreeLT F (k + 1) → (Fin n → F) := fun p i => p.1.eval (α i)
-  have hg : Function.Injective g := by
-    intro p q hpq
-    apply Subtype.ext
-    have hp := Polynomial.mem_degreeLT.mp p.2
-    have hq := Polynomial.mem_degreeLT.mp q.2
-    have hcard : ((k + 1 : ℕ) : WithBot ℕ) ≤ ((Finset.univ : Finset (Fin n)).card : WithBot ℕ) := by
-      rw [Finset.card_univ, Fintype.card_fin]
-      exact_mod_cast hk
-    refine Polynomial.eq_of_degrees_lt_of_eval_index_eq (Finset.univ : Finset (Fin n))
-      (hα.injOn) (lt_of_lt_of_le hp hcard) (lt_of_lt_of_le hq hcard) ?_
-    intro i _
-    exact congrFun hpq i
-  have hrange : OMA.S_mo_181577.RS n k α = Set.range g := by
-    ext c
-    change (∃ p : Polynomial F, p.degree < ((k + 1 : ℕ) : WithBot ℕ) ∧ ∀ i, c i = p.eval (α i))
-      ↔ c ∈ Set.range g
-    rw [Set.mem_range]
-    constructor
-    · rintro ⟨p, hp, hc⟩
-      exact ⟨⟨p, Polynomial.mem_degreeLT.mpr hp⟩, funext fun i => (hc i).symm⟩
-    · rintro ⟨p, rfl⟩
-      exact ⟨p.1, Polynomial.mem_degreeLT.mp p.2, fun i => rfl⟩
-  rw [hrange, Set.ncard_range_of_injective hg,
-    Nat.card_congr (Polynomial.degreeLTEquiv F (k + 1)).toEquiv, Nat.card_eq_fintype_card,
-    Fintype.card_fun, Fintype.card_fin]
+theorem wt_cons {F : Type} [Field F] [DecidableEq F] {n : ℕ} (a : F) (y : Fin n → F) :
+    hammingNorm (Fin.cons a y : Fin (n + 1) → F) = (if a = 0 then 0 else 1) + hammingNorm y := by
+  simp only [hammingNorm, Finset.card_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+  by_cases ha : a = 0 <;> simp [ha]
 
-theorem OMA.double_count {F : Type} [Field F] [Fintype F] [DecidableEq F] (n : ℕ)
-    (C : Set (Fin n → F)) (P : (Fin n → F) → (Fin n → F) → Prop) [∀ c r, Decidable (P c r)]
-    (V : ℕ) (hV : ∀ c, (Finset.univ.filter (fun r : Fin n → F => P c r)).card = V) :
-    ∑ r : Fin n → F, Set.ncard {c : Fin n → F | c ∈ C ∧ P c r} = Set.ncard C * V := by
-  classical
-  have h1 : ∀ r : Fin n → F, Set.ncard {c : Fin n → F | c ∈ C ∧ P c r}
-      = ∑ c : Fin n → F, if c ∈ C then (if P c r then 1 else 0) else 0 := by
-    intro r
-    have hset : {c : Fin n → F | c ∈ C ∧ P c r}.toFinset
-        = Finset.univ.filter (fun c : Fin n → F => c ∈ C ∧ P c r) := by
-      ext c
-      simp
-    rw [Set.ncard_eq_toFinset_card', hset, Finset.card_filter]
-    refine Finset.sum_congr rfl ?_
-    intro c _
-    by_cases hc : c ∈ C <;> simp [hc]
-  rw [Finset.sum_congr rfl (fun r _ => h1 r), Finset.sum_comm]
-  have h2 : ∀ c : Fin n → F, (∑ r : Fin n → F, if c ∈ C then (if P c r then 1 else 0) else 0)
-      = if c ∈ C then V else 0 := by
-    intro c
-    by_cases hc : c ∈ C
-    · simp only [hc, if_true]
-      rw [← hV c, Finset.card_eq_sum_ones, Finset.sum_filter]
-    · simp [hc]
-  rw [Finset.sum_congr rfl (fun c _ => h2 c), ← Finset.sum_filter, Finset.sum_const,
-    smul_eq_mul, Set.ncard_eq_toFinset_card']
-  congr 2
-  ext c
+theorem Ncount {F : Type} [Field F] [Fintype F] [DecidableEq F] (n : ℕ) : ∀ i : ℕ,
+    (Finset.univ.filter (fun x : Fin n → F => hammingNorm x = i)).card
+      = n.choose i * (Fintype.card F - 1) ^ i := by
+  induction n with
+  | zero =>
+    intro i
+    have h0 : ∀ x : Fin 0 → F, hammingNorm x = 0 := fun x => by
+      rw [Subsingleton.elim x 0]; exact hammingNorm_zero
+    cases i with
+    | zero => simp [h0]
+    | succ j => simp [h0]
+  | succ n ih =>
+    intro i
+    rw [Finset.card_filter, ← (Fin.consEquiv (fun _ => F)).sum_comp, Fintype.sum_prod_type]
+    simp only [Fin.consEquiv, Equiv.coe_fn_mk, wt_cons]
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : F))]
+    have hrest : ∀ a ∈ (Finset.univ : Finset F).erase 0,
+        (∑ y : Fin n → F, if ((if a = 0 then 0 else 1) + hammingNorm y = i) then 1 else 0)
+          = (Finset.univ.filter (fun y : Fin n → F => 1 + hammingNorm y = i)).card := by
+      intro a ha
+      rw [Finset.mem_erase] at ha
+      rw [Finset.card_filter]
+      simp [ha.1]
+    rw [Finset.sum_congr rfl hrest, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _),
+      Finset.card_univ]
+    simp only [if_true, zero_add, smul_eq_mul]
+    rw [← Finset.card_filter, ih i]
+    cases i with
+    | zero =>
+      have : (Finset.univ.filter (fun y : Fin n → F => 1 + hammingNorm y = 0)) = ∅ := by
+        ext y; simp
+      rw [this]; simp
+    | succ j =>
+      have : (Finset.univ.filter (fun y : Fin n → F => 1 + hammingNorm y = j + 1))
+          = Finset.univ.filter (fun y : Fin n → F => hammingNorm y = j) := by
+        ext y; simp; omega
+      rw [this, ih j, Nat.choose_succ_succ', pow_succ]
+      ring
+
+theorem sphere {F : Type} [Field F] [Fintype F] [DecidableEq F] (n i : ℕ) (c : Fin n → F) :
+    (Finset.univ.filter (fun r : Fin n → F => hammingDist c r = i)).card
+      = n.choose i * (Fintype.card F - 1) ^ i := by
+  rw [← Ncount n i, Finset.card_filter, Finset.card_filter]
+  simp only [hammingDist_eq_hammingNorm]
+  exact Equiv.sum_comp (Equiv.addLeft (-c)) (fun x => if hammingNorm x = i then 1 else 0)
+
+theorem ball {F : Type} [Field F] [Fintype F] [DecidableEq F] (n e : ℕ) (c : Fin n → F) :
+    (Finset.univ.filter (fun r : Fin n → F => hammingDist c r ≤ e)).card
+      = ∑ i ∈ Finset.range (e + 1), n.choose i * (Fintype.card F - 1) ^ i := by
+  simp_rw [← sphere n _ c, Finset.card_filter]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro r _
+  rw [Finset.sum_ite_eq]
   simp
 
+theorem RS_card {F : Type} [Field F] [Fintype F] [DecidableEq F] (n k : ℕ) (α : Fin n → F)
+    (hα : Function.Injective α) (hk : k + 1 ≤ n) :
+    (OMA.S_mo_181577.RS n k α).ncard = Fintype.card F ^ (k + 1) := by
+  let ev : degreeLT F (k + 1) → (Fin n → F) := fun p i => p.1.eval (α i)
+  have hR : OMA.S_mo_181577.RS n k α = Set.range ev := by
+    ext c
+    simp only [OMA.S_mo_181577.RS, Set.mem_setOf_eq, Set.mem_range]
+    constructor
+    · rintro ⟨p, hp, hc⟩
+      exact ⟨⟨p, mem_degreeLT.mpr hp⟩, funext fun i => (hc i).symm⟩
+    · rintro ⟨p, rfl⟩
+      exact ⟨p.1, mem_degreeLT.mp p.2, fun i => rfl⟩
+  have hinj : Function.Injective ev := by
+    intro p q hpq
+    apply Subtype.ext
+    rw [← sub_eq_zero]
+    apply Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero _ hα
+    · intro i
+      have := congrFun hpq i
+      simp only [ev] at this
+      simp [this]
+    · have h1 : (p.1 - q.1).degree < ((k + 1 : ℕ) : WithBot ℕ) :=
+        mem_degreeLT.mp (Submodule.sub_mem _ p.2 q.2)
+      simp only [Fintype.card_fin]
+      by_cases h0 : p.1 - q.1 = 0
+      · rw [h0]; simp; omega
+      · rw [Polynomial.degree_eq_natDegree h0] at h1
+        have : (p.1 - q.1).natDegree < k + 1 := by exact_mod_cast h1
+        omega
+  rw [hR, Set.ncard_range_of_injective hinj, Nat.card_congr (degreeLTEquiv F (k + 1)).toEquiv]
+  simp
+
+end OMA.P_mo_181577
+
+open OMA.P_mo_181577 in
 theorem OMA.solution : type_of% @OMA.S_mo_181577.main := by
   intro F _ _ _ n k e α hα hk
+  classical
+  have key : ∀ P : (Fin n → F) → (Fin n → F) → Prop, ∀ [∀ c r, Decidable (P c r)],
+      ∀ K : ℕ, (∀ c, (Finset.univ.filter (fun r => P c r)).card = K) →
+      (∑ r : Fin n → F, ((Set.ncard {c : Fin n → F | c ∈ OMA.S_mo_181577.RS n k α ∧ P c r} : ℕ) : ℚ))
+        = (Fintype.card F : ℚ) ^ (k + 1) * K := by
+    intro P _ K hK
+    have h1 : ∀ r, ({c : Fin n → F | c ∈ OMA.S_mo_181577.RS n k α ∧ P c r}).ncard
+        = (Finset.univ.filter (fun c => c ∈ OMA.S_mo_181577.RS n k α ∧ P c r)).card := by
+      intro r
+      rw [← Set.ncard_coe_finset]
+      congr 1
+      ext c; simp
+    simp_rw [h1, Finset.card_filter]
+    push_cast
+    rw [Finset.sum_comm]
+    have h2 : ∀ c : Fin n → F, (∑ r : Fin n → F,
+        (if c ∈ OMA.S_mo_181577.RS n k α ∧ P c r then (1 : ℚ) else 0))
+        = (if c ∈ OMA.S_mo_181577.RS n k α then (1 : ℚ) else 0) * K := by
+      intro c
+      by_cases hc : c ∈ OMA.S_mo_181577.RS n k α
+      · simp only [hc, true_and, if_true, one_mul]
+        rw [← hK c, Finset.card_filter]
+        push_cast; rfl
+      · simp [hc]
+    simp_rw [h2]
+    rw [← Finset.sum_mul]
+    congr 1
+    have h3 : (Finset.univ.filter (fun c => c ∈ OMA.S_mo_181577.RS n k α)).card
+        = Fintype.card F ^ (k + 1) := by
+      rw [← RS_card n k α hα hk, ← Set.ncard_coe_finset]
+      congr 1; ext; simp
+    rw [Finset.sum_boole, h3]
+    push_cast; rfl
   have hq : 1 ≤ Fintype.card F := Fintype.card_pos
-  have hcast : ((Fintype.card F - 1 : ℕ) : ℚ) = (Fintype.card F : ℚ) - 1 := by
-    rw [Nat.cast_sub hq, Nat.cast_one]
-  have hB := OMA.double_count n (OMA.S_mo_181577.RS n k α)
-    (fun c r : Fin n → F => hammingDist c r ≤ e) _ (fun c => OMA.ball_card n e c)
-  have hS := OMA.double_count n (OMA.S_mo_181577.RS n k α)
-    (fun c r : Fin n → F => hammingDist c r = e) _ (fun c => OMA.sphere_card n e c)
-  rw [OMA.rs_card n k α hα hk] at hB hS
+  have hcast : ∀ i : ℕ, (((Fintype.card F - 1) ^ i : ℕ) : ℚ) = ((Fintype.card F : ℚ) - 1) ^ i := by
+    intro i; push_cast [Nat.cast_sub hq]; rfl
   constructor
-  · congr 1
-    have := congrArg (fun m : ℕ => (m : ℚ)) hB
-    simp only [Nat.cast_sum, Nat.cast_mul, Nat.cast_pow, hcast] at this
-    exact this
-  · congr 1
-    have := congrArg (fun m : ℕ => (m : ℚ)) hS
-    simp only [Nat.cast_sum, Nat.cast_mul, Nat.cast_pow, hcast] at this
-    exact this
+  · rw [key (fun c r => hammingDist c r ≤ e) _ (ball n e)]
+    push_cast [Nat.cast_sub hq]
+    rfl
+  · rw [key (fun c r => hammingDist c r = e) _ (sphere n e)]
+    push_cast [Nat.cast_sub hq]
+    rfl
