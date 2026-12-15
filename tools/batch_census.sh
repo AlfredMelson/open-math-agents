@@ -375,6 +375,7 @@ def active_holds():
             if not isinstance(flags, dict):
                 raise ValueError("invalid review flags")
             flagged.update(flags)
+        checkpoint_time = int(os.environ["CHECKPOINT_TIME"])
         held, seen = set(), set()
         with open(path) as rows:
             for row in rows:
@@ -396,17 +397,23 @@ def active_holds():
                 when, mark = done.get(key, (0, ""))
                 if mark not in ("green", f"proofs/{problem}.lean"):
                     continue
+                stamp = int(stamp)
+                if not (0 < when <= checkpoint_time and stamp <= checkpoint_time):
+                    continue
+                # For green, when is first observation, which can lag the hold.
+                # A path can be a later batch answer, so keep its time bound.
+                if mark != "green" and when > stamp:
+                    continue
                 # The picker can replace green with a verified path while
                 # preserving the original timestamp. Check later runs too.
                 if mark == "green" or key in passed:
                     try:
                         success = datetime.datetime.fromisoformat(passed[key].replace("Z", "+00:00"))
-                        if success.tzinfo is None or success.timestamp() > int(stamp):
+                        if success.tzinfo is None or not 0 < success.timestamp() <= stamp:
                             continue
                     except (KeyError, ValueError, OverflowError, OSError):
                         continue
-                if (problem in flagged and f"{problem}.lean".encode() not in proofs
-                        and 0 < when <= int(stamp) <= int(os.environ["CHECKPOINT_TIME"])):
+                if problem in flagged and f"{problem}.lean".encode() not in proofs:
                     held.add(key)
         return held
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, AttributeError):

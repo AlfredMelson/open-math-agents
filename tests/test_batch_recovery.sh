@@ -136,7 +136,7 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
     # the hold qualifies. A newer success, missing evidence or fault must retry.
     cp "$scratch/markers" "$FIXTURE/"
     printf '4\t%s\t%s\tgreen\n' "$queued" "$old" > "$FIXTURE/done.tsv"
-    for evidence in missing invalid newer held fault newer_path; do
+    for evidence in missing invalid newer held fault newer_path late_green late_path; do
       case $evidence in
         missing) stamp="" ;;
         invalid) stamp=invalid ;;
@@ -147,12 +147,22 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
           cp "$scratch/markers" "$FIXTURE/"
           printf '4\t%s\t%s\tproofs/a.lean\n' "$queued" "$old" > "$FIXTURE/done.tsv"
           stamp=$(date -u -d "@$((now + 1))" +%FT%TZ) ;;
+        late_green|late_path)
+          # The check passed before the hold, but the census first saw it later.
+          stamp=$(date -u -d "@$((old - 60))" +%FT%TZ)
+          printf '4.%s\ta\tv1 4 %s a %s - - %s\n' "$queued" "$queued" "$lost" "$((old - 30))" > "$FIXTURE/holds"
+          if [[ $evidence == late_green ]]; then
+            printf '4\t%s\t%s\tgreen\n' "$queued" "$old" > "$FIXTURE/done.tsv"
+          else
+            # A path can instead be a newer batch result. Keep recovery available.
+            printf '4\t%s\t%s\tproofs/a.lean\n' "$queued" "$old" > "$FIXTURE/done.tsv"
+          fi ;;
       esac
       : > "$FIXTURE/rej.tsv"
       if [[ -n $stamp ]]; then printf '4\t%s\t%s\tgreen\n' "$queued" "$stamp" > "$FIXTURE/rej.tsv"; fi
       (cd "$FIXTURE" && zip -q prior.zip done.tsv rej.tsv)
       bash "$repo/tools/batch_census.sh"
-      if [[ $evidence == held ]]; then
+      if [[ $evidence == held || $evidence == late_green ]]; then
         [[ $(pick 2) == "6 $lost m6" ]]
         grep -Fxq "$(printf '4\t%s\t%s\tgreen' "$queued" "$old")" "$BC/done.tsv"
       else
