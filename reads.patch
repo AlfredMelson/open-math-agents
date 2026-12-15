@@ -1,0 +1,103 @@
+diff --git a/.github/workflows/checker-staging.yml b/.github/workflows/checker-staging.yml
+index da00b9260bf6b..024a0d4c32a92 100644
+--- a/.github/workflows/checker-staging.yml
++++ b/.github/workflows/checker-staging.yml
+@@ -8,6 +8,7 @@ on:
+       - tools/check.sh
+       - tools/lint.py
+       - tools/oma_stage.lean
++      - tools/oma_guard.lean
+       - tools/proof_checkout.py
+       - tests/test_check_staging.py
+   pull_request:
+@@ -28,6 +29,7 @@ jobs:
+             /tools/check.sh
+             /tools/lint.py
+             /tools/oma_stage.lean
++            /tools/oma_guard.lean
+             /tools/proof_checkout.py
+             /tests/test_check_staging.py
+       - name: Install the pinned Lean toolchain
+diff --git a/tests/test_check_staging.py b/tests/test_check_staging.py
+index 1dc65bc0c1b5b..da8bb17ae339d 100644
+--- a/tests/test_check_staging.py
++++ b/tests/test_check_staging.py
+@@ -60,7 +60,7 @@ def setUp(self):
+         self.run_checked(["lake", "build", "Mathlib"], self.fc)
+         for folder in ("tools", "data", "statements", "reductions", "proofs"):
+             (self.repo / folder).mkdir(parents=True)
+-        for tool in ("check.sh", "lint.py", "oma_stage.lean", "proof_checkout.py"):
++        for tool in ("check.sh", "lint.py", "oma_stage.lean", "oma_guard.lean", "proof_checkout.py"):
+             shutil.copy2(ROOT / "tools" / tool, self.repo / "tools" / tool)
+         fixtures = {
+             "data/catalog.json": json.dumps({"meta": {"upstreamCommit": pin}, "problems": []}),
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index 5e016dd43cb06..1f1ecc0dc215b 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -38,7 +38,7 @@ def lint(rel, text, expect_ok, must_mention=None, name=""):
+     global failures
+     path = os.path.join(tmp, rel)
+     os.makedirs(os.path.dirname(path), exist_ok=True)
+-    open(path, "w").write(text)
++    Path(path).write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
+     r = subprocess.run([sys.executable, "-I", str(test_tools / "lint.py"), rel, "data/catalog.json"], cwd=tmp, capture_output=True, text=True)
+     os.remove(path)
+     try:
+@@ -214,11 +214,31 @@ def lint(rel, text, expect_ok, must_mention=None, name=""):
+ # a step of that reduction needs the reduction merged first
+ SPF = f"proofs/{RED}.H2.lean"
+ GOOD_STEP = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.solution : {RNS}.H2 := by\n  intro n\n  rfl\n"
++
++
++# Check raw bytes before decoding. A valid prefix must never hide an extra byte.
++def check_size(rel, source, kib):
++    prefix = (source.replace("\n", "\r\n") + "-- ∀ ").encode("utf-8")
++    exact = prefix.ljust(kib * 1024)
++    lint(rel, exact, True, name=f"{rel}: exactly {kib} KiB")
++    lint(rel, exact + b"\xff", False, f"file larger than {kib} KiB", f"{rel}: one byte over {kib} KiB")
++
++
++check_size(PF, GOOD_PROOF, 512)
++check_size(SF, GOOD_ST, 512)
++check_size(RF, GOOD_RED, 512)
++limits = test_tools / "large_proofs.txt"
++limits.write_text(f"{P['id']} 1024\n{RED}.H2 1024\n")
++check_size(PF, GOOD_PROOF, 1024)
++
+ missing_step = lint(SPF, GOOD_STEP, False, "reduction merged first", "step: before its reduction is merged")
+ assert missing_step["missingPrerequisite"] == RF
+ open(os.path.join(tmp, RF), "w").write(GOOD_RED)
+ ready_step = lint(SPF, GOOD_STEP, True, name="step: valid once the reduction is merged")
+ assert ready_step["prerequisite"] == RF
++check_size(SPF, GOOD_STEP, 512)
++limits.unlink()
++
+ STEP_DISPROOF = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.disproof : ¬ ({RNS}.H2) := by\n  exact?\n"
+ lint(SPF, STEP_DISPROOF, False, "not enabled", "step: disproof disabled during rollout")
+ (test_tools / "step-disproofs-enabled").touch()
+diff --git a/tools/lint.py b/tools/lint.py
+index eb668c302dfb3..7c25ae593a09a 100755
+--- a/tools/lint.py
++++ b/tools/lint.py
+@@ -853,7 +853,6 @@ def lint_merged_or_code():
+ # (unknown id, statement missing, reduction whose target is unknown), so it is set below.
+ assert target is not None
+ 
+-raw = open(path, "rb").read()
+ # Proofs are capped at 512 KiB. A problem listed in tools/large_proofs.txt ("<id> <max KiB>", for a proof whose
+ # smallest known form is larger, e.g. a long formal reduction) allows that much for its proof file only; the sandbox,
+ # the time limit, the axiom audit and the statement guard are the same as for every other proof.
+@@ -866,7 +865,11 @@ def lint_merged_or_code():
+                 cap_kib = max(cap_kib, min(int(f[1]), 4096))
+     except OSError:
+         pass
+-if len(raw) > cap_kib * 1024:
++# One extra byte distinguishes an exact fit from an oversized submission.
++limit = cap_kib * 1024
++with open(path, "rb", buffering=0) as candidate:
++    raw = candidate.read(limit + 1)
++if len(raw) > limit:
+     errors.append(f"file larger than {cap_kib} KiB")
+     out.update(ok=False, errors=errors)
+     print(json.dumps(out, ensure_ascii=False))

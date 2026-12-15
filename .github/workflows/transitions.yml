@@ -1,0 +1,51 @@
+name: Isolated size transition checks
+on:
+  push:
+    branches: [qualify-proof-transitions-297529]
+permissions:
+  contents: read
+jobs:
+  checks:
+    if: github.repository == 'AlfredMelson/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: lefttosolve2/open-math-agents
+          ref: 08d5a2ee7e94d5762cb2684d4c322e365dc2e8f5
+          persist-credentials: false
+          path: candidate
+          sparse-checkout: |
+            tools
+            tests
+            data
+            .github
+      - name: Apply proposed follow-up and independent fixes to the bounded read version
+        working-directory: candidate
+        run: |
+          git apply ../reads.patch
+          git apply ../checks/*.patch
+          git diff --stat
+          git diff --check
+          sha256sum tools/lint.py
+      - name: Check boundaries, Git fallbacks, re-lint, stale refusals and mixed claims against mocks
+        working-directory: candidate
+        env:
+          GIT_ALLOW_PROTOCOL: file
+          HTTP_PROXY: http://127.0.0.1:1
+          HTTPS_PROXY: http://127.0.0.1:1
+          NO_PROXY: localhost,127.0.0.1
+        run: |
+          set -euo pipefail
+          python3 -I tests/test_lint.py
+          python3 -I tests/test_check.py
+          bash tests/test_gh_get.sh
+          bash tests/test_backlog_checkout.sh
+          python3 -I tests/test_review_patch.py
+          python3 -I tests/test_verdict_head_route.py
+          python3 -I tests/test_close_rejected.py
+          TEST_CASES="7 8 size" bash tests/test_site_batch_remote.sh

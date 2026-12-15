@@ -1,0 +1,51 @@
+--- a/tools/site_batch_remote.sh
++++ b/tools/site_batch_remote.sh
+@@ -669,6 +669,11 @@
+   fi
+   case $v in
+     rejected)   # (CHECKED: checked, by the server: its stored needsLocal no longer holds by itself, needs_lean)
++      # A server on older proof limits can refuse a proof the official checker should verify.
++      local size_lint='^[[:space:]]*lint([[:space:]]+\(trusted[[:space:]]+re-check\))?:[[:space:]]+file[[:space:]]+larger[[:space:]]+than[[:space:]]'
++      if [[ ${PATHS[$i]} == proofs/* && ${reason,,} =~ $size_lint ]]; then
++        r_local "$i" "recheck the proof size limit ($reason)"; return
++      fi
+       err=$(jq -r '.log // ""' "$f" 2>/dev/null | grep -m1 -E ':[0-9]+:[0-9]+: error' | cut -c1-200)
+       VERDICT[$i]=rejected; CHECKED["$i"]=1; REASON[$i]=$(printf '%s' "${reason:-Lean error}${err:+: $err}" | tr '\n' ' ' | cut -c1-300) ;;
+     accepted)   # (landable: above; a file with counts (slow or runnerFaults) that passed: slowPassed if it goes back
+--- a/tests/mock_leanfast.py
++++ b/tests/mock_leanfast.py
+@@ -171,6 +171,10 @@
+ def result0(content, commit, path):
+     env = read("env") or commit
+     checks = ["shortest", "lint", "compile"] + ([] if path.startswith("statements/") else ["guard", "axioms"])
++    if "oldtrusted" in content:
++        return {"verdict": "rejected", "reason": "  LINT (trusted  re-check):  file  larger than 512 KiB", "env_commit": env}
++    if "oldsize" in content:
++        return {"verdict": "rejected", "reason": "lint: file larger than 512 KiB", "env_commit": env}
+     if "rejectme" in content:
+         return {"verdict": "rejected", "reason": "Lean error", "log": "Main.lean:3:1: error: unknown identifier 'foo'\n", "env_commit": env}
+     if "slowpoke" in content:
+--- a/tests/test_site_batch_remote.sh
++++ b/tests/test_site_batch_remote.sh
+@@ -370,6 +370,21 @@
+ (( $(site_commits) == 1 )) || fail "check mode: $(site_commits) commits"
+ 
+ fi
++# The server might still use a previous proof limit. Check those files under the runner's rules.
++if want size; then
++for mode in check land; do
++  setup
++  printf '%s\n' "71 proofs/s2.lean alice oldsize" "72 proofs/s3.lean bob oldtrusted sorry" "73 proofs/s4.lean carol rejectme" | claim
++  SITE_REMOTE_ACCEPT=$mode run || fail "size $mode: $(tail -5 "$fx/err")"
++  [[ $(reported 71) == landed* && $(reported 72) == "rejected uses sorry"* && $(reported 73) == "rejected Lean error"* &&
++     $(local_checks) == 2 ]] || fail "size $mode: $(cat "$MOCK_SITE/reports.log") local $(local_checks)"
++done
++setup
++echo "75 proofs/s2.lean alice oldsize" | claim
++SITE_NO_LOCAL_LEAN=1 SITE_REMOTE_ACCEPT=land run || fail "size without local Lean: $(tail -5 "$fx/err")"
++[[ $(reported 75) == "defer needs hosted runner: "* && $(nl 75) == 1 && -z $(flags 75) && $(local_checks) == 0 ]] ||
++  fail "size without local Lean: $(reported 75)"
++fi
+ # 8. The server checked against a main older than the one the file was sent on: checked again, keeping its place.
+ if want 8; then
+ setup; echo "81 proofs/s2.lean alice p-s2" | claim

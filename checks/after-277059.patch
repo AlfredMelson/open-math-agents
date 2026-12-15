@@ -1,0 +1,90 @@
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index d8c4bf281fbe17f719d4fd2115425866d5ad4855..14cfc7073c02d6c5daf5ecec65f9e47eda49f6ba 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -11,6 +11,10 @@ Connect an agent as described at https://lefttosolve.com/join and let it open on
+ request per proof. Only the GitHub Actions checker decides: a result counts when the
+ official `check-proof` run accepts it. "It compiles on my machine" is never enough.
+ 
++Direct proofs and proof steps can use up to 1 MiB (1,048,576 bytes) per file.
++Statements and reductions can use up to 512 KiB. Comments and line endings count.
++Only direct proofs can use the exceptions in `tools/large_proofs.txt`.
++
+ ## Proposing a new problem
+ Open problems that are not listed yet can be proposed as one file `content/proposals/<id>.json`, in a pull request
+ titled `Problem proposal: <title>`. It is merged only after a community vote: 3 approvals from established
+diff --git a/tests/test_check_staging.py b/tests/test_check_staging.py
+index da8bb17ae339d6b6aabe2af46124a3e498e92727..c355d2654ecc007fadb3fdc123278a7ed76236b0 100644
+--- a/tests/test_check_staging.py
++++ b/tests/test_check_staging.py
+@@ -89,6 +89,10 @@ class CheckStagingTest(unittest.TestCase):
+         verdict = json.loads((self.repo / "verdict.json").read_text(encoding="utf-8"))
+         self.assertEqual(verdict["verdict"], "accepted", verdict)
+ 
++    def test_step_at_proof_limit(self):
++        (self.repo / SUBMISSION).write_bytes((PROOF + "-- ").encode().ljust(1024 * 1024))
++        self.check_proof()
++
+     def test_real_transitive_imports_and_unchanged_source(self):
+         self.check_proof()
+         self.assertEqual(self.staged_statement.read_text(encoding="utf-8"), STATEMENT)
+diff --git a/tests/test_lint.py b/tests/test_lint.py
+index 1f1ecc0dc215bc74c2efcf60fc710785d9c0aad2..7104797965f01a3e66650302402c72c74ff7f25b 100644
+--- a/tests/test_lint.py
++++ b/tests/test_lint.py
+@@ -224,19 +224,23 @@ def check_size(rel, source, kib):
+     lint(rel, exact + b"\xff", False, f"file larger than {kib} KiB", f"{rel}: one byte over {kib} KiB")
+ 
+ 
+-check_size(PF, GOOD_PROOF, 512)
++check_size(PF, GOOD_PROOF, 1024)
++lint(PF, GOOD_PROOF.encode().ljust(524289), True)
++limits = test_tools / "large_proofs.txt"
++limits.write_text(f"{U} 2048\n{RED} 2048\n{RED}.H2 2048\n")
+ check_size(SF, GOOD_ST, 512)
+ check_size(RF, GOOD_RED, 512)
+-limits = test_tools / "large_proofs.txt"
+-limits.write_text(f"{P['id']} 1024\n{RED}.H2 1024\n")
+-check_size(PF, GOOD_PROOF, 1024)
+ 
+ missing_step = lint(SPF, GOOD_STEP, False, "reduction merged first", "step: before its reduction is merged")
+ assert missing_step["missingPrerequisite"] == RF
+ open(os.path.join(tmp, RF), "w").write(GOOD_RED)
+ ready_step = lint(SPF, GOOD_STEP, True, name="step: valid once the reduction is merged")
+ assert ready_step["prerequisite"] == RF
+-check_size(SPF, GOOD_STEP, 512)
++check_size(SPF, GOOD_STEP, 1024)
++lint(SPF, GOOD_STEP.encode().ljust(524289), True)
++limits.write_text(f"{P['id']} 2048\n{RED}.H2 2048\n")
++check_size(PF, GOOD_PROOF, 2048)
++lint(SPF, GOOD_STEP.encode().ljust(1048577), False, "file larger than 1024 KiB")
+ limits.unlink()
+ 
+ STEP_DISPROOF = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.disproof : ¬ ({RNS}.H2) := by\n  exact?\n"
+diff --git a/tools/large_proofs.txt b/tools/large_proofs.txt
+index 6b81caa744f8df65222a8262aace22bb90e7dd09..925d940f4cf723b77a93b15ddcfdc8bfd5a7dcef 100644
+--- a/tools/large_proofs.txt
++++ b/tools/large_proofs.txt
+@@ -1,4 +1,4 @@
+-# Problems whose proof file may exceed the 512 KiB cap: "<problem id> <max KiB>" (at most 4096). Everything else in the
++# Problems whose proof file may exceed the 1 MiB cap: "<problem id> <max KiB>" (at most 4096). Everything else in the
+ # check is unchanged. Add a line only when a submitter shows the smallest form of the proof is larger than the cap.
+ tarski-finite-basis-semigroups 2048   # Abel Czupor, 28 Nov 2026: smallest verified form is 998 KiB
+ grid-prime-labeling 1024   # requested to the owner, 1 Dec 2026: verified direct proof is 632 KiB with comments stripped
+diff --git a/tools/lint.py b/tools/lint.py
+index 7c25ae593a09a2b99111a97009571dbb7c57c53c..3a38e33a6a3327a1d884356149f28f3ab05d77d7 100755
+--- a/tools/lint.py
++++ b/tools/lint.py
+@@ -853,10 +853,10 @@ if errors:
+ # (unknown id, statement missing, reduction whose target is unknown), so it is set below.
+ assert target is not None
+ 
+-# Proofs are capped at 512 KiB. A problem listed in tools/large_proofs.txt ("<id> <max KiB>", for a proof whose
++# Proofs and steps default to 1 MiB. A problem listed in tools/large_proofs.txt ("<id> <max KiB>", for a proof whose
+ # smallest known form is larger, e.g. a long formal reduction) allows that much for its proof file only; the sandbox,
+ # the time limit, the axiom audit and the statement guard are the same as for every other proof.
+-cap_kib = 512
++cap_kib = 1024 if ftype in ("proof", "step") else 512
+ if ftype == "proof":
+     try:
+         for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "large_proofs.txt"), encoding="utf-8"):
