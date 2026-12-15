@@ -714,7 +714,7 @@ filed_before_prerequisite() {  # $1 = rejected (a missing prerequisite counts) o
   # not apply the grace period again to a post-publication observation.
   if [[ -n ${GITHUB_WORKSPACE:-} && -r $GITHUB_WORKSPACE/publications.tsv && -n $sha ]] &&
      now=$(date -u +%s) &&
-     python3 -I -c '
+     python3 -IS -c '
 import sys
 now, opened = map(int, sys.argv[1:3])
 suffix = ("\t" + sys.argv[3] + "\t" + sys.argv[4] + "\n").encode()

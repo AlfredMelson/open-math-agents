@@ -511,8 +511,8 @@ class FiledEarlyTest(unittest.TestCase):
                 path = f"statements/{pid}.lean"
                 self.on_main(path)
 
-                def replay():
-                    return self.run_verdict(pid, "accepted", "kernel accepted", created=f"2026-12-08T{opened}Z",
+                def replay(verdict="accepted", reason="kernel accepted"):
+                    return self.run_verdict(pid, verdict, reason, created=f"2026-12-08T{opened}Z",
                                             merged_at=f"2026-12-08T{merged}Z", committed="2026-12-08T08:14:08Z",
                                             merge_sha=sha, extra_env=env)
 
@@ -533,6 +533,12 @@ class FiledEarlyTest(unittest.TestCase):
                 self.assertIn("api -X PUT repos/example/test/pulls/7/merge", cold)
                 self.assertEqual(reads(cold), reads(baseline[1]))
                 self.assertLessEqual(cold.count("api "), baseline[1].count("api "))
+                # Removing the timing penalty must not turn a failed check into an acceptance.
+                reason = MISSING_STATEMENT.format(id=pid)
+                _, failed, saved_reason = replay("rejected", reason)
+                self.assert_open(failed)
+                self.assertNotIn("pulls/7/merge", failed)
+                self.assertEqual(saved_reason, reason + "\n")
                 # Legacy cache rows have no authenticated merge identity for the override.
                 entry, = cache.iterdir()
                 entry.write_text(entry.read_text().replace("at3 ", "at2 ").replace(" " + sha, ""))
