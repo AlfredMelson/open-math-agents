@@ -29,6 +29,7 @@ case "$*" in
   *'artifacts/1/zip') cat "$FIXTURE/prior.zip" ;;
   *'branches/merger-state '*) [ "${NO_BRANCH:-0}" = 0 ] && printf '%s\t%s\n' "${FIXTURE_SHA:-0000000000000000000000000000000000000001}" "$SAVED" ;;
   *'contents/done.list?'*) [ "${NO_DONE:-0}" = 0 ] && cat "$FIXTURE/markers" ;;
+  *'contents/flaghold.tsv?'*) cat "$FIXTURE/holds" ;;
   *'contents/queue.tsv?'*) [ "${NO_QUEUE:-0}" = 0 ] && cat "$FIXTURE/queue" ;;
   *'check-proof.yml/runs?'*|*'search/issues?'*) exit 0 ;;
   *) echo "unexpected API request $*" >&2; exit 1 ;;
@@ -75,6 +76,84 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   bash "$repo/tools/batch_census.sh"
   grep -Fxq "$(printf '4\t%s\t%s' "$queued" "$old")" "$BC/recheck.tsv"
   [[ $(pick 2) == "4 $queued m4" ]]
+  # The same revision is intentionally held. Keep its original place and
+  # timestamp, but let unrelated work through until main lifts the hold.
+  export GITHUB_WORKSPACE="$scratch/main"
+  git init -q "$GITHUB_WORKSPACE"
+  main_commit() {
+    git -C "$GITHUB_WORKSPACE" add .
+    git -C "$GITHUB_WORKSPACE" -c user.name=test -c user.email=test@example.org commit -qm fixture
+  }
+  mkdir -p "$GITHUB_WORKSPACE"/{content,proofs}
+  touch "$GITHUB_WORKSPACE/proofs/other.lean"
+  echo '{"flagged":{"a":{}}}' > "$GITHUB_WORKSPACE/content/open_review.json"
+  echo '{}' > "$GITHUB_WORKSPACE/content/community_review.json"
+  main_commit
+  printf '4.%s\ta\tv1 4 %s a %s - - %s\n' "$queued" "$queued" "$lost" "$now" > "$scratch/holds"
+  bash "$repo/tools/batch_census.sh"
+  [[ $(cat "$BC/recheck.tsv") == "$(printf '1\t%s\t%s' "$lost" "$old")" ]]
+  grep -Fxq "$(printf '4\t%s\t%s\tproofs/a.lean' "$queued" "$old")" "$BC/done.tsv"
+  [[ -z $(pick 2) ]]
+  printf '6 %s m6\n' "$lost" >> "$BC/open.txt"
+  printf 'm6\t%s\t3\t1\tproofs/b.lean\t1\n' "$lost" >> "$BC/meta.tsv"
+  [[ $(pick 2) == "6 $lost m6" ]]
+  echo '{}' > "$GITHUB_WORKSPACE/content/open_review.json"
+  main_commit
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "4 $queued m4" ]]
+  echo '{"flagged":{"a":{}}}' > "$GITHUB_WORKSPACE/content/community_review.json"
+  main_commit
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "6 $lost m6" ]]
+  mv "$scratch/holds" "$scratch/saved-holds"
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "4 $queued m4" ]]
+  sed "s/$queued/$lost/g" "$scratch/saved-holds" > "$scratch/holds"
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "4 $queued m4" ]]
+  mv "$scratch/saved-holds" "$scratch/holds"
+  # A technical fault must still recover even with a matching held path.
+  (
+    export FIXTURE="$scratch/held-source"
+    mkdir "$FIXTURE"
+    cp "$scratch"/{holds,markers,queue,prior.zip} "$FIXTURE/"
+    printf 'fault.4.%s\n' "$queued" >> "$FIXTURE/markers"
+    bash "$repo/tools/batch_census.sh"
+    [[ $(pick 2) == "4 $queued m4" ]]
+
+    # Individual successes carry no path. Only an exact success preceding
+    # the hold qualifies. A newer success, missing evidence or fault must retry.
+    cp "$scratch/markers" "$FIXTURE/"
+    printf '4\t%s\t%s\tgreen\n' "$queued" "$old" > "$FIXTURE/done.tsv"
+    for evidence in missing invalid newer held fault newer_path; do
+      case $evidence in
+        missing) stamp="" ;;
+        invalid) stamp=invalid ;;
+        newer) stamp=$(date -u -d "@$((now + 1))" +%FT%TZ) ;;
+        held) stamp=$(date -u -d "@$old" +%FT%TZ) ;;
+        fault) printf 'fault.4.%s\n' "$queued" >> "$FIXTURE/markers" ;;
+        newer_path)
+          cp "$scratch/markers" "$FIXTURE/"
+          printf '4\t%s\t%s\tproofs/a.lean\n' "$queued" "$old" > "$FIXTURE/done.tsv"
+          stamp=$(date -u -d "@$((now + 1))" +%FT%TZ) ;;
+      esac
+      : > "$FIXTURE/rej.tsv"
+      if [[ -n $stamp ]]; then printf '4\t%s\t%s\tgreen\n' "$queued" "$stamp" > "$FIXTURE/rej.tsv"; fi
+      (cd "$FIXTURE" && zip -q prior.zip done.tsv rej.tsv)
+      bash "$repo/tools/batch_census.sh"
+      if [[ $evidence == held ]]; then
+        [[ $(pick 2) == "6 $lost m6" ]]
+        grep -Fxq "$(printf '4\t%s\t%s\tgreen' "$queued" "$old")" "$BC/done.tsv"
+      else
+        [[ $(pick 2) == "4 $queued m4" ]]
+      fi
+    done
+  )
+  touch "$GITHUB_WORKSPACE/proofs/a.lean"
+  main_commit
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "4 $queued m4" ]]
+  rm "$scratch/holds"
   sed -n '1,3p' "$scratch/prior/done.tsv" > "$scratch/old"
   mv "$scratch/old" "$scratch/prior/done.tsv"
   (cd "$scratch/prior" && zip -q "$scratch/prior.zip" done.tsv)
