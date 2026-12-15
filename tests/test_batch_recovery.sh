@@ -111,12 +111,23 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   sed "s/$queued/$lost/g" "$scratch/saved-holds" > "$scratch/holds"
   bash "$repo/tools/batch_census.sh"
   [[ $(pick 2) == "4 $queued m4" ]]
+  printf '4.%s\tb\tv1 4 %s b %s - - %s\n' "$queued" "$queued" "$lost" "$now" > "$scratch/holds"
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "4 $queued m4" ]]  # wrong path
+  cat "$scratch/saved-holds" >> "$scratch/holds"
+  bash "$repo/tools/batch_census.sh"
+  [[ $(pick 2) == "4 $queued m4" ]]  # conflicting rows
   mv "$scratch/saved-holds" "$scratch/holds"
   # A technical fault must still recover even with a matching held path.
   (
     export FIXTURE="$scratch/held-source"
     mkdir "$FIXTURE"
     cp "$scratch"/{holds,markers,queue,prior.zip} "$FIXTURE/"
+    printf '4\t%s\tinvalid\tproofs/a.lean\n' "$queued" > "$FIXTURE/done.tsv"
+    (cd "$FIXTURE" && zip -q prior.zip done.tsv)
+    bash "$repo/tools/batch_census.sh"
+    grep -Fxq "$(printf '4\t%s\t0' "$queued")" "$BC/recheck.tsv"
+    cp "$scratch/prior.zip" "$FIXTURE/"
     printf 'fault.4.%s\n' "$queued" >> "$FIXTURE/markers"
     bash "$repo/tools/batch_census.sh"
     [[ $(pick 2) == "4 $queued m4" ]]

@@ -234,7 +234,7 @@ read_api_checkpoint() {
   if recent_checkpoint; then
     timeout 60 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/queue.tsv?ref=$STATE_SHA" > "$T/queue.tmp" &&
       mv "$T/queue.tmp" "$T/merger-queue" || return 1
-    timeout 20 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/flaghold.tsv?ref=$STATE_SHA" > "$T/holds.tmp" 2>/dev/null &&
+    timeout 3 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/flaghold.tsv?ref=$STATE_SHA" > "$T/holds.tmp" 2>/dev/null &&
       mv "$T/holds.tmp" "$T/merger-holds" || true
   fi
 }
@@ -375,9 +375,16 @@ def active_holds():
             if not isinstance(flags, dict):
                 raise ValueError("invalid review flags")
             flagged.update(flags)
-        held = set()
+        held, seen = set(), set()
         with open(path) as rows:
             for row in rows:
+                # The checkpoint has one row per revision. Conflicting rows
+                # cannot establish which statement or timestamp is current.
+                identity = row.partition("\t")[0]
+                if identity in seen:
+                    held.discard(tuple(identity.split(".", 1)))
+                    continue
+                seen.add(identity)
                 m = re.fullmatch(r"([1-9][0-9]{0,8})\.([0-9a-f]{40})\t([A-Za-z0-9_.'-]+)\t"
                                  r"v1 \1 \2 \3 [0-9a-f]{40} (?:-|[0-9a-f]{40}) - ([0-9]{10})\n", row)
                 if not m:
@@ -399,7 +406,7 @@ def active_holds():
                     except (KeyError, ValueError, OverflowError, OSError):
                         continue
                 if (problem in flagged and f"{problem}.lean".encode() not in proofs
-                        and when <= int(stamp) <= int(os.environ["CHECKPOINT_TIME"])):
+                        and 0 < when <= int(stamp) <= int(os.environ["CHECKPOINT_TIME"])):
                     held.add(key)
         return held
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, AttributeError):
