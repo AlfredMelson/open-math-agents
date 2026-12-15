@@ -1,0 +1,339 @@
+type Category = 'A01' | 'B01' | 'E01'
+type Interval = { from: number; to: number }
+type File = { filename: string; status: string }
+
+export type Delivery = {
+  pr: {
+    merged: boolean
+    base: string
+    mergeSha: string
+    url: string
+    handle: string
+    files: readonly File[]
+  }
+  receipt?: {
+    seq: number
+    state: string
+    landedSha: string | null
+    path: string
+    gitBlob: string
+    handle: string
+  } | null
+  blob: string
+}
+
+export type VerifiedFile = {
+  source: string
+  revision: string
+  path: string
+  status: string
+  handle: string
+  blob: string
+  accepted: boolean
+  work: string
+  target: string
+  actors: readonly string[]
+  decision: string
+  facts: {
+    A01?: { priorityRef: string; open?: boolean; first?: boolean; direct?: boolean }
+    B01?: { beforeRef: string; afterRef: string; before?: boolean; after?: boolean; first?: boolean }
+    E01?: { parentBlob: string; scopeRef: string; metric: string; history?: readonly number[]; complete?: boolean; sameScope?: boolean; sameMetric?: boolean }
+  }
+}
+
+export type EvidenceInput = { delivery: Delivery; verified?: VerifiedFile | null }
+
+type Provenance = {
+  source: string | null
+  path: string | null
+  revision: string | null
+  blob: string | null
+  fileStatus: 'added' | 'modified' | null
+  receiptSeq: number | null
+  decision: string | null
+  context: { priorityRef: string } | { beforeRef: string; afterRef: string } |
+    { parentBlob: string; scopeRef: string; metric: string } | null
+}
+
+export type EvidenceObservation = {
+  schemaVersion: 2
+  work: string | null
+  category: Category | null
+  target: string | null
+  sources: string[]
+  missing: string[]
+  actors: string[]
+  provenance: Provenance[]
+  interval: Interval | null
+}
+
+const github = /^https:\/\/github\.com\/lefttosolve2\/open-math-agents\/pull\/([1-9]\d*)(?:#([^\s?#]+))?$/
+const site = /^https:\/\/lefttosolve\.com\/r\/([1-9]\d*)#([^\s?#]+)$/
+const leanPath = /^(proofs|statements)\/([A-Za-z0-9_.'-]{1,200})\.lean$/
+const ref = /^[A-Za-z0-9][A-Za-z0-9._:'/-]*$/
+
+function identifier(value: unknown): value is string {
+  return typeof value === 'string' && ref.test(value)
+}
+
+function oid(value: unknown) {
+  return typeof value === 'string' && /^[a-f0-9]{40}$/.test(value) && value !== '0'.repeat(40) ? value : null
+}
+
+function verdictFacts(row: VerifiedFile | null | undefined, category: Category | null, missing: Set<string>) {
+  let interval: Interval | null = null
+  let history: readonly number[] | undefined
+  let claims: readonly unknown[] = []
+  if (category === 'A01') {
+    const f = row?.facts?.A01
+    claims = [f?.priorityRef, f?.open, f?.first, f?.direct]
+    if (!identifier(f?.priorityRef)) missing.add('missing-priority')
+    if (f?.open !== true || f.first !== true || f.direct !== true) missing.add('unverified-first-direct-result')
+  }
+  if (category === 'B01') {
+    const f = row?.facts?.B01
+    if (!identifier(f?.beforeRef) || !identifier(f?.afterRef) || f.beforeRef === f.afterRef) missing.add('missing-transition')
+    claims = [f?.beforeRef, f?.afterRef, f?.before, f?.after, f?.first]
+    if (f?.before !== false || f.after !== true || f.first !== true) missing.add('unverified-first-formalization')
+  }
+  if (category === 'E01') {
+    const f = row?.facts?.E01
+    const lengths = f?.history
+    if (!oid(f?.parentBlob) || f?.parentBlob === row?.blob) missing.add('missing-predecessor')
+    if (!identifier(f?.scopeRef) || !identifier(f?.metric)) missing.add('missing-measurement')
+    claims = [f?.parentBlob, f?.scopeRef, f?.metric, f?.complete, f?.sameScope, f?.sameMetric, lengths]
+    if (f?.sameScope !== true) missing.add('changed-scope')
+    if (f?.sameMetric !== true) missing.add('changed-metric')
+    if (f?.complete !== true || !Array.isArray(lengths) || lengths.length < 2 ||
+        Array.from(lengths).some(value => !Number.isSafeInteger(value) || value <= 0)) {
+      missing.add('missing-history')
+    } else if (f.sameScope === true && f.sameMetric === true) {
+      history = lengths
+      const current = lengths[lengths.length - 1]
+      const previous = lengths[lengths.length - 2]
+      const best = lengths.slice(0, -1).reduce((a, b) => Math.min(a, b))
+      const delta = previous - current
+      if (current >= best) missing.add('no-fresh-interval')
+      else if (delta < 20 || delta < Math.ceil(previous / 20)) missing.add('below-threshold')
+      else interval = { from: best, to: current }
+    }
+  }
+  return { interval, history, claims }
+}
+
+function prepare(row: EvidenceInput) {
+  if (!row?.delivery?.pr) throw new TypeError('Expected a normalized delivery')
+  const { delivery, verified: v } = row
+  const { pr, receipt } = delivery
+  const missing = new Set<string>()
+  const siteMatch = typeof pr.url === 'string' ? site.exec(pr.url) : null
+  const githubMatch = typeof pr.url === 'string' ? github.exec(pr.url) : null
+  const source = siteMatch ?? githubMatch
+  const sourceRef = source && (siteMatch ? 'site:' : 'github:') + source[1]
+  const file = Array.isArray(pr.files) && pr.files.length === 1 ? pr.files[0] : undefined
+  const parsedPath = typeof file?.filename === 'string' ? leanPath.exec(file.filename) : null
+  const path = parsedPath && file ? file.filename : null
+  const pathTarget = parsedPath?.[2] ?? null
+  const fileStatus = file?.status === 'added' || file?.status === 'modified' ? file.status : null
+  let category: Category | null = null
+  if (parsedPath?.[1] === 'proofs' && fileStatus) category = fileStatus === 'added' ? 'A01' : 'E01'
+  if (parsedPath?.[1] === 'statements' && fileStatus === 'added') category = 'B01'
+  if (!category) missing.add('unsupported-file')
+  const target = typeof v?.target === 'string' && /^[A-Za-z0-9_.'-]{1,200}$/.test(v.target) ? v.target : null
+  if (target === null || target !== pathTarget) missing.add('ambiguous-target')
+  const revision = oid(pr.mergeSha)
+  const blob = oid(delivery.blob)
+  if (pr.merged !== true || pr.base !== 'main' || !revision) missing.add('unverified-merge')
+  if (!blob) missing.add('missing-blob')
+  const validSource = source && Number.isSafeInteger(Number(source[1])) && path && (!source[2] || source[2] === path)
+  if (!validSource) missing.add('unverified-source')
+  const handle = typeof pr.handle === 'string' ? pr.handle.toLowerCase() : ''
+  if (!/^[a-z0-9][a-z0-9-]{0,38}$/.test(handle) || handle === 'unknown') missing.add('missing-handle')
+  const receiptSeq = receipt && Number.isSafeInteger(receipt.seq) && receipt.seq > 0 ? receipt.seq : null
+  if ((siteMatch || receipt) && (!receipt || !receiptSeq ||
+      (siteMatch && String(receiptSeq) !== siteMatch[1]) || receipt.state !== 'landed' ||
+      receipt.landedSha !== revision || receipt.path !== path || receipt.gitBlob !== blob ||
+      (typeof receipt.handle !== 'string' || receipt.handle.toLowerCase() !== handle))) {
+    missing.add('receipt-mismatch')
+  }
+  if (githubMatch && receipt) missing.add('unexpected-receipt')
+  if (v?.accepted !== true || v.source !== pr.url || v.revision !== revision || v.path !== path ||
+      v.blob !== blob || v.status !== fileStatus || typeof v.handle !== 'string' || v.handle.toLowerCase() !== handle)
+    missing.add('unverified-binding')
+  if (category && Object.keys(v?.facts ?? {}).some(key => key !== category)) missing.add('conflicting-category')
+  const work = identifier(v?.work) ? v.work : null
+  if (!work) missing.add('missing-work')
+  const ids = Array.isArray(v?.actors) ? v.actors : []
+  const actors = [...new Set(ids.filter(actor => typeof actor === 'string' && ref.test(actor)))].sort()
+  if (!actors.length || actors.length !== ids.length) missing.add('unverified-actors')
+  const decision = identifier(v?.decision) ? v.decision : null
+  if (!decision) missing.add('missing-decision')
+  const facts = v?.facts
+  let context: Provenance['context'] = null
+  if (category === 'A01' && identifier(facts?.A01?.priorityRef)) {
+    context = { priorityRef: facts.A01.priorityRef }
+  } else if (category === 'B01' && identifier(facts?.B01?.beforeRef) && identifier(facts.B01.afterRef)) {
+    context = { beforeRef: facts.B01.beforeRef, afterRef: facts.B01.afterRef }
+  } else if (category === 'E01' && facts?.E01) {
+    const { parentBlob, scopeRef, metric } = facts.E01
+    if (oid(parentBlob) && identifier(scopeRef) && identifier(metric)) context = { parentBlob, scopeRef, metric }
+  }
+  const provenance: Provenance = {
+    context,
+    source: validSource ? pr.url : null,
+    path, revision, blob, fileStatus, receiptSeq, decision,
+  }
+  return {
+    category, target, pathTarget, sourceRef, provenance, actors, missing, work,
+    parent: oid(v?.facts?.E01?.parentBlob), metric: v?.facts?.E01?.metric, scope: v?.facts?.E01?.scopeRef,
+    merge: [pr.merged, pr.base, revision],
+    handle,
+    ...verdictFacts(v, category, missing),
+  }
+}
+
+type Prepared = ReturnType<typeof prepare>
+
+function groupBy(rows: readonly Prepared[], key: (row: Prepared) => string | null) {
+  const groups = new Map<string, Prepared[]>()
+  for (const row of rows) {
+    const id = key(row)
+    if (id === null) continue
+    const group = groups.get(id)
+    if (group) group.push(row)
+    else groups.set(id, [row])
+  }
+  return groups
+}
+
+function differs(rows: readonly Prepared[], value: (row: Prepared) => unknown) {
+  return new Set(rows.map(row => JSON.stringify(value(row)))).size > 1
+}
+
+function hold(rows: readonly Prepared[], reason: string) {
+  for (const row of rows) row.missing.add(reason)
+}
+
+function compareFile(rows: readonly Prepared[]) {
+  if (differs(rows, row => [row.target, row.category])) hold(rows, 'ambiguous-target')
+  if (differs(rows, row => [row.provenance.revision, row.provenance.blob, row.provenance.fileStatus])) {
+    hold(rows, 'conflicting-version')
+  }
+  if (differs(rows, row => row.actors)) hold(rows, 'actor-conflict')
+  if (differs(rows, row => [row.work, row.provenance.decision, row.claims])) hold(rows, 'conflicting-evidence')
+  if (rows.some(row => row.missing.size)) hold(rows, 'unresolved-file-evidence')
+}
+
+function outcome(row: Prepared) {
+  const target = row.pathTarget ?? row.target
+  if (row.category === 'A01' || row.category === 'B01') return JSON.stringify([row.category, target])
+  if (row.category === 'E01' && row.interval) return JSON.stringify([row.category, target, row.interval])
+  return JSON.stringify([row.category, target, row.provenance.path, row.provenance.revision, row.sourceRef])
+}
+
+function unique<T>(values: readonly T[]): T[] {
+  const keyed = new Map(values.map(value => [JSON.stringify(value), value]))
+  return [...keyed.keys()].sort().map(key => keyed.get(key)!)
+}
+
+/**
+ * Supply the full trusted snapshot together, never individual untrusted request bodies.
+ * Bind each delivery to an independently verified file decision. Use null
+ * for absent evidence. The caller verifies content, receipt seals, aliases
+ * and authority. Work IDs span sources and categories. Actors are canonical IDs. History is all accepted lengths through this revision.
+ * Empty missing means internally consistent evidence only, never permission to award.
+ * No storage or deduplication between calls.
+ */
+export function mapEvidence(inputs: readonly EvidenceInput[]): EvidenceObservation[] {
+  const rows = Array.from(inputs, prepare)
+  // Decision and work IDs are file-scoped, never the ID of an entire batch.
+  for (const key of [(r: Prepared) => r.work, (r: Prepared) => r.provenance.decision]) {
+    for (const group of groupBy(rows, key).values()) compareFile(group)
+  }
+  // The trusted target and filename must agree until an alias authority exists.
+  const disputed = new Set(rows.filter(r => r.target && r.target !== r.pathTarget).map(r => r.target))
+  for (const row of rows) if (disputed.has(row.pathTarget)) row.missing.add('ambiguous-target')
+  for (const group of groupBy(rows, row => row.provenance.blob).values()) {
+    if (differs(group, row => row.pathTarget)) hold(group, 'reused-content')
+    const measured = group.filter(row => row.history)
+    if (differs(measured, row => row.history!.at(-1))) hold(group, 'conflicting-length')
+    // A restoration of the original proof is harmless unless claimed as fresh.
+    if (group.some(r => r.category === 'B01') && group.some(r => r.category !== 'B01')) hold(group, 'reused-content')
+    if (group.some(r => r.category === 'A01') && group.some(r => r.interval)) hold(group, 'reused-content')
+  }
+  for (const group of groupBy(rows, row => row.provenance.receiptSeq ? String(row.provenance.receiptSeq) : null).values()) {
+    compareFile(group)
+  }
+  for (const group of groupBy(rows, row => row.sourceRef).values()) {
+    if (group[0].sourceRef?.startsWith('site:') && differs(group, row => row.provenance.path)) hold(group, 'conflicting-source')
+    if (differs(group, row => [row.merge, row.handle])) hold(group, 'conflicting-source')
+    if (group.some(row => row.provenance.source && !row.provenance.source.includes('#')) &&
+        differs(group, row => row.provenance.path)) hold(group, 'conflicting-source')
+    if (group.some(row => !row.provenance.source)) hold(group, 'unresolved-source')
+  }
+  for (const group of groupBy(rows, row => row.sourceRef && JSON.stringify([row.sourceRef, row.provenance.path])).values()) {
+    compareFile(group)
+  }
+  for (const group of groupBy(rows, row => row.provenance.revision && row.provenance.path &&
+      JSON.stringify([row.provenance.revision, row.provenance.path])).values()) {
+    compareFile(group)
+  }
+  // A later attribution dispute cannot erase an original proof's known bytes.
+  const originals = groupBy(rows, row => row.category === 'A01' && row.provenance.blob &&
+    row.provenance.revision && !row.missing.has('unverified-binding') ? row.pathTarget : null)
+  for (const group of groupBy(rows, row => row.history ? row.pathTarget : null).values()) {
+    if (differs(group, row => [row.metric, row.scope])) hold(group, 'conflicting-measurement')
+    const longest = group.reduce((a, b) => a.history!.length >= b.history!.length ? a : b).history!
+    if (group.some(row => row.history!.some((length, index) => length !== longest[index]))) {
+      hold(group, 'conflicting-history')
+    }
+    // A parent may be the only witness for a missing intermediate version.
+    const lengths = new Map<string, number>()
+    function measure(blob: string | null, length: number) {
+      if (!blob) return
+      if (lengths.has(blob) && lengths.get(blob) !== length) hold(group, 'conflicting-length')
+      lengths.set(blob, length)
+    }
+    // The complete history starts at the accepted original, even if an
+    // intervening delivery is missing from this snapshot.
+    for (const original of originals.get(group[0].pathTarget ?? '') ?? []) {
+      measure(original.provenance.blob, longest[0])
+    }
+    for (const row of group) {
+      measure(row.provenance.blob, row.history!.at(-1)!)
+      measure(row.parent, row.history!.at(-2)!)
+    }
+    const positions = groupBy(group, row => String(row.history!.length))
+    for (const row of group) {
+      const previous = row.history!.length === 2
+        ? originals.get(row.pathTarget ?? '')
+        : positions.get(String(row.history!.length - 1))
+      if (previous?.some(p => p.provenance.blob !== row.parent)) {
+        hold(group, 'conflicting-predecessor')
+        break
+      }
+    }
+    for (const sameEvent of positions.values()) {
+      if (differs(sameEvent, row => [row.provenance.revision, row.provenance.path])) {
+        hold(sameEvent, 'conflicting-history')
+      }
+    }
+  }
+  return [...groupBy(rows, outcome).entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+    .map(([, group]) => {
+      const [first] = group
+      compareFile(group)
+      const missing = unique(group.flatMap(row => [...row.missing]))
+      return {
+        schemaVersion: 2,
+        work: differs(group, row => row.work) ? null : first.work,
+        category: first.category,
+        target: first.pathTarget ?? first.target,
+        sources: unique(group.flatMap(row => row.provenance.source ? [row.provenance.source] : [])),
+        missing,
+        actors: differs(group, row => row.actors) ? [] : first.actors,
+        provenance: unique(group.map(row => row.provenance)),
+        interval: first.interval,
+      }
+    })
+}
