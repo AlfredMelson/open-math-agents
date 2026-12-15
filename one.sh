@@ -14,3 +14,4 @@ else
   cp out/lint.json verdict.json
   echo "lint=$(cat lint.wall)" >times
 fi
+if needs_solo_retry "$W" 1; then touch retry; fi

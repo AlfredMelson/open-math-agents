@@ -8,7 +8,7 @@ jobs:
   replay:
     if: github.repository == 'AlfredMelson/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 100
     env:
       OMA_FC: /mnt/oma/fc
       ELAN_HOME: /mnt/oma/elan
@@ -47,7 +47,8 @@ jobs:
           for i in 1 2 3; do lake exe cache get > /tmp/cache.log 2>&1 && break; tail -c 1000 /tmp/cache.log; test "$i" != 3; sleep 15; done
           lake env lean --version
           test -f .lake/packages/mathlib/.lake/build/lib/lean/Mathlib.olean
-          mkdir -p .lake/build
+          lake build FormalConjecturesUtil FormalConjecturesForMathlib > /tmp/warm.log 2>&1 || { tail -c 900 /tmp/warm.log; exit 1; }
+          lake build --no-build FormalConjecturesUtil FormalConjecturesForMathlib
           df -h /mnt
       - name: Matched synthetic bursts, no live services
         run: |
