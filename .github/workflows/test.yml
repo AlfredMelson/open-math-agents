@@ -8,7 +8,7 @@ jobs:
   replay:
     if: github.repository == 'AlfredMelson/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     env:
       OMA_FC: /mnt/oma/fc
       ELAN_HOME: /mnt/oma/elan
@@ -50,4 +50,13 @@ jobs:
           mkdir -p .lake/build
           df -h /mnt
       - name: Matched synthetic bursts, no live services
-        run: python3 -I -u replay.py
+        run: |
+          set -o pipefail
+          python3 -I -u replay.py | tee "$RUNNER_TEMP/observations"
+      - name: Save synthetic timing logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-observations
+          path: ${{ runner.temp }}/observations
+          retention-days: 7

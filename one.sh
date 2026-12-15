@@ -3,7 +3,8 @@ W=$PWD
 BC=$W/state
 WS=$W/root
 F=$(cat file)
-source <(sed '/^case "\$CMD" in/,$d' "$WS/tools/batch_check.sh")
+measure="$(cd "$(dirname "$0")" && pwd)/measure.sh"
+source <(sed -e 's@ timeout -k 30 3400 bwrap @ bash "$measure" timeout -k 30 3400 bwrap @' -e '/^case "\$CMD" in/,$d' "$WS/tools/batch_check.sh")
 lint_in_sandbox "$W" "$F" || { cat lint.log; exit 1; }
 if jq -e '.ok' out/lint.json >/dev/null; then
   mv out/lint.json lint.json

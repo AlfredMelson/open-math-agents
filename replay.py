@@ -58,12 +58,14 @@ def run(v,tag,i,k,start):
         reason=verdict['reason']
         outcome='size' if reason.startswith('lint: file larger') else verdict['verdict']
         row=dict(version=v,burst=tag,i=i,kind=k,n=len(jobs[k]),sha=hashlib.sha256(jobs[k]).hexdigest(),begin=round(begin-start,3),end=round(end-start,3),stats=stats,outcome=outcome)
+        if (w/'counters').exists():
+            row['counters']=(w/'counters').read_text().splitlines()
         print('ROW '+json.dumps(row),flush=True)
         expected='size' if size else 'rejected' if k=='bad' else 'accepted'
         if outcome!=expected:print(reason,verdict.get('log','')[-1500:])
         assert outcome==expected and (repo/f).read_bytes()==jobs[k]
         if not size:
-            assert 'lean=' in stats and 'maxrss_mb=' in stats and (w/'state/cap.ok').exists()
+            assert 'counters' in row and 'lean=' in stats and 'maxrss_mb=' in stats and (w/'state/cap.ok').exists()
             if k!='bad':assert reason.startswith('kernel accepted; axioms within')
         return row
 with ThreadPoolExecutor(2) as pool:
@@ -75,8 +77,10 @@ with ThreadPoolExecutor(2) as pool:
             pending.append(pool.submit(run,v,tag,i,k,start))
         for p in pending:p.result()
     replay('old','prior',['cross'])
+    replay('bounded','warm',['direct'])
     replay('tools/lint.py','draft',['cross','bad','exact','over'])
     replay('integrated','controls',['bad','over'])
     for trial,versions in enumerate([['bounded','integrated'],['integrated','bounded']]):
         for version in versions:
+            replay(version,'ordinary'+str(trial),['direct','step','edge','step'])
             replay(version,'mixed'+str(trial),['direct','step','large','direct','step','edge','exact','step','direct','direct'])
