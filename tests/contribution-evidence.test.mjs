@@ -328,3 +328,67 @@ test('the original blob keeps its measured length across missing intermediate re
     assert.ok(result.find(r=>r.category==='E01').missing.includes('conflicting-length'))
   }
 })
+test('one metric gives the same length across targets for current and missing parent blobs',()=>{
+  const original=sample('A01'),a=shorter(2,500,450),b=shorter(4,700,600,500),c=shorter(6,800,550,450)
+  b.target='beta'
+  b.pr.files[0].filename='proofs/beta.lean'
+  c.target='gamma'
+  c.pr.files[0].filename='proofs/gamma.lean'
+  const other=sample('B01',8,'unrelated')
+  a.facts.E01.parentBlob=original.blob
+  for(const shared of [a.blob,'e'.repeat(40)]){
+    b.facts.E01.parentBlob=shared
+    c.facts.E01.parentBlob='f'.repeat(40)
+    const witnesses=shared===a.blob ? [a,b] : [b,c]
+    if(shared!==a.blob)c.facts.E01.parentBlob=shared
+    const expected=witnesses.map(r=>r.target).sort()
+    const rows=[original,other,a,b,c]
+    const result=mapEvidence(rows)
+    assert.deepEqual(result, mapEvidence(rows.toReversed()))
+    assert.deepEqual(result.filter(r=>r.missing.includes('conflicting-length')).map(r=>r.target),expected)
+    assert.equal(result.filter(r=>!r.missing.length).length,3)
+    witnesses[1].facts.E01.metric='counter-v2'
+    assert.equal(mapEvidence(rows).filter(r=>!r.missing.length).length,5)
+    delete witnesses[1].facts.E01.metric
+  }
+})
+test('divergent revisions hold their suffix and preserve the undisputed prefix',()=>{
+  const a=shorter(1,500,450),b=shorter(2,500,450,400),c=shorter(3,500,450,420),d=shorter(4,500,450,400,350)
+  c.facts.E01.parentBlob=a.blob
+  d.facts.E01.parentBlob=b.blob
+  for(const rows of [[a,b,c],[a,b,c,d]]){
+    const result=mapEvidence(rows)
+    assert.deepEqual(result,mapEvidence(rows.toReversed()))
+    assert.deepEqual(result.filter(r=>!r.missing.length).map(r=>r.interval),[{from:500,to:450}])
+    assert.equal(result.filter(r=>r.missing.includes('conflicting-history')).length,rows.length-1)
+  }
+})
+test('unknown actor placeholders hold solo and shared claims regardless of case',()=>{
+  for(const code of categories){
+    for(const placeholder of ['unknown','UnKnOwN','UNKNOWN']){
+      for(const actors of [[placeholder],['person-a',placeholder]]){
+        const [result]=mapEvidence([{...sample(code),actors}])
+        assert.ok(result.missing.includes('unverified-actors'))
+        assert.ok(!result.actors.includes(placeholder))
+      }
+    }
+  }
+})
+test('present optional facts reject conflicting or unrecognized keys',()=>{
+  const a=bind(sample('A01'))
+  const withFact=(key,value)=>({...a,verified:{...a.verified,facts:{...a.verified.facts,[key]:value}}})
+  assert.deepEqual(observe([withFact('B01',undefined)]),observe([a]))
+  for(const [key,value] of [['B01',null],['B01',{}],['unknown',undefined]]){
+    assert.ok(observe([withFact(key,value)])[0].missing.includes('conflicting-category'))
+  }
+})
+test('a later fork cannot erase a disputed predecessor at the branch point',()=>{
+  const early=shorter(1,600,500), a=shorter(2,600,500,450)
+  const b=shorter(3,600,500,450,400), c=shorter(4,600,500,450,410)
+  b.facts.E01.parentBlob=c.facts.E01.parentBlob='e'.repeat(40)
+  for(const rows of [[early,a,b],[early,a,b,c],[c,b,a,early,c]]){
+    const results=mapEvidence(rows)
+    assert.ok(results.find(r=>r.interval.to===450).missing.includes('conflicting-predecessor'))
+    assert.deepEqual(results.filter(r=>!r.missing.length).map(r=>r.interval),[{from:600,to:500}])
+  }
+})

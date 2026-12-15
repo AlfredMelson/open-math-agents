@@ -98,3 +98,60 @@ test('malformed contributor or file lists cannot become valid by projection',asy
     assert.equal((await readEvidence(store,keys)).length,1)
   }
 })
+test('only null and absent bindings can be superseded by a later decision',async t=>{
+  const {db,store}=setup(t)
+  db.exec(EVIDENCE_SCHEMA)
+  const a=example()
+  const keys=await appendEvidence(store,[a])
+  for(const bad of [false,0,'',[]]){
+    await assert.rejects(appendEvidence(store,[{...a,verified:bad}]))
+    await assert.rejects(appendEvidence(store,[{...a,delivery:{...a.delivery,receipt:bad}}]))
+  }
+  assert.deepEqual(mapEvidence(await readEvidence(store,keys)),mapEvidence([a]))
+})
+test('nested payloads cannot hitch a ride on projected fields',async t=>{
+  const {db,store}=setup(t)
+  db.exec(EVIDENCE_SCHEMA)
+  const extra={body:'PRIVATE'}
+  for(const inject of [
+    a=>a.verified.facts.A01.priorityRef=extra,
+    a=>a.verified.facts.A01.first=extra,
+    a=>a.verified.actors=[extra],
+    a=>a.verified.facts={E01:{history:[500,extra]}},
+    a=>a.delivery.pr.files[0].filename=extra,
+    a=>a.delivery.pr.url=extra,
+    a=>a.delivery.receipt={handle:'alice',path:extra},
+    a=>a.verified.work=extra
+  ]){
+    const bad=example(2)
+    inject(bad)
+    await assert.rejects(appendEvidence(store,[example(),bad]))
+    assert.deepEqual(await readEvidence(store,[]),[])
+  }
+})
+test('omitted optional facts and explicit disagreements survive a round trip consistently',async t=>{
+  const {db,store}=setup(t)
+  db.exec(EVIDENCE_SCHEMA)
+  const a=example(), b=example(2)
+  a.verified.facts.B01=undefined
+  b.verified.facts.B01={beforeRef:'old',afterRef:'new'}
+  const keys=await appendEvidence(store,[a,b])
+  const result=mapEvidence(await readEvidence(store,keys))
+  assert.deepEqual(result,mapEvidence([a,b]))
+  assert.deepEqual(result[0].missing,[])
+  assert.ok(result[1].missing.includes('conflicting-category'))
+})
+test('a pending v2 length does not block unrelated work on replay',async t=>{
+  const {db,store}=setup(t)
+  db.exec(EVIDENCE_SCHEMA)
+  const good=example(), bad=example(2)
+  bad.delivery.pr.files[0].status=bad.verified.status='modified'
+  bad.verified.facts={E01:{parentBlob:'c'.repeat(40),scopeRef:'s',metric:'len',
+    complete:true,sameScope:true,sameMetric:true,history:[500,450.5]}}
+  const keys=await appendEvidence(store,[good,bad])
+  bad.verified.facts.E01.history=[500,null]
+  keys.push(...await appendEvidence(store,[bad]))
+  const result=mapEvidence(await readEvidence(store,keys))
+  assert.deepEqual(result.find(r=>r.category==='A01').missing,[])
+  assert.ok(result.find(r=>r.category==='E01').missing.includes('missing-history'))
+})

@@ -7,33 +7,52 @@ export const EVIDENCE_SCHEMA = `CREATE TABLE IF NOT EXISTS sub_evidence_v2 (
   digest TEXT PRIMARY KEY NOT NULL, body TEXT NOT NULL
 )`;
 
+// A projected scalar must never smuggle a nested payload into the table.
+function scalars<T extends object>(fields: T): T {
+  for (const value of Object.values(fields)) {
+    if (value != null && typeof value !== "string" && typeof value !== "boolean" && !Number.isFinite(value))
+      throw Error("Expected scalar evidence");
+  }
+  return fields;
+}
+
 function facts(f: VerifiedFile["facts"]) {
   const { A01: a, B01: b, E01: e } = f;
   if (Object.keys(f).some(k => !["A01", "B01", "E01"].includes(k))) throw Error("Unknown evidence type");
+  if (e?.history != null && !Array.isArray(e.history))
+    throw Error("Expected proof lengths");
   return {
-    A01: a && { priorityRef: a.priorityRef, open: a.open, first: a.first, direct: a.direct },
-    B01: b && { beforeRef: b.beforeRef, afterRef: b.afterRef, before: b.before, after: b.after, first: b.first },
-    E01: e && { parentBlob: e.parentBlob, scopeRef: e.scopeRef, metric: e.metric, complete: e.complete,
-      sameMetric: e.sameMetric, sameScope: e.sameScope, history: e.history },
+    A01: a && scalars({ priorityRef: a.priorityRef, open: a.open, first: a.first, direct: a.direct }),
+    B01: b && scalars({ beforeRef: b.beforeRef, afterRef: b.afterRef, before: b.before, after: b.after, first: b.first }),
+    E01: e && {
+      ...scalars({ parentBlob: e.parentBlob, scopeRef: e.scopeRef, metric: e.metric, complete: e.complete,
+        sameMetric: e.sameMetric, sameScope: e.sameScope }),
+      history: e.history && scalars([...e.history]),
+    },
   };
 }
 
 // Copy only the fields used by the mapper. No PR body, signatures or source text.
 function project({ delivery: { pr, receipt: r, blob }, verified: v }: EvidenceInput): EvidenceInput {
-  if (v && !Array.isArray(v.actors)) throw Error("Expected an actor list");
+  for (const record of [r, v]) {
+    if (record != null && (typeof record !== "object" || Array.isArray(record)))
+      throw Error("Expected a receipt or decision record");
+  }
+  if (v && !Array.isArray(v.actors))
+    throw Error("Expected an actor list");
   if (!Array.isArray(pr.files) || pr.files.length !== 1) throw Error("Expected one file verdict");
   const { filename, status } = pr.files[0];
   const delivery = {
-    pr: { merged: pr.merged, base: pr.base, mergeSha: pr.mergeSha, url: pr.url,
-      handle: pr.handle.toLowerCase(), files: [{ filename, status }] },
-    receipt: r ? { seq: r.seq, state: r.state, landedSha: r.landedSha, path: r.path,
-      gitBlob: r.gitBlob, handle: r.handle.toLowerCase() } : null,
-    blob,
+    pr: { ...scalars({ merged: pr.merged, base: pr.base, mergeSha: pr.mergeSha, url: pr.url,
+      handle: pr.handle.toLowerCase() }), files: [scalars({ filename, status })] },
+    receipt: r ? scalars({ seq: r.seq, state: r.state, landedSha: r.landedSha, path: r.path,
+      gitBlob: r.gitBlob, handle: r.handle.toLowerCase() }) : null,
+    ...scalars({ blob }),
   };
   const verified = v ? {
-    source: v.source, revision: v.revision, path: v.path, status: v.status, handle: v.handle.toLowerCase(),
-    blob: v.blob, accepted: v.accepted, work: v.work, target: v.target, actors: [...v.actors].sort(),
-    decision: v.decision, facts: facts(v.facts),
+    ...scalars({ source: v.source, revision: v.revision, path: v.path, status: v.status, handle: v.handle.toLowerCase(),
+      blob: v.blob, accepted: v.accepted, work: v.work, target: v.target }),
+    actors: scalars([...v.actors]).sort(), ...scalars({ decision: v.decision }), facts: facts(v.facts),
   } : null;
   return { delivery, verified };
 }
