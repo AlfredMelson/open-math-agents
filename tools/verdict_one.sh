@@ -606,7 +606,12 @@ record_publication() (
      $FPATH =~ ^(statements|reductions)/[A-Za-z0-9_.\'-]+\.lean$ ]] || return 0
   local now
   now=$(date -u +%s) || return 1
-  { flock -x -w 5 9 && printf '%s\t%s\t%s\n' "$now" "$MERGE_SHA" "$FPATH" >&9; } 9>> "$GITHUB_WORKSPACE/publications.tsv"
+  {
+    flock -x -w 5 9 || return 1
+    # Invalidate a torn tail before appending the next complete observation.
+    if [[ -n $(tail -c 1 "$GITHUB_WORKSPACE/publications.tsv") ]]; then printf '\t\n' >&9 || return 1; fi
+    printf '%s\t%s\t%s\n' "$now" "$MERGE_SHA" "$FPATH" >&9
+  } 9>> "$GITHUB_WORKSPACE/publications.tsv"
 )
 
 prerequisite_of() {  # the file a proof of $PID waits for: its step's reduction, or its statement
@@ -709,10 +714,16 @@ filed_before_prerequisite() {  # $1 = rejected (a missing prerequisite counts) o
   # not apply the grace period again to a post-publication observation.
   if [[ -n ${GITHUB_WORKSPACE:-} && -r $GITHUB_WORKSPACE/publications.tsv && -n $sha ]] &&
      now=$(date -u +%s) &&
-     awk -F '\t' -v now="$now" -v opened="$opened" -v sha="$sha" -v path="$PREREQ" '
-       NF == 3 && ("x" $2) == ("x" sha) && $3 == path && length($1) == 10 && $1 ~ /^[1-9][0-9]*$/ &&
-       $1 > now - 604800 && $1 <= now && $1 <= opened { found=1; exit }
-       END { exit !found }' "$GITHUB_WORKSPACE/publications.tsv"; then
+     python3 -I -c '
+import sys
+now, opened = map(int, sys.argv[1:3])
+suffix = ("\t" + sys.argv[3] + "\t" + sys.argv[4] + "\n").encode()
+for line in sys.stdin.buffer:
+    stamp = line[:10]
+    if (line[10:] == suffix and stamp.isdigit() and stamp[:1] != b"0"
+            and now - 604800 < int(stamp) <= min(now, opened)):
+        sys.exit(0)
+sys.exit(1)' "$now" "$opened" "$sha" "$PREREQ" < "$GITHUB_WORKSPACE/publications.tsv"; then
     return 1
   fi
   return 0
@@ -1033,7 +1044,7 @@ case "$VERDICT" in
       gh api -X DELETE "repos/$REPO/issues/$PR/labels/needs-human-review" >/dev/null 2>&1 || true
     fi
     {
-      MERGED=0; GMRC=1; OUT=""; MERGE_SHA=""  # only this attempt can confirm a publication
+      MERGED=0; GMRC=1; OUT=""; MERGE_SHA=""; publication_ok=1  # only this attempt can confirm a publication
       (( ! ${EARLY_ON_MAIN:-0} )) || GMRC=2
       gitmerge() {
         local ready=no
@@ -1080,6 +1091,7 @@ case "$VERDICT" in
         # "Resource not accessible by integration", as it does for many of these pull requests, gh pr merge (GraphQL).
         HTTP_RC=0
         if OUT="$(writer_api_merge api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$HEAD_SHA" 2>&1)"; then
+          [[ $FPATH == proofs/* ]] || jq -e '.merged == true' <<< "$OUT" >/dev/null 2>&1 || publication_ok=0
           MERGED=1; MERGE_SHA="$(printf '%s' "$OUT" | jq -r '.sha // empty' 2>/dev/null || true)"; break
         else HTTP_RC=$?; fi
         if [[ $HTTP_RC == 75 ]]; then exit 1; fi
@@ -1096,6 +1108,7 @@ case "$VERDICT" in
           OUT="$(writer_api_merge pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA" 2>&1)" || HTTP_RC=$?
           if [[ $HTTP_RC == 75 ]]; then exit 1; fi
           if [[ $HTTP_RC == 0 ]]; then
+            publication_ok=0  # a commit subject alone cannot authenticate the GraphQL merge SHA
             # GitHub's REST answer can lag behind a GraphQL merge.
             MERGE_SHA="$(git -C base fetch -q --no-tags --depth 100 origin main 2>/dev/null && git -C base log -100 --format='%H %s' FETCH_HEAD | grep -m1 -E " \(#$PR\)\$" | cut -d' ' -f1 || true)"
             MERGED=1; break
@@ -1147,7 +1160,9 @@ case "$VERDICT" in
       fi
       if [ "$MERGED" = 1 ]; then
         tick merged
-        record_publication || echo "could not record publication of $FPATH" >&2
+        if (( publication_ok )) && [[ $FPATH != proofs/* ]]; then
+          record_publication || echo "could not record publication of $FPATH" >&2
+        fi
         # A merge made with GITHUB_TOKEN triggers no other workflow, so credit it here.
         if [[ -e writer-receipt.flag && -n ${CREDIT_RETRY_FILE:-} ]]; then
           CREDIT_FILES=files.json CREDIT_PR=pr.json MERGE_SHA="$MERGE_SHA" bash base/tools/credit.sh "$PR" > credit-result.txt || true

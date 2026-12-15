@@ -411,8 +411,13 @@ state_save() {
   # reverse order so a completed review cannot lose its confirmation.
   (
     flock -s -w 15 9 || exit 1
-    awk -F '\t' -v now="$(date -u +%s)" 'NF == 3 && $1 > now - 604800 && $1 <= now' \
-      "$ROOT/publications.tsv" > "$D/publications.tsv"
+    python3 -I -c '
+import re, sys, time
+now = int(time.time())
+for line in sys.stdin.buffer:
+    if (re.fullmatch(rb"[1-9][0-9]{9}\t[0-9a-f]{40}\t(?:statements|reductions)/[^/\t\r\n]+\.lean\n", line)
+            and now - 604800 < int(line[:10]) <= now):
+        sys.stdout.buffer.write(line)' < "$ROOT/publications.tsv" > "$D/publications.tsv"
   ) 9>> "$ROOT/publications.tsv" || return 1
   (cd "$ROOT/remerge" || exit 1
    shopt -s nullglob

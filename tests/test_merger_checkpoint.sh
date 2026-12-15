@@ -30,6 +30,7 @@ source <(sed -n '/^record_publication() (/,/^)/p' "$repo/tools/verdict_one.sh")
 export GITHUB_WORKSPACE="$ROOT"
 now=$(date -u +%s)
 printf '%s\t%040d\tstatements/expired.lean\n' "$((now - 604800))" 1 > "$ROOT/publications.tsv"
+printf '%s\t%040d\tstatements/torn.lean' "$now" 1 >> "$ROOT/publications.tsv"
 pids=()
 for i in {1..12}; do
   FPATH="reductions/p$i.R1.lean" MERGE_SHA=$(printf '%040d' "$i") record_publication &
@@ -43,6 +44,7 @@ FPATH=statements/unknown.lean MERGE_SHA='' record_publication
 ls() {
   if [[ "$1" == "$ROOT/done" ]]; then
     FPATH=statements/new.lean MERGE_SHA=$(printf '%040d' 13) record_publication || return 1
+    printf '%s\t%040d\tstatements/torn.lean' "$now" 1 >> "$ROOT/publications.tsv"
     touch "$ROOT/done/pr.13.head"
   fi
   command ls "$@"

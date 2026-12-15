@@ -28,7 +28,7 @@ case "$*" in
   "api repos/example/test/commits/"*" --jq .commit.committer.date // empty")
     sha=${2#repos/example/test/commits/}
     if [ -s "$COMMITTED_AT.$sha" ]; then cat "$COMMITTED_AT.$sha"; else exit 1; fi ;;
-  "api -X PUT repos/example/test/pulls/7/merge"*) echo '{"sha": "0000000000000000000000000000000000000001"}' ;;
+  "api -X PUT repos/example/test/pulls/7/merge"*) echo '{"merged": true, "sha": "0000000000000000000000000000000000000001"}' ;;
   *"/comments -f body="*|*"/labels -f labels[]="*|"api -X PATCH repos/example/test/pulls/7 -f state=closed") ;;
   *) exit 1 ;;
 esac
@@ -475,6 +475,14 @@ class FiledEarlyTest(unittest.TestCase):
         self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
         self.assertEqual(records.read_text().splitlines(), [f"{stamp}\t{sha}\t{path}"])
 
+    def test_unconfirmed_rest_response_cannot_record_a_sha(self):
+        (self.bin / "gh").write_text(GH.replace('"merged": true', '"merged": false'))
+        (self.bin / "flock").write_text("#!/bin/sh\nexit 0\n")
+        _, calls, _ = self.run_verdict("mo-54", "accepted", "ok", path="statements/mo-54.lean",
+                                       extra_env={"GITHUB_WORKSPACE": str(self.root)})
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+        self.assertFalse((self.root / "publications.tsv").exists())
+
     @unittest.skipUnless(shutil.which("flock"), "requires native flock")
     def test_graphql_success_without_sha_cannot_record_inherited_sha(self):
         (self.bin / "flock").unlink()
@@ -532,6 +540,28 @@ class FiledEarlyTest(unittest.TestCase):
                 self.assert_closed(*legacy, path)
                 self.assertEqual(reads(legacy[1]), reads(cached))
                 self.assertLessEqual(cached.count("api "), legacy[1].count("api "))
+
+    def test_reduction_confirmation_boundaries(self):
+        now = self.publication_clock() + 5 * 86400
+        path = "reductions/Y.y.R2.lean"
+        self.on_main(path)
+        records = self.root / "publications.tsv"
+        opened = now - 5 * 86400 + 168
+        def row(t):
+            return f"{t}\t{'c' * 40}\t{path}\n"
+
+        for evidence, valid in ((row(opened).rstrip(), False), (row(opened + 1), False),
+                                (row(now - 604800), False), (row(now - 604799), True),
+                                (row(opened + 1) + row(opened), True)):
+            with self.subTest(evidence=evidence):
+                records.write_text(evidence)
+                result = self.run_verdict("Y.y.R2.H1", "accepted", "ok", created="2026-12-08T08:18:08Z",
+                                          merged_at="2026-12-08T09:00:00Z",
+                                          extra_env={"GITHUB_WORKSPACE": str(self.root)})
+                if valid:
+                    self.assert_open(result[1])
+                else:
+                    self.assert_closed(*result, path)
 
     def test_invalid_confirmation_does_not_override_early_filing(self):
         confirmed = self.publication_clock()
