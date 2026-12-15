@@ -1,0 +1,72 @@
+diff --git a/tests/test_site_batch_remote.sh b/tests/test_site_batch_remote.sh
+index f293232ce9a372f5ecf6086f45be2779a62378cf..8bdde95f696667fa3214762ec6ece51093102764 100644
+--- a/tests/test_site_batch_remote.sh
++++ b/tests/test_site_batch_remote.sh
+@@ -486,6 +486,22 @@ setup; echo nonsense > "$MOCK_LF/env"; printf '%s\n' "144 proofs/s2.lean alice p
+ SITE_REMOTE_ACCEPT=land run || fail "bad env: exit $RC"
+ [[ $(reported 144) == "defer the checking server did not say which main"* && $(reported 145) == rejected*"(waited a week)" ]] || fail "bad env: $(reported 144) / $(reported 145)"
+ 
++fi
++# A pinned accept can cross a policy rollback while the job runs. Keep its receipt.
++if want sizechange; then
++for changed in tools/lint.py tools/large_proofs.txt unrelated; do
++  setup; echo "151 proofs/s2.lean alice p-s2" | claim
++  mkdir -p "$fx/seed/tools"; echo changed > "$fx/seed/$changed"
++  git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm change
++  echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
++  SITE_REMOTE_ACCEPT=land run || fail "changed $changed: $(tail -5 "$fx/err")"
++  if [[ $changed == unrelated ]]; then
++    [[ $(reported 151) == landed* ]] || fail "unrelated: $(reported 151)"
++  else
++    [[ $(reported 151) == "defer proof admission rules changed"* && $(site_commits) == 0 ]] ||
++      fail "changed $changed: $(reported 151)"
++  fi
++done
+ fi
+ # 15. (env_commit blob rule) The server checked the proof against a statement other than the one on main (main:
+ # A, env_commit: B, a commit of main since replaced by A again): it does not land; it is checked again.
+diff --git a/tools/site_batch.sh b/tools/site_batch.sh
+index 6114e4700d70e931f1810d2ed2e247cb828a6ebd..056143adeccb557c99cde222cdc58eadcb4deed5 100644
+--- a/tools/site_batch.sh
++++ b/tools/site_batch.sh
+@@ -1829,7 +1829,8 @@ done
+ index_of() { local q=$1 j; for (( j = 0; j < N; j++ )); do [[ ${PATHS[$j]} == "$q" ]] && { echo "$j"; return 0; }; done; return 1; }
+ declare -A LAND=() UNK=()
+ plan() {  # $1 main as fetched: LANDED (indexes; only those in ONLY when it is set) and POSTPONED, or FLAGS_UNKNOWN=1
+-  local live=$1 changed kind i p pre fr
++  local live=$1 changed kind i p pre fr checked
++  local -A rules=()
+   # (what this run landed itself is not a change under its checks)
+   # (only while main still holds the very version that was checked and landed, by blob id from the tree: one changed by
+   # another commit after it landed, between two pushes of a split, is a change, so a proof never lands on a statement
+@@ -1856,6 +1857,21 @@ plan() {  # $1 main as fetched: LANDED (indexes; only those in ONLY when it is s
+       p=${PATHS[$i]}
+       # (checked again against main as it is now: already there, or a shorter proof to weigh)
+       if grep -qxF -- "$p" <<< "$changed"; then keep_place "$i" "$p changed on main while this file was checked: checked again"; continue; fi
++      # A proof can outlive a change of admission policy, including a rollback.
++      # Check each distinct remote environment once per plan, using trees only.
++      if [[ $kind == proofs ]]; then
++        checked=${ENVC[$i]:-$START}
++        if [[ $checked != "$live" ]]; then
++          if [[ -z ${rules[$checked]:-} ]]; then
++            if GIT_NO_LAZY_FETCH=1 "${G[@]}" diff-tree -r --no-renames --quiet "$checked" "$live" -- tools/lint.py tools/large_proofs.txt; then
++              rules[$checked]=same
++            else
++              rules[$checked]=retry
++            fi
++          fi
++          if [[ ${rules[$checked]} != same ]]; then keep_place "$i" "proof admission rules changed or could not be read: checked again"; continue; fi
++        fi
++      fi
+       if [[ -n ${ENVC[$i]:-} ]]; then   # (remote: its prerequisites on main as the server saw them, at its env_commit)
+         r_ctx_same "$i" "$live"; case $? in
+           1) plan_block "$i" "a prerequisite of it on main is not the one the checking server checked it against: checked again" 900; continue ;;
+@@ -2076,7 +2092,7 @@ lu_fetch() {  # main fetched into refs/batch/main, cut at land_until (none set:
+ # landing within BATCH_PUSH_GAP, or a diff/build that failed): never pushed (a commit known to be stale is never pushed:
+ # on a main that went back it would bring back what was removed), the caller plans again.
+ retip() {
+-  local new ch i p pre watch=$'content/open_review.json\ncontent/community_review.json' t c rc w
++  local new ch i p pre watch=$'content/open_review.json\ncontent/community_review.json\ntools/lint.py\ntools/large_proofs.txt' t c rc w
+   if (( land_until > 0 )); then lu_fetch 2> /dev/null || return 1
+   else timeout -k 2 30 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2> /dev/null || return 1; fi
+   new=$("${G[@]}" rev-parse -q --verify refs/batch/main) || return 1

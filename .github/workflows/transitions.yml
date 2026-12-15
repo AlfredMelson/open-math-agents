@@ -28,7 +28,7 @@ jobs:
         working-directory: candidate
         run: |
           git apply ../reads.patch
-          git apply ../checks/*.patch
+          for patch in ../checks/*.patch; do git apply "$patch"; done
           git diff --stat
           git diff --check
           sha256sum tools/lint.py
@@ -48,4 +48,4 @@ jobs:
           python3 -I tests/test_review_patch.py
           python3 -I tests/test_verdict_head_route.py
           python3 -I tests/test_close_rejected.py
-          TEST_CASES="7 8 size" bash tests/test_site_batch_remote.sh
+          TEST_CASES="7 8 size sizechange 15 33 46" bash tests/test_site_batch_remote.sh
