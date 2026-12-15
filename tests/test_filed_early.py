@@ -81,7 +81,7 @@ class FiledEarlyTest(unittest.TestCase):
         subprocess.run(["git", "clone", "-q", self.source.as_uri(), "base"], cwd=self.slot, check=True)
         (self.slot / "base/data").mkdir()
         (self.slot / "base/data/catalog.json").write_text('{"problems": []}')
-        (self.slot / "base/tools").mkdir()
+        (self.slot / "base/tools").mkdir(exist_ok=True)
         (self.slot / "artifact/pr.txt").write_text("7\n")
         (self.slot / "artifact/verdict.json").write_text(json.dumps({"verdict": verdict, "reason": reason}))
         pr = {"number": 7, "state": "open", "base": {"ref": "main"}, "head": {"sha": head}, "changed_files": 1,
@@ -446,14 +446,49 @@ class FiledEarlyTest(unittest.TestCase):
                                               merged_at="2026-12-12T03:10:00Z", committed="2026-12-12T03:58:11+01:00")
         self.assert_open(calls)
 
-    def publication_clock(self):
+    def publication_clock(self, days_later=5):
         # Merger run 48002316789 confirmed both statements at 2026-12-08 08:15:20 UTC.
         confirmed = 1796717720
         clock = self.bin / "date"
         clock.write_text('#!/bin/sh\nif [ "$*" = "-u +%%s" ]; then echo %d; else exec "%s" "$@"; fi\n'
-                         % (confirmed + 5 * 86400, shutil.which("date")))
+                         % (confirmed + days_later * 86400, shutil.which("date")))
         clock.chmod(0o755)
         return confirmed
+
+    @unittest.skipUnless(shutil.which("flock"), "requires native flock")
+    def test_statement_merge_records_confirmation_for_dependent_proof(self):
+        # Exercise the actual merge-success hook, including the SHA from the REST response.
+        env = {"GITHUB_WORKSPACE": str(self.root), "MERGE_SHA": "b" * 40}
+        path = "statements/mo-52.lean"
+        sha = "0" * 39 + "1"
+        stamp = self.publication_clock(days_later=0)
+        (self.bin / "flock").unlink()  # use the real publication lock
+        _, calls, _ = self.run_verdict("mo-52", "accepted", "ok", path=path, extra_env=env)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+        records = self.root / "publications.tsv"
+        self.assertEqual(records.read_text(), f"{stamp}\t{sha}\t{path}\n")
+        self.on_main(path)
+        _, calls, _ = self.run_verdict("mo-52", "accepted", "ok", created="2026-12-08T08:18:08Z",
+                                       merged_at="2026-12-08T08:55:37Z", committed="2026-12-08T08:14:08Z",
+                                       merge_sha=sha, extra_env=env)
+        self.assert_open(calls)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+        self.assertEqual(records.read_text().splitlines(), [f"{stamp}\t{sha}\t{path}"])
+
+    @unittest.skipUnless(shutil.which("flock"), "requires native flock")
+    def test_graphql_success_without_sha_cannot_record_inherited_sha(self):
+        (self.bin / "flock").unlink()
+        (self.source / "tools").mkdir()
+        (self.source / "tools/merger_spacing.sh").write_text('writer_api_merge() { echo "$*" >> "$GH_LOG"; }\n')
+        self.git("add", "tools/merger_spacing.sh")
+        self.git("commit", "-qm", "mock deferred GraphQL merge")
+        (self.root / ".graphql-merge").mkdir()
+        (self.root / ".graphql-merge/7").touch()
+        env = {"GITHUB_WORKSPACE": str(self.root), "MERGE_SHA": "b" * 40,
+               "OMA_WRITER_SPACING": "1", "OMA_ORDER_ROW": str(self.root / "7")}
+        _, calls, _ = self.run_verdict("mo-53", "accepted", "ok", path="statements/mo-53.lean", extra_env=env)
+        self.assertIn("pr merge 7", calls)
+        self.assertFalse((self.root / "publications.tsv").exists())
 
     def test_confirmed_publications_with_lag_beyond_cap(self):
         confirmed = self.publication_clock()
