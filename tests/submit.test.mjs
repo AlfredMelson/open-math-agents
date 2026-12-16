@@ -801,6 +801,12 @@ test("the queue: claims never overlap, whole submissions, leases, reports, credi
   assert.deepEqual(det.map((f) => [f.seq, f.needsLocal]), [[1, false], [2, false], [3, false], [4, false]]);
   assert.ok(det.every((f) => typeof f.path === "string" && /^[0-9a-f]{40}$/.test(f.gitBlob) && f.claims.includes("claimdddddd")), JSON.stringify(det));
   assert.deepEqual(await s.heldDetail("claimzzzzzz", later), []);
+  // A mirror can advance across pending rows, then revisit them by sequence.
+  const pending = (await s.receiptsAfter(0, 2)).map(publicReceipt);
+  assert.deepEqual(pending.map(r => [r.seq, r.line]), [[1, undefined], [2, undefined]]);
+  const next = (await s.receiptsAfter(pending[1].seq, 2)).map(publicReceipt);
+  assert.deepEqual(next.map(r => r.seq), [3, 4]);
+  assert.equal(next[0].prevHash, pending[1].entryHash);
   const r2 = await s.report("claimdddddd", [{ seq: 1, outcome: "landed", sha }, { seq: 2, outcome: "landed", sha }, { seq: 3, outcome: "rejected", reason: "no statement" }, { seq: 4, outcome: "fault", reason: "timeout" }], later);
   assert.ok(r2.every((r) => r.ok === true || r.seq === 4), JSON.stringify(r2));
   assert.deepEqual(await s.report("claimdddddd", [{ seq: 1, outcome: "landed", sha }], later), [{ seq: 1, ok: true }]);
@@ -810,7 +816,13 @@ test("the queue: claims never overlap, whole submissions, leases, reports, credi
   assert.equal(rejected.reason, "no statement");
   const rows = await s.receiptsAfter(0, 4);
   assert.equal(await verifyChain(rows), true);
-  assert.equal(publicReceipt(rows[0]).line, receiptLine(rows[0]));
+  for (const saved of pending) {
+    const [late] = (await s.receiptsAfter(saved.seq - 1, 1)).map(publicReceipt);
+    assert.equal(late.seq, saved.seq);
+    assert.equal(late.entryHash, saved.entryHash);
+    assert.equal(late.line, receiptLine(rows[saved.seq - 1]));
+    assert.equal(await sha256hex(late.line), saved.entryHash);
+  }
   for (const r of [rejected, rows[2], rows[3], { ...rows[2], landed: sha, content: "private" }]) {
     const { seq, handle, path, receivedAt, submission, prevHash, entryHash, state } = r;
     assert.deepEqual(publicReceipt(r), { seq, handle, path, receivedAt, submission, prevHash, entryHash, state });
