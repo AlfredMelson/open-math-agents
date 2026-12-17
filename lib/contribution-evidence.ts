@@ -122,6 +122,12 @@ function verdictFacts(row: VerifiedFile | null | undefined, category: Category |
   return { interval, history, claims }
 }
 
+// Unicode case folding can turn non-ASCII input such as K into a valid login.
+function login(value: unknown) {
+  return typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(value)
+    ? value.toLowerCase() : null
+}
+
 function prepare(row: EvidenceInput) {
   if (!row?.delivery?.pr) throw new TypeError('Expected a normalized delivery')
   const { delivery, verified: v } = row
@@ -148,18 +154,18 @@ function prepare(row: EvidenceInput) {
   if (!blob) missing.add('missing-blob')
   const validSource = source && Number.isSafeInteger(Number(source[1])) && path && (!source[2] || source[2] === path)
   if (!validSource) missing.add('unverified-source')
-  const handle = typeof pr.handle === 'string' ? pr.handle.toLowerCase() : ''
-  if (!/^[a-z0-9][a-z0-9-]{0,38}$/.test(handle) || handle === 'unknown') missing.add('missing-handle')
+  const handle = login(pr.handle)
+  if (!handle || handle === 'unknown') missing.add('missing-handle')
   const receiptSeq = receipt && Number.isSafeInteger(receipt.seq) && receipt.seq > 0 ? receipt.seq : null
   if ((siteMatch || receipt) && (!receipt || !receiptSeq ||
       (siteMatch && String(receiptSeq) !== siteMatch[1]) || receipt.state !== 'landed' ||
       receipt.landedSha !== revision || receipt.path !== path || receipt.gitBlob !== blob ||
-      (typeof receipt.handle !== 'string' || receipt.handle.toLowerCase() !== handle))) {
+      login(receipt.handle) !== handle)) {
     missing.add('receipt-mismatch')
   }
   if (githubMatch && receipt) missing.add('unexpected-receipt')
   if (v?.accepted !== true || v.source !== pr.url || v.revision !== revision || v.path !== path ||
-      v.blob !== blob || v.status !== fileStatus || typeof v.handle !== 'string' || v.handle.toLowerCase() !== handle)
+      v.blob !== blob || v.status !== fileStatus || login(v.handle) !== handle)
     missing.add('unverified-binding')
   if (category && Object.entries(v?.facts ?? {}).some(([key, value]) =>
     key !== category && (value !== undefined || !categories.has(key)))) missing.add('conflicting-category')
@@ -282,9 +288,19 @@ export function mapEvidence(inputs: readonly EvidenceInput[]): EvidenceObservati
   for (const group of groupBy(rows, row => row.sourceRef && JSON.stringify([row.sourceRef, row.provenance.path])).values()) {
     compareFile(group)
   }
+  const disputedVersions = new Set<Prepared>()
   for (const group of groupBy(rows, row => row.provenance.revision && row.provenance.path &&
       JSON.stringify([row.provenance.revision, row.provenance.path])).values()) {
     compareFile(group)
+    // A competing delivery may lack a usable history. Carry the dispute
+    // through the known position without propagating actor-only conflicts.
+    if (group.length < 2) continue
+    const accepted = group.filter(row => row.landed)
+    if (differs(accepted, row => [row.provenance.blob, row.provenance.fileStatus]) ||
+        differs(accepted.filter(row => row.history), row => row.history!.length) ||
+        differs(accepted.filter(row => row.parent), row => row.parent)) {
+      for (const row of accepted) disputedVersions.add(row)
+    }
   }
   // A later attribution dispute cannot erase an original proof's known bytes.
   const originals = groupBy(landed, row => row.category === 'A01' && row.provenance.blob &&
@@ -300,6 +316,7 @@ export function mapEvidence(inputs: readonly EvidenceInput[]): EvidenceObservati
     const longest = group.reduce((a, b) => a.history!.length >= b.history!.length ? a : b).history!
     let divergence = longest.length
     for (const row of group) {
+      if (disputedVersions.has(row)) divergence = Math.min(divergence, row.history!.length - 1)
       const index = row.history!.findIndex((length, position) => length !== longest[position])
       if (index !== -1) divergence = Math.min(divergence, index)
     }
@@ -320,7 +337,7 @@ export function mapEvidence(inputs: readonly EvidenceInput[]): EvidenceObservati
       measure(row.parent, history.at(-2)!, history.length - 2)
     }
     // Distinct first versions leave the entire lineage unsettled, even across a gap.
-    if (originalBlobs.size > 1 || differs(anchors, row => row.provenance.revision)) divergence = 0
+    if (anchors.some(row => disputedVersions.has(row)) || originalBlobs.size > 1 || differs(anchors, row => row.provenance.revision)) divergence = 0
     const positions = groupBy(group, row => String(row.history!.length))
     const blobsAt = new Map([[1, originalBlobs]])
     for (const [position, sameEvent] of positions) {

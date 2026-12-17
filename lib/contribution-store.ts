@@ -32,6 +32,12 @@ function facts(f: VerifiedFile["facts"]) {
   };
 }
 
+// Preserve invalid handles for review. Unicode case folding can turn K into k.
+function storedHandle(handle: string) {
+  if (typeof handle !== "string") throw Error("Expected a string handle");
+  return /[\u0080-\uffff]/.test(handle) ? handle : handle.toLowerCase();
+}
+
 // Copy only the fields used by the mapper. No PR body, signatures or source text.
 function project({ delivery: { pr, receipt: r, blob }, verified: v }: EvidenceInput): EvidenceInput {
   for (const record of [r, v]) {
@@ -44,13 +50,13 @@ function project({ delivery: { pr, receipt: r, blob }, verified: v }: EvidenceIn
   const { filename, status } = pr.files[0];
   const delivery = {
     pr: { ...scalars({ merged: pr.merged, base: pr.base, mergeSha: pr.mergeSha, url: pr.url,
-      handle: pr.handle.toLowerCase() }), files: [scalars({ filename, status })] },
+      handle: storedHandle(pr.handle) }), files: [scalars({ filename, status })] },
     receipt: r ? scalars({ seq: r.seq, state: r.state, landedSha: r.landedSha, path: r.path,
-      gitBlob: r.gitBlob, handle: r.handle.toLowerCase() }) : null,
+      gitBlob: r.gitBlob, handle: storedHandle(r.handle) }) : null,
     ...scalars({ blob }),
   };
   const verified = v ? {
-    ...scalars({ source: v.source, revision: v.revision, path: v.path, status: v.status, handle: v.handle.toLowerCase(),
+    ...scalars({ source: v.source, revision: v.revision, path: v.path, status: v.status, handle: storedHandle(v.handle),
       blob: v.blob, accepted: v.accepted, work: v.work, target: v.target }),
     actors: scalars([...v.actors]).sort(), ...scalars({ decision: v.decision }), facts: facts(v.facts),
   } : null;

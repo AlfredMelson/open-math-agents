@@ -168,3 +168,16 @@ test('a retry in one batch issues one insert per distinct record and retains inp
   assert.notEqual(a,b)
   assert.equal((await readEvidence(store,[a,b])).length,2)
 })
+test('storage cannot turn an invalid handle into a trusted ASCII identity',async t=>{
+  const {db,store}=setup(t)
+  db.exec(EVIDENCE_SCHEMA)
+  const a=example()
+  a.delivery.pr.handle='Kate'
+  a.verified.handle='Kate'
+  const keys=await appendEvidence(store,[a])
+  const [stored]=await readEvidence(store,keys)
+  assert.equal(stored.verified.handle,'Kate')
+  assert.equal(stored.delivery.pr.handle,'kate')
+  a.verified.handle=new String('Kate')
+  await assert.rejects(appendEvidence(store,[a]),/handle/)
+})

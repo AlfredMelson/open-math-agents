@@ -151,6 +151,8 @@ jobs:
       - run: npm ci
       - name: Submissions through the site (signed manifests, door checks, receipt chain, D1 store, the queue)
         run: node --experimental-strip-types --no-warnings --test tests/submit.test.mjs tests/prereqhold.test.mjs
+      - name: Contribution evidence matching and storage
+        run: node --experimental-strip-types --no-warnings --test tests/contribution-evidence.test.mjs tests/contribution-store.test.mjs
       - name: The site's index of main (lib/mainindex.ts, tools/main_sync.py, the main_sync queue action)
         run: node --experimental-strip-types --no-warnings --test tests/mainindex.test.mjs && bash tests/test_main_sync.sh
       - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)

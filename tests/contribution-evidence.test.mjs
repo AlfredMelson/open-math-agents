@@ -463,3 +463,31 @@ test('competing original versions hold later improvements across a gap, actor-on
   const results=mapEvidence([a,dispute,later])
   assert.deepEqual(results.filter(r=>!r.missing.length).map(r=>r.interval),[{from:450,to:400}])
 })
+
+test('validate ASCII before folding contributor handles',()=>{
+  const row=sample('A01')
+  row.pr.handle='Kate'
+  const input=bind(site(row))
+  input.verified.handle='KATE'
+  assert.deepEqual(observe([input])[0].missing,[])
+  for(const record of [input.delivery.pr,input.delivery.receipt,input.verified]){
+    const original=record.handle
+    record.handle='Kate'
+    assert.ok(observe([input])[0].missing.length)
+    record.handle=original
+  }
+})
+
+test('one revision at two positions holds later improvements across a gap',()=>{
+  const a=shorter(1,500,450), b=site(shorter(1,500,450,500,450))
+  const later=shorter(5,500,450,500,450,420,350)
+  held(a,b,later)
+  assert.deepEqual(mapEvidence([a,b,later]),mapEvidence([later,b,a]))
+})
+
+test('incomplete competing evidence cannot hide disputed bytes from later revisions',()=>{
+  const a=shorter(1,500,450), later=shorter(5,500,450,420,350)
+  const b=site({...a,blob:'f'.repeat(40),facts:{}})
+  held(a,b,later)
+  assert.deepEqual(mapEvidence([a,b,later]),mapEvidence([later,b,a]))
+})
