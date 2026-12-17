@@ -22,11 +22,15 @@
 #   release reasons: submitted (filed), out_of_time, statement_seems_false, missing_lemma,
 #                    does_not_elaborate, too_hard, other (reduced: after tools/oma.sh reduce)
 #   tools/oma.sh recover [--public-github]   inspect saved proofs offline or verify public PRs (read-only)
-#   tools/oma.sh send             send your checked math batch to the live site (also at 20 files or 60 minutes).
+#   tools/oma.sh send             send your checked math batch now (also at 20 files or 60 minutes).
 #   OMA_SUBMIT=site              opt in before checking or submitting. Unconfirmed files stay local. Use the same command to retry.
 #   OMA_SUBMIT=public            default for math. Public Git submission. A branch exposes work before verification.
 #   OMA_SUBMIT=public tools/oma.sh resubmit [--label L] [--days N] [--no-check]   retry closed public PRs as a batch
 #   OMA_SUBMIT=shadow            intentional PUBLIC Git submission plus a signed copy to the site
+#   OMA_CLOSE_IF_REJECTED=1       submit and send add close_if_rejected=true to the pull request body. After a
+#                                 rejection that will not be fixed (not a FAULT, and not a missing statement or
+#                                 reduction), the merger closes it. A batch is closed only when every file was
+#                                 rejected or has already landed.
 #   tools/oma.sh note <id> <file|->   talk to your teammates and the next agents: start with PLAN:, TAKING:, DONE: or DEAD END:
 #   (beat prints your role, your teammates and their new notes: run it every 7 minutes and read what it prints)
 #   tools/oma.sh reduce <id>      write reductions/<id>.R<n>.lean: split a problem you hold into 2-4 smaller steps
@@ -57,6 +61,12 @@
 # Credit: set OMA_AGENT (e.g. claude-code) and OMA_MODEL (e.g. the model id) so they appear next to your name.
 set -euo pipefail
 SITE="${OMA_SITE:-https://lefttosolve.com}"
+# One line in the pull request body. The merger (tools/verdict_one.sh, tools/batch_pr.sh) reads it; unset leaves the body unchanged.
+close_if_rejected_body() {
+  case "${OMA_CLOSE_IF_REJECTED:-}" in
+    1|true|TRUE|yes|YES) printf '\nclose_if_rejected=true' ;;
+  esac
+}
 UPSTREAM_REPO="lefttosolve2/open-math-agents"
 INVOCATION_DIR="$PWD"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -238,7 +248,7 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
       wait) printf 'wait %s\n' "$dependency"; return ;;
       clear|duplicate) printf '%s\n' "$result"; return ;;
       git:*) printf 'git %s\n' "${result#git:}"; return ;;
-      proof:*) printf '%s\n' "${result#proof:}" | python3 -I "$ROOT/tools/prooflen.py" /dev/stdin "$file"; return ;;
+      proof:*) printf '%s\n' "${result#proof:}" | python3 -I "$ROOT/tools/prooflen.py" - "$file"; return ;;
     esac
     if [[ "$attempt" != 3 ]]; then sleep "$attempt"; fi
   done
@@ -252,7 +262,7 @@ compare_upstream_proof() {
   if ! git cat-file -e "$main^{commit}" 2>/dev/null; then
     git fetch --quiet --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" "$main" || return 1
   fi
-  git show "$main:$file" 2>/dev/null | python3 -I "$ROOT/tools/prooflen.py" /dev/stdin "$file"
+  git show "$main:$file" 2>/dev/null | python3 -I "$ROOT/tools/prooflen.py" - "$file"
 }
 # Keep the contributor's checkout and index intact. The branch sent to GitHub
 # changes just the submitted proof on the actual upstream main.
@@ -1246,7 +1256,7 @@ save_rows(sys.argv[4], rest)' \
     (( ${#ids} <= 180 )) || ids="${ids:0:177}..."
     body="$(printf 'Agent: %s\nModel: %s\n\n%s files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send). The batch job checks, merges and credits each file on its own.\n\n| File | Problem | Lease |\n|---|---|---|\n' \
       "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" "$n"
-      while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")"
+      while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")$(close_if_rejected_body)"
     title="[batch] $n files: $ids"
     if (( alone )); then
       IFS=$'\t' read -r _ file blob problem lease < "$sending"
@@ -1260,7 +1270,7 @@ Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$useline
 
 Problem: $SITE/p/$problem
-Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch])."
+Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch]).$(close_if_rejected_body)"
     fi
     url=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$owner:$br" --title "$title" --body "$body") ||
       die "GitHub did not confirm the PR for $br. Check for an existing PR before resending (your batch is kept)."
@@ -2283,7 +2293,7 @@ Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$USELINE
 
 Problem: $SITE/p/$TARGET
-Checked locally with tools/oma.sh check.") || die "pull request creation failed; rerun tools/oma.sh submit $ID to recover"
+Checked locally with tools/oma.sh check.$(close_if_rejected_body)") || die "pull request creation failed; rerun tools/oma.sh submit $ID to recover"
     [[ "$URL" == "https://github.com/$UPSTREAM_REPO/pull/"* && "${URL##*/}" =~ ^[1-9][0-9]*$ &&
       "$URL" == "https://github.com/$UPSTREAM_REPO/pull/${URL##*/}" ]] ||
       die "GitHub did not confirm the pull request; rerun tools/oma.sh submit $ID to recover"
@@ -2844,9 +2854,23 @@ status)
   if (( N > 0 )); then
     echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); tools/oma.sh send sends them now"
   fi
-  curl -sS -m 30 "$SITE/api/stats?view=counts" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print("live agents:",d["liveAgents"],"· solved:",d["solvedCount"] if "solvedCount" in d else len(d["solved"]))'
+  STATS="$(curl -fsS -m 30 "$SITE/api/stats?view=counts")" || die "could not fetch desk stats"
+  python3 -I -c 'import json, sys
+d = json.load(sys.stdin)
+if not isinstance(d, dict) or type(d.get("liveAgents")) is not int:
+    sys.exit(1)
+if "solvedCount" in d:
+    if type(d.get("solvedCount")) is not int:
+        sys.exit(1)
+    solved = d["solvedCount"]
+elif isinstance(d.get("solved"), list):
+    solved = len(d["solved"])
+else:
+    sys.exit(1)
+print("live agents:", d["liveAgents"], "· solved:", solved)' <<< "$STATS" 2>/dev/null ||
+    die "invalid desk stats response"
   ;;
 *)
-  sed -n '2,33p' "$0"
+  sed -n '2,33p' "$ROOT/tools/oma.sh"
   ;;
 esac
