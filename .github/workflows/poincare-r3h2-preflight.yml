@@ -1,0 +1,61 @@
+name: Poincare R3.H2 free preflight
+on:
+  push:
+    branches: [preflight/poincare-r3h2-v1]
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      CORE_REV: f11aa823a5356e2c41631d722c4a24cb669b1e69
+      MATHLIB_REV: 0df444a360eaa60ab8c11dca51a86af692955474
+      LEAN_SHA: 890afd185370f85666025b883914ab4f4b339136f8c96167b69cfb62aecaf235
+    steps:
+      - name: Record runner capacity
+        run: |
+          uname -sm
+          nproc
+          free -mh
+          df -h "$RUNNER_TEMP"
+      - name: Verify pinned public source and Lean binary
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fLSs --retry 2 --max-time 180 "https://codeload.github.com/SpicyTrading/poincare-core/tar.gz/$CORE_REV" -o core.tgz
+          python3 - <<'PY'
+          import tarfile
+          with tarfile.open("core.tgz") as t:
+              entries = t.getmembers()
+              assert all(x.isdir() or x.isfile() for x in entries)
+              assert sum(x.size for x in entries) <= 150_000_000
+              t.extractall(filter="data")
+          PY
+          rm core.tgz
+          cd "poincare-core-$CORE_REV"
+          sha256sum --quiet -c SHA256SUMS
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.33.1
+          jq -e --arg rev "$MATHLIB_REV" '.packages[] | select(.name=="mathlib").rev == $rev' lake-manifest.json
+          cd "$RUNNER_TEMP"
+          curl -fLSs --retry 2 --max-time 240 "https://github.com/leanprover/lean4/releases/download/v4.33.1/lean-4.33.1-linux.tar.zst" -o lean.tar.zst
+          echo "$LEAN_SHA  lean.tar.zst" | sha256sum -c -
+          mkdir pinned-lean
+          tar --zstd -xf lean.tar.zst --strip-components=1 -C pinned-lean
+          rm lean.tar.zst
+          echo "$RUNNER_TEMP/pinned-lean/bin" >> "$GITHUB_PATH"
+          df -h "$RUNNER_TEMP"
+      - name: Fetch pinned Mathlib cache and verify one import
+        run: |
+          cd "$RUNNER_TEMP/poincare-core-$CORE_REV"
+          lean --version
+          test "$(df -Pm "$RUNNER_TEMP" | awk 'NR==2 {print $4}')" -ge 6000 || { echo "::error::Not enough disk headroom to attempt cache hydration"; exit 1; }
+          timeout 14m /usr/bin/time -v lake exe cache get Mathlib
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "$MATHLIB_REV"
+          printf '%s\n' 'import Mathlib' 'example : True := True.intro' > PreflightSmoke.lean
+          timeout 2m /usr/bin/time -v lake env lean PreflightSmoke.lean
+          df -h "$RUNNER_TEMP"
+          du -sh "$RUNNER_TEMP/pinned-lean" .lake
+          echo 'Preflight only: PoincareCore was not built and R3.H2 was not kernel-checked.' >> "$GITHUB_STEP_SUMMARY"
