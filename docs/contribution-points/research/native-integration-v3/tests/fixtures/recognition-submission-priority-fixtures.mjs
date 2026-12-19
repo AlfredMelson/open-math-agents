@@ -36,7 +36,13 @@ export function priorityWorld({asOf=100,through=80,channels=[...SUBMISSION_CHANN
     const e={admissionDigest:factDigest(admission),verdictDigest:factDigest(verdict),effectDigest:opts.effectDigest===undefined?h('canonical mathematical effect'):opts.effectDigest,
       relationship:opts.relationship??'established',claimant:opts.claimant??'eligible',witnessDigest:h(label+' independent effect witness')};
     if(opts.effect)opts.effect(e);
-    return {admission,verdict,effect:sign('effect',e)};
+    const out={admission,verdict,effect:sign('effect',e)};
+    if(opts.withdrawnAt!==undefined){
+      const w={admissionDigest:factDigest(admission),actorId:a.actorId,withdrawnAt:opts.withdrawnAt,witnessDigest:h(label+' withdrawal witness')};
+      if(opts.withdrawal)opts.withdrawal(w);
+      out.withdrawal=sign('withdrawal',w);
+    }
+    return out;
   }
   function input(entries,mutate){
     const b={repositoryId,scopeDigest,clockDomainDigest,through,scheduleDigest:factDigest(schedule),channels:channels.map(channel=>({channel,through,witnessDigest:h('complete source '+channel),complete:true})),

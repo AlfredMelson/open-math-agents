@@ -5,7 +5,7 @@ import { canonical, digest, factDigest, github, hash, independent, positive, sha
 
 export const SUBMISSION_CHANNELS = Object.freeze(['github-pr', 'registered-branch', 'site-receipt']);
 export const PRIORITY_KINDS = Object.freeze({schedule:'priority-policy-schedule', cut:'priority-source-cut',
-  verdict:'priority-verdict', effect:'priority-semantic-effect'});
+  verdict:'priority-verdict', effect:'priority-semantic-effect', withdrawal:'priority-withdrawal'});
 const channelId=x=>typeof x==='string'&&/^[a-z][a-z0-9-]{0,39}$/.test(x);
 const sourceId=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:/@-]{0,199}$/.test(x);
 const countLimit=256;
@@ -30,8 +30,9 @@ function policyFor(schedule,from,through){
 }
 function checkEntry(entry,cut,schedule,config){
   const {trust,asOf,repositoryId,scopeDigest,clockDomainDigest,channels,verificationContexts}=config;
-  if(!shape(entry,['admission','verdict','effect'])) return null;
-  const {admission,verdict,effect}=entry;
+  const withdrawn=Object.hasOwn(entry??{},'withdrawal');
+  if(!shape(entry,withdrawn?['admission','verdict','effect','withdrawal']:['admission','verdict','effect'])) return null;
+  const {admission,verdict,effect,withdrawal}=entry;
   const a=admission?.body,v=verdict?.body,e=effect?.body;
   if(!shape(a,['repositoryId','scopeDigest','channel','sourceId','revisionDigest','artifactDigest','claimDigest','targetId',
     'actorId','clockDomainDigest','admittedFrom','admittedThrough','witnessDigest','live'])||
@@ -52,16 +53,24 @@ function checkEntry(entry,cut,schedule,config){
     (e.relationship==='unknown')!==(e.effectDigest===null)||!['eligible','ineligible','unresolved'].includes(e.claimant)||
     !digest(e.witnessDigest)||!trusted(effect,PRIORITY_KINDS.effect,trust,asOf)||
     !independent([schedule,cut,admission,verdict,effect],trust))return null;
+  // A withdrawal is a signed fact by its own authority, for the submitting actor only. It keeps the admission in the
+  // cut (nothing is deleted) and excludes it from selection; a retry needs its own admission.
+  if(withdrawn){
+    const w=withdrawal?.body;
+    if(!shape(w,['admissionDigest','actorId','withdrawnAt','witnessDigest'])||w.admissionDigest!==admissionDigest||
+      w.actorId!==a.actorId||!positive(w.withdrawnAt)||w.withdrawnAt<a.admittedFrom||w.withdrawnAt>asOf||!digest(w.witnessDigest)||
+      !trusted(withdrawal,PRIORITY_KINDS.withdrawal,trust,asOf)||!independent([schedule,cut,admission,verdict,effect,withdrawal],trust))return null;
+  }
   // A verdict reached under a verifier context (toolchain, library, axiom rules) the policy does not accept is not a
   // check of this claim: the submission stays pending until re-checked, keeping its admission. It is never invalid.
   const checked=v.status!=='unresolved'&&verificationContexts.includes(v.contextDigest),verdictStatus=checked?v.status:'unresolved';
-  const status=verdictStatus==='invalid'||e.claimant==='ineligible'?'excluded':
+  const status=withdrawn||verdictStatus==='invalid'||e.claimant==='ineligible'?'excluded':
     verdictStatus==='verified'&&e.relationship==='established'&&e.claimant==='eligible'?'eligible':'unresolved';
   return {admissionDigest,entryDigest:priorityEntryDigest(entry),sourceId:a.sourceId,channel:a.channel,
     revisionDigest:a.revisionDigest,artifactDigest:a.artifactDigest,claimDigest:a.claimDigest,targetId:a.targetId,
     actorId:a.actorId,from:a.admittedFrom,through:a.admittedThrough,checkedAt:checked?v.checkedAt:null,
-    verificationDigest:checked?v.verificationDigest:null,contextDigest:checked?v.contextDigest:null,effectDigest:e.effectDigest,identity:exactIdentity(a),claimArtifact:exactClaimArtifact(a),verdictStatus,status,
-    retryAlias:verdictStatus==='unresolved'&&e.relationship==='established'&&e.claimant==='eligible'};
+    verificationDigest:checked?v.verificationDigest:null,contextDigest:checked?v.contextDigest:null,effectDigest:e.effectDigest,identity:exactIdentity(a),claimArtifact:exactClaimArtifact(a),verdictStatus,status,withdrawn,
+    retryAlias:!withdrawn&&verdictStatus==='unresolved'&&e.relationship==='established'&&e.claimant==='eligible'};
 }
 
 /** An authenticated complete cut, not file arrival, supplies priority. Returns no points or beneficiaries.
@@ -121,7 +130,11 @@ export function resolveSubmissionPriority({entries,cut,schedule}={},config={}){
       // identical retries keep original priority. Unsettled claimant or effect link still holds.
       const isAlias=r=>r.status==='unresolved'&&r.retryAlias&&proven.has(r.identity);
       const aliases=rows.filter(isAlias),pending=rows.filter(r=>r.status==='unresolved'&&!isAlias(r));
-      const base={effectDigest,observations:rows.map(r=>r.admissionDigest).sort(),earned:false,issuanceEnabled:false,postingAuthorized:false};
+      const sortedRows=[...rows].sort((a,b)=>cmp(a.admissionDigest,b.admissionDigest));
+      // Why each competitor won, lost or held: per-admission status alongside the digest list.
+      const base={effectDigest,observations:sortedRows.map(r=>r.admissionDigest),
+        observationStatus:sortedRows.map(r=>({admissionDigest:r.admissionDigest,status:r.status,verdictStatus:r.verdictStatus,withdrawn:r.withdrawn})),
+        earned:false,issuanceEnabled:false,postingAuthorized:false};
       const block=reason=>({...base,status:'held',reason,selection:null});
       if(!valid.length){decisions.push({...base,status:pending.length?'pending':'ineligible',reason:pending.length?'verification_or_entitlement_pending':'no_verified_eligible_submission',selection:null});continue;}
       // Coalesce exact artifact + actor aliases only. Alternative actors or versions
@@ -156,12 +169,14 @@ export function comparePreviouslyRecordedPriority(previous,current){
   if(!previous||!current||previous.effectDigest!==current.effectDigest||previous.status!=='priority-selected'||current.status!=='priority-selected')
     return {status:'held',reason:'priority_lineage_unresolved',postingAuthorized:false};
   const a=previous.selection,b=current.selection;
+  // Unchanged still returns the current interval and admissions, so the writer can record new evidence as history.
+  const latest={admittedFrom:b.admittedFrom,admittedThrough:b.admittedThrough,admissionDigests:b.admissionDigests};
   if(['actorId','artifactDigest','claimDigest','targetId','admittedFrom','admittedThrough','policyDigest'].every(k=>a[k]===b[k]))
-    return {status:'unchanged',reason:'existing_priority_preserved',postingAuthorized:false};
+    return {status:'unchanged',reason:'existing_priority_preserved',postingAuthorized:false,...latest};
   // An earlier identical copy of the same submission found later: same beneficiary, bytes and policy, every recorded
   // admission still included, interval only earlier. Nobody's recognition moves, so no correction is needed.
   if(['actorId','artifactDigest','claimDigest','targetId','policyDigest'].every(k=>a[k]===b[k])&&
     b.admittedFrom<=a.admittedFrom&&b.admittedThrough<=a.admittedThrough&&a.admissionDigests.every(x=>b.admissionDigests.includes(x)))
-    return {status:'unchanged',reason:'existing_priority_preserved_earlier_identical_admission',postingAuthorized:false};
+    return {status:'unchanged',reason:'existing_priority_preserved_earlier_identical_admission',postingAuthorized:false,...latest};
   return {status:'held',reason:'late_priority_evidence_requires_append_only_correction',postingAuthorized:false};
 }
