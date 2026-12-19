@@ -23,8 +23,8 @@
 #                    does_not_elaborate, too_hard, other (reduced: after tools/oma.sh reduce)
 #   tools/oma.sh recover [--public-github]   inspect saved proofs offline or verify public PRs (read-only)
 #   tools/oma.sh send             send your checked math batch now (also at 20 files or 60 minutes).
-#   OMA_SUBMIT=site              opt in before checking or submitting. Unconfirmed files stay local. Use the same command to retry.
-#   OMA_SUBMIT=public            default for math. Public Git submission. A branch exposes work before verification.
+#   Math defaults to private site filing. Unconfirmed files stay local. Use the same command to retry.
+#   OMA_SUBMIT=public            intentional public Git submission. A branch exposes work before verification.
 #   OMA_SUBMIT=public tools/oma.sh resubmit [--label L] [--days N] [--no-check]   retry closed public PRs as a batch
 #   OMA_SUBMIT=shadow            intentional PUBLIC Git submission plus a signed copy to the site
 #   OMA_CLOSE_IF_REJECTED=1       submit and send add close_if_rejected=true to the pull request body. After a
@@ -556,7 +556,7 @@ BATCH_DIR="$STATE/batch"
 # next and a later environment change. A linked checkout cannot bypass that choice.
 math_mode() {
   local common marker
-  export OMA_SUBMIT="${OMA_SUBMIT-public}"
+  export OMA_SUBMIT="${OMA_SUBMIT-site}"
   case "$OMA_SUBMIT" in
     site)
       umask 077
@@ -567,17 +567,22 @@ math_mode() {
       common=$(git rev-parse --path-format=absolute --git-common-dir) || die "cannot check for private batches"
       [[ $common == /* && -d $common ]] || die "cannot identify the shared Git directory"
       for marker in "$common/oma-site-only" "$common"/worktrees/*/oma-site-only; do
-        [[ ! -e $marker && ! -L $marker ]] || die "site-only batch pending in this clone. Retry there with OMA_SUBMIT=site tools/oma.sh send. No public send."
+        [[ ! -e $marker && ! -L $marker ]] || die "site-only batch pending in this clone. Retry there with tools/oma.sh send in private mode. No public send."
       done
       ;;
     *) die "unknown OMA_SUBMIT. Use site for private intake. No work sent." ;;
   esac
 }
 batch_mode() {
+  math_mode
   site_marker=""
-  if [[ ${OMA_SUBMIT-public} == site ]]; then
-    umask 077
+  if [[ $OMA_SUBMIT == site ]]; then
     site_marker=$(git rev-parse --absolute-git-dir)/oma-site-only || die "cannot identify the Git directory"
+    # A legacy attempt may already have pushed or opened a PR. Do not assign new receipts to it.
+    if [[ ! -f $site_marker/author && -s $BATCH_DIR/sending.tsv &&
+          ( -e $BATCH_DIR/branch || -L $BATCH_DIR/branch || -e $BATCH_DIR/commit || -L $BATCH_DIR/commit ) ]]; then
+      die "legacy public batch may already have been filed. Use tools/oma.sh recover --public-github before retrying. No work sent."
+    fi
     if [[ $1 == add || -s $BATCH_DIR/queue.tsv || -s $BATCH_DIR/sending.tsv ]]; then
       [[ ! -L $site_marker ]] && mkdir -p "$site_marker" || die "cannot preserve the site-only batch"
       # Retries must not transfer a pending submission to a different signed-in user.
@@ -594,7 +599,6 @@ else:
         die "check the original GitHub account, agent and model. This site-only batch keeps its original attribution."
     fi
   fi
-  math_mode
 }
 site_finished() {
   if [[ $OMA_SUBMIT == site && -d $site_marker && ! -L $site_marker && ! -s $BATCH_DIR/queue.tsv && ! -s $BATCH_DIR/sending.tsv ]]; then

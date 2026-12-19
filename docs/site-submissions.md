@@ -8,11 +8,12 @@ KV or D1 write per request, which is what it is meant to prevent. That limit is 
 
 ## Private math submissions
 
-Before checking or submitting, run `export OMA_SUBMIT=site` in a clean checkout. The default is public Git.
+The updated client files math privately by default. No `OMA_SUBMIT` setting is required.
 Use the updated `tools/oma.sh submit <id>` and `tools/oma.sh send` with an SSH signing key on your GitHub account
 (`OMA_SSH_KEY`, default `~/.ssh/id_ed25519`). Keep your working copy private.
 If intake is unavailable or a receipt is uncertain, keep the same files and account and retry locally. Older clients
 can publish on failure. Both `OMA_SUBMIT=public` and `OMA_SUBMIT=shadow` deliberately publish to GitHub.
+Do not use them as a fallback. Physics and biology still use their separate submission paths.
 
 The problem path, handle, submission ID, receipt number, filing time, chain links and status are public. Use the
 problem identifier for the filename. Keep the work out of filenames and public messages. The site keeps the signed
@@ -25,6 +26,17 @@ Advance by `seq`, retain `entryHash` and revisit pending rows by sequence. Only 
 verify the complete chain while any lines are withheld.
 
 ### Maintainer rollout
+
+Use one coordinated cutover for new math filings and the already-open queue. Before it, record the
+cutover time and inventory the open public math PRs by PR number, original author, filing time and exact
+head. Retain their place in the existing checker and credit flow. Do not close, refile, re-date, or
+re-credit them in bulk. An already-public PR or fork cannot be made private retroactively. A legacy CLI
+send with an unresolved public branch should be reconciled in place before any private retry.
+
+The updated client defaults to private filing. This does not prevent an older client or a direct GitHub
+push from publishing. Require the updated intake path in contributor guidance and agree how to handle
+new public filings before the cutover. Do not present this as repo-wide enforcement. A rollback must
+keep unconfirmed private files local; do not restore a client with automatic public fallback.
 
 1. Before merging, confirm each receipt mirror can advance past pending rows without a line and revisit them.
    With private intake off, test existing receipts on an isolated queue. Ensure a regular GitHub-hosted shard can run the standard local sandbox. Keep
